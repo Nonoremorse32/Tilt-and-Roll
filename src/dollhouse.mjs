@@ -230,8 +230,9 @@ export function furniture(parent,type){
  window.shopDetails.tools={group,ball,drum,ring,flower}
  const b=(...a)=>box(g,...a,true)
  if(type==='statue'){
-  b(0,.08,0,1.8,.24,.94,0xb58c77);b(0,.23,0,1.55,.13,.88,cream)
-  teddy(g,0,.30,0,1.75,0xc68b55)
+  b(0,.08,0,1.8,.24,.94,0x454957);b(0,.23,0,1.55,.13,.88,0x858c99)
+  const sculpture=group(g);teddy(sculpture,0,.30,0,1.75,0xc8d1dc)
+  sculpture.traverse(o=>{if(o.isMesh){const color=o.material.color.getHex();o.material=new T.MeshStandardMaterial({color:color===plum?0x535b68:color===cream?0xe3e8ef:0xbfc9d5,metalness:.65,roughness:.32})}})
   b(0,.13,.48,.86,.13,.04,teal);paw(g,0,.13,.51,.18,cream)
  }else if(type==='counter'){
   b(0,.56,0,2.72,1.1,1.26,mint);b(0,.12,0,2.82,.19,1.4,teal)
