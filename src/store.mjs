@@ -29,7 +29,7 @@ export function layout(height,plan,level=1){
   const doubleCount=[[1,2,2,2,3],[4,4,5,6,6],[5,6,7,7,8],[9,10,11,12,13]][level-1][i]
   const doubles=new Set(Array.from({length:doubleCount},(_,j)=>{const lo=Math.floor(j*(rows-2)/doubleCount),hi=Math.floor((j+1)*(rows-2)/doubleCount);return 2+lo+Math.floor(Math.random()*(hi-lo))}))
   const trolley=[3+Math.floor(Math.random()*2),Math.floor(count*.68)+Math.floor(Math.random()*2)]
-  let prev=1,beat=0
+  let prev=1,beat=0,centerRows=0
   for(let n=0;n<count;n++){
    const at=d+height*.66+(n+(n>count*.5?.8:0)+(level===3&&n%2?.16:0))*step
    const cart=trolley.includes(n)
@@ -53,6 +53,10 @@ export function layout(height,plan,level=1){
    else if(k%5===0)lane=0
    if(level===1&&pattern===1)lane=-side*.265
    if(level>1&&lane)lane*=.88+.23*Math.random()
+   // Keep a minimum of central threats even when several random sections favor the edges.
+   const quota=Math.floor(rows*.42)+1
+   if(!pair&&Math.abs(lane)>=.12&&centerRows+rows-k<=quota)lane=.06*side
+   if(pair||Math.abs(lane)<.12)centerRows++
    prev=lane
    const sign=(shape===2?mirror*(k%2?1:-1):side)*(level===4&&pattern===3?-1:level===2&&pattern===4?-1:1)
    const group=[]
