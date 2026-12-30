@@ -17,7 +17,7 @@ window.openingDay = function({save,plan,commit,remember,walk,project,placed,laun
     ['Opening day','“One counter, two windows, and… ACHOO!”','“Three million dust bunnies.”'],
     ['Mr. Snuggles','“Make that three million and ONE! Mr. Snuggles, shop mascot, at your service!”','“How long have you been back there?”|“Is it still Tuesday?”']
   ]
-  let reading=false,marked,active=!save.snugglesDone&&!save.ticket
+  let markerItem=null,reading=false,marked,active=!save.snugglesDone&&!save.ticket
   const portrait='<i class="snout" aria-hidden="true"></i>'
   const booth=make('dialog','storybook')
   const photo=new Image()
@@ -161,7 +161,7 @@ window.openingDay = function({save,plan,commit,remember,walk,project,placed,laun
     if(target!==marked){
       marked?.classList.remove('snugGlow')
       marked=target
-      marked?.classList.add('snugGlow')
+      if(!till.open)marked?.classList.add('snugGlow')
       if(marked?.closest('#stock'))marked.scrollIntoView({inline:'nearest',block:'nearest'})
     }
     const parent=till.open?till:document.body
@@ -175,6 +175,7 @@ window.openingDay = function({save,plan,commit,remember,walk,project,placed,laun
       coach.querySelector('.dismiss').onclick=finish
       if(quick)coach.querySelector('.setup').onclick=furnish
     }
+    markerItem=item||null
     arrow.hidden=!item&&!remote
     if(remote){
       arrow.style.left='50%'
@@ -252,7 +253,8 @@ window.openingDay = function({save,plan,commit,remember,walk,project,placed,laun
   if(window.frontDoor?.fresh||(!window.frontDoor&&!seen))story()
   update()
   setInterval(update,140)
-  return {portal,paused:()=>reading||brief.open||!!document.querySelector('.shopName[open]')}
+  function position(){if(!markerItem||arrow.hidden)return;const a=placed(plan(),markerItem),pt=project(a.x,a.z,1.4);arrow.style.left=Math.min(innerWidth-53,Math.max(53,pt.x))+'px';arrow.style.top=Math.min(innerHeight-195,Math.max(coach.offsetTop+coach.offsetHeight+22,pt.y-22))+'px'}
+  return {portal,position,paused:()=>reading||brief.open||!!document.querySelector('.shopName[open]')}
 }
 
 // Details shared by the shop, inventory models and build preview.
