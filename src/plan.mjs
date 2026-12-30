@@ -8,18 +8,18 @@ export const freshPlan=()=>({rooms:[{id:1,x:0,z:0},{id:2,x:0,z:-1}],items:[],wal
 export const edge=(a,b)=>[Math.min(a.id,b.id),Math.max(a.id,b.id)].join(':')
 export const near=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.z-b.z)===1
 export function roomAt(p,x,z){return p.rooms.find(r=>Math.abs(x-N*r.x)<5&&Math.abs(z-N*r.z)<5)}
+export const outside=i=>i.type==='statue'
+export function bounds(p){const xs=p.rooms.map(r=>r.x*N),zs=p.rooms.map(r=>r.z*N);return {minX:Math.min(...xs)-12,maxX:Math.max(...xs)+12,minZ:Math.min(...zs)-12,maxZ:16}}
+export function inMap(p,x,z){const b=bounds(p);return x>=b.minX&&x<b.maxX&&z>=b.minZ&&z<b.maxZ}
 export const dims=i=>{const [,w,h]=catalog[i.type];return i.turn%2?[h,w]:[w,h]}
 export function placed(p,i){
+ if(outside(i)&&i.room===0)return {x:i.x,z:i.z}
  const r=p.rooms.find(v=>v.id===i.room)
  return {x:r.x*N+i.x,z:r.z*N+i.z}
 }
 export function snap(p,type,x,z,turn=0,id=0){
  if(type==='statue'){
-  const r=p.rooms.filter(r=>r.z===0).sort((a,b)=>Math.abs(x-a.x*N)-Math.abs(x-b.x*N))[0]
-  if(!r)return null
-  const [w,h]=dims({type,turn})
-  const X=Math.round(x-w/2)+w/2,Z=Math.round(z-h/2)+h/2
-  return {id,type,turn,room:r.id,x:X-r.x*N,z:Z}
+  const [w,h]=dims({type,turn});return {id,type,turn,room:0,x:Math.round(x-w/2)+w/2,z:Math.round(z-h/2)+h/2}
  }
  const r=roomAt(p,x,z)
  if(!r)return null
@@ -30,9 +30,10 @@ export function snap(p,type,x,z,turn=0,id=0){
 export function canPlace(p,i){
  if(!i)return false
  const [w,h]=dims(i)
- if(i.type==='statue'){
-  const r=p.rooms.find(r=>r.id===i.room);if(!r)return false
-  const a=placed(p,i);return a.z-h/2>=5&&a.z+h/2<=7.5&&Math.abs(i.x)+w/2<=8&&!p.rooms.some(o=>o.z===0&&Math.abs(a.x-o.x*N)<1.8+w/2)&&!p.items.some(j=>{if(j.id===i.id||j.type!=='statue')return false;const b=placed(p,j),[u,v]=dims(j);return Math.abs(a.x-b.x)<(w+u)/2&&Math.abs(a.z-b.z)<(h+v)/2})
+ if(outside(i)){
+  const a=placed(p,i),b=bounds(p);if(a.x-w/2<b.minX||a.x+w/2>b.maxX||a.z-h/2<b.minZ||a.z+h/2>5)return false
+  if(p.rooms.some(r=>Math.abs(a.x-r.x*N)<5+w/2&&Math.abs(a.z-r.z*N)<5+h/2))return false
+  return !p.items.some(j=>{if(j.id===i.id||!outside(j))return false;const b=placed(p,j),[u,v]=dims(j);return Math.abs(a.x-b.x)<(w+u)/2&&Math.abs(a.z-b.z)<(h+v)/2})
  }
  if(Math.abs(i.x)+w/2>5||Math.abs(i.z)+h/2>5)return false
  const r=p.rooms.find(o=>o.id===i.room)
@@ -49,6 +50,7 @@ export function canPlace(p,i){
  })
 }
 export function roomError(p,r,remove=false){
+ if(!remove&&p.items.some(i=>{if(!outside(i))return false;const a=placed(p,i),[w,h]=dims(i);return Math.abs(a.x-r.x*N)<5+w/2&&Math.abs(a.z-r.z*N)<5+h/2}))return 'Store outdoor decor before building here'
  const others=p.rooms.filter(o=>o.id!==r.id)
  if(!remove&&r.z>0)return 'Keep the street clear'
  if(!remove&&others.some(o=>o.x===r.x&&o.z===r.z))return 'This spot is occupied'
@@ -77,22 +79,22 @@ export function changeRoom(p,r,remove=false){
  return ''
 }
 export const cell=v=>Math.floor(v)+.5
-export function blocked(p,x,z){
- if(!roomAt(p,x,z))return true
+export function blocked(p,x,z,explore=false){
+ if(!roomAt(p,x,z)&&(!explore||!inMap(p,x,z)))return true
  return p.items.some(i=>{
   if(i.type==='portal'||i.type==='rug')return false
   const a=placed(p,i),[w,h]=dims(i)
   return Math.abs(x-a.x)<w/2&&Math.abs(z-a.z)<h/2
  })
 }
-export function canCross(p,a,b){
+export function canCross(p,a,b,explore=false){
  const r=roomAt(p,a.x,a.z),s=roomAt(p,b.x,b.z)
- if(!r||!s)return false
+ if(!r||!s){if(!explore)return false;if(!r&&!s)return true;const room=r||s,inside=r?a:b,out=r?b:a;return room.z===0&&out.z>=5&&inside.z<5&&Math.abs(inside.x-room.x*N)<1}
  if(r===s)return true
  const v=p.walls[edge(r,s)]||0
  return v===2||v===1&&Math.abs(r.x===s.x?a.x-r.x*N:a.z-r.z*N)<1
 }
-export function path(p,from,to){
+export function path(p,from,to,explore=false){
  const start={x:cell(from.x),z:cell(from.z)},x=cell(to.x),z=cell(to.z)
  const q=[start],seen=new Set([start.x+','+start.z])
  for(const a of q){
@@ -103,7 +105,7 @@ export function path(p,from,to){
   }
   for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){
    const b={x:a.x+dx,z:a.z+dz,prev:a},k=b.x+','+b.z
-   if(seen.has(k)||blocked(p,b.x,b.z)||!canCross(p,a,b))continue
+   if(seen.has(k)||blocked(p,b.x,b.z,explore)||!canCross(p,a,b,explore))continue
    q.push(b);seen.add(k)
   }
  }
@@ -118,6 +120,6 @@ export function rotated(p,item,valid=canPlace){
  const sign=item.turn%2?-1:1
  for(const dx of [.25*sign,-.25*sign])for(const dz of [.25*sign,-.25*sign]){
   const q=snap(p,item.type,a.x+dx,a.z+dz,turn,item.id)
-  if(q?.room===item.room&&valid(p,q))return q
+  if(q&&(outside(item)||q.room===item.room)&&valid(p,q))return q
  }
 }
