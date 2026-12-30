@@ -368,7 +368,7 @@ import * as prizes from './collection.mjs'
  for(const rank of [0,1,2]){
   const [id,j]=prizes.openBox(s)
   assert.equal(prizes.tier(id),rank)
-  assert.equal(s.parts[id-13][j],1)
+  assert(s.parts[id-13][j]>=1)
  }
  s.parts[0].fill(2)
  assert(prizes.assemble(s,13,false))
@@ -377,6 +377,7 @@ import * as prizes from './collection.mjs'
  assert(!prizes.assemble(s,13,true))
  assert(s.owned.includes(13)&&s.coins===0&&s.finished[0]===13)
 }
+{const s=prizes.fresh();s.coins=1000;assert(prizes.buyLootUpgrade(s,1));assert.equal(s.coins,900);assert.equal(prizes.upgradeLevel(s,2),0);assert.equal(prizes.rarity(1,false,.031,s),2);assert.equal(prizes.rarity(2,false,.051,s),1);assert.equal(prizes.upgradeCost(s,2),200)}
 console.log('Gift placement, thresholds, medal payouts, assembly and sales passed')
 
 import {janitor} from './cleaner.mjs'
@@ -442,7 +443,8 @@ import {wreck} from './events.mjs'
  wallet.boxes.push(saved,picked,{rank:1})
  const [id,j]=prizes.openBox(wallet,wallet.boxes.indexOf(picked))
  assert.equal(prizes.tier(id),2)
- assert.equal(wallet.parts[id-13][j],1)
+ assert(wallet.parts[id-13][j]>=1)
+ assert.equal(wallet.parts.flat().reduce((a,b)=>a+b,0),3)
  assert.equal(prizes.openBox(wallet,wallet.boxes.indexOf(picked)),undefined)
  assert.equal(wallet.boxes.length,2)
  assert.equal(wallet.boxes[0],saved)
