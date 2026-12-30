@@ -37,8 +37,8 @@ function draw(){
   if(location.hash)html=btn('home','Return to my shop')+html
   html+=btn('tab6','★ Victory scrapbook')+btn('title','Main menu')
  }else if(page===7){
-  html='<h2>Permanent upgrades</h2><p>Lucky Button · Each mission has its own five tiers. All five levels share the upgrade. Rare and legendary odds increase by 10% relative per tier.</p>'
-  for(let i=1;i<=5;i++){const n=upgradeLevel(s,i),locked=i!==1||!s.ticket;html+='<h3>Mission '+i+'</h3><p>All five levels · Tier '+n+'/5 · +'+(n*10)+'% relative rarity odds</p>'+btn('luck'+i,locked?'Locked':n===5?'Fully upgraded':'Upgrade · $'+upgradeCost(s,i),locked||n===5||s.coins<upgradeCost(s,i))}
+  html='<h2>Permanent upgrades</h2><p>Mission 1 · All five levels share upgrades. Future missions unlock separately.</p>'
+  for(let i=0;i<upgradeCatalog.length;i++){if([0,4,8,12,16].includes(i))html+='<h3>'+({0:'Movement',4:'Survival',8:'Loot',12:'Workshop',16:'Business'}[i])+'</h3>';const n=perk(s,i),max=i===7?1:5;html+='<p><b>'+upgradeCatalog[i][0]+'</b> · '+n+'/'+max+'<br>'+upgradeCatalog[i][1]+'</p>'+btn('perk'+i,i===19?'Coming with display shelves':n===max?'Fully upgraded':'Upgrade · $'+perkCost(s,i),i===19||n===max||s.coins<perkCost(s,i)||(i<12&&!s.ticket))}
  }else if(page===6){
   html='<h2>Victory scrapbook</h2><div class="scraps"></div><p>Photos last until reset or refresh. The world medal matches the lowest medal across all five levels. Replays use your best medals for earlier levels.</p>'
  }else if(page===1){
@@ -95,7 +95,7 @@ function draw(){
  D.scrollTop=0
 }
 import {unwrap} from './unwrap.mjs'
-import {rarity,upgradeLevel,upgradeCost,buyLootUpgrade} from './collection.mjs'
+import {rarity,perk,perkCost,buyPerk,upgradeCatalog} from './collection.mjs'
 export function workshop(start,canTravel=()=>true){
  const menu=document.getElementById('menu')
  menu.onclick=()=>{page=0;detail=null;msg='';draw();D.showModal()}
@@ -120,7 +120,7 @@ export function workshop(start,canTravel=()=>true){
    if(i>=0)s.team[i]=s.team[mode]
    s.team[mode]=n;mode=(mode+1)%3
   }
-  if(a.startsWith('luck')&&s.ticket&&n===1&&buyLootUpgrade(s,n))msg='Lucky Button upgraded permanently!'
+  if(a.startsWith('perk')&&(n>=12||s.ticket)&&buyPerk(s,n))msg='Permanent upgrade purchased!'
   if(a==='keep'&&assemble(s,detail))msg='Unlocked! Choose this plush in Team.'
   if(a==='buy'&&s.coins>=75){s.coins-=75;s.boxes.push({rank:rarity(s.level,false,Math.random(),s)});msg='Added one mystery present.'}
   if(a==='open'){unwrap(s,s.boxes.slice(),persist,draw,'Back to chest',false);return}
