@@ -23,7 +23,7 @@ const icons={
 }
 const icon=name=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+icons[name]+'"/></svg>'
 const btn=(id,symbol,label='',title=label)=>'<button id="'+id+'" aria-label="'+title+'">'+icon(symbol)+label+'</button>'
-ui.innerHTML='<div class="hud">'+btn('drawer','menu','','Menu')+'<div class="brand"><small>PLUSH WORKSHOP</small>Hug & Stitch</div><span id="money">'+icon('bag')+'<b></b></span></div><div id="handles"></div><div class="tools">'+btn('center','focus','','Center view')+btn('plus','plus','','Zoom in')+btn('minus','minus','','Zoom out')+btn('undo','undo','','Undo layout change')+'</div><div id="guide"></div><div id="action"></div><div id="dock"><div id="playbar">'+btn('animals','bag','Collection')+btn('build','hammer','Build')+'</div><div id="tray"><div id="tabs"><button>Rooms</button><button>Furniture</button><button>Decor</button>'+btn('done','check','Done')+'</div><div id="stock"></div></div></div>'
+ui.innerHTML='<div class="hud">'+btn('drawer','menu','','Menu')+'<div class="brand"><small>PLUSH WORKSHOP</small>Hug & Stitch</div><span id="money">'+icon('bag')+'<b></b></span></div><div id="handles"></div><div class="tools">'+btn('center','focus','','Center view')+btn('plus','plus','','Zoom in')+btn('minus','minus','','Zoom out')+btn('undo','undo','','Undo layout change')+'</div><div id="guide"></div><div id="action"></div><div id="dock"><div id="playbar">'+btn('animals','bag','Collection')+btn('build','hammer','Build')+'</div><div id="tray"><div id="tabs"><button>Rooms</button><button>Furniture</button><button>Decor</button><button>Outside</button>'+btn('done','check','Done')+'</div><div id="stock"></div></div></div>'
 const launch=(n=0)=>travel(n==='test'?'#test':n?'#trial'+n:'#mission')
 workshop(launch,()=>!store.occupied())
 function menu(page=0){$('#menu').click();if(page)document.querySelector('[data-act="tab'+page+'"]').click()}
@@ -204,7 +204,7 @@ $('#undo').onclick=()=>{if(undoStack.length){
  plan=JSON.parse(undoStack.pop());selected=null;commit()
  if(old!==JSON.stringify(plan.rooms)){frameBuilding();if(tab===0)magnify(.7)}
 }}
-const groups=[['room'],['counter','shelf','desk','bench','portal'],['rug','plant','lamp']],previews={}
+const groups=[['room'],['counter','shelf','desk','bench','portal'],['rug','plant','lamp'],['statue']],previews={}
 function preview(type){
  if(previews[type])return previews[type]
  if(type==='room')return icon('room')
@@ -224,7 +224,7 @@ function preview(type){
 }
 function stock(){
  if(!build)return
- $('#tabs').querySelectorAll('button').forEach((b,j)=>{if(j===3)return;b.classList.toggle('active',j===tab);b.onclick=()=>{tab=j;selected=null;stock();redraw();if(j===0){frameBuilding();magnify(.7)}instruction()}})
+ $('#tabs').querySelectorAll('button').forEach((b,j)=>{if(j===4)return;b.classList.toggle('active',j===tab);b.onclick=()=>{tab=j;selected=null;stock();redraw();if(j===0){frameBuilding();magnify(.7)}instruction()}})
  const bar=$('#stock');bar.replaceChildren()
  for(const type of groups[tab]){
   if(!available(plan,type))continue
@@ -292,7 +292,8 @@ function previewDrag(e){
   const r={id:d.room?.id||0,x:Math.round(p.x/N),z:Math.round(p.z/N)}
   d.error=roomError(plan,r);d.candidate=r;X=r.x*N;Z=r.z*N;w=h=10
  }else{
-  const i=window.shopDetails.snapNear(plan,d.type||d.item.type,p,d.item,snap,fits,placed)
+  const type=d.type||d.item.type
+  const i=type==='statue'?snap(plan,type,p.x,p.z,d.item?.turn||0,d.item?.id||0):window.shopDetails.snapNear(plan,type,p,d.item,snap,fits,placed)
   d.candidate=i
   d.error=fits(plan,i)?'':i?'Keep doors, boxes and furniture clear':'Place inside a room'
   const a=i?placed(plan,i):p;X=a.x;Z=a.z;[w,h]=dims(i||{type:d.type||d.item.type})
@@ -506,6 +507,6 @@ function frame(t){
   const a=placed(plan,i),[w,h]=dims(i)
   marker.visible=true;marker.material.color.set(0x19c99e);marker.position.set(a.x,.09,a.z);marker.scale.set(w+.15,1,h+.15)
  }else if(!drag)marker.visible=false
- window.shiftLife.tiles(marker,build);renderer.render(scene,cam);dirty=false
+ window.shiftLife.tiles(marker,build);renderer.render(scene,cam);guide?.position?.();dirty=false
 }
 requestAnimationFrame(frame)
