@@ -15,7 +15,7 @@ export function prepareFace(head){
 export function expression(t,hurt,air,speed){
  return t<hurt?'ouch':air>0?'happy':speed>1.55?'fear':'normal'
 }
-export function face(c,mood,blink,look,t,damage=0,down=0,move={}){
+export function face(c,mood,blink,look,t,damage=0,down=0,move={},id=0){
  const flinch=move.pose==='flinch',relief=move.pose==='relief'
  const pain=mood==='ouch'||flinch,happy=mood==='happy'||move.pose==='cheer'||move.pose==='wave'||relief,fear=mood==='fear'
  const effort=move.tired||0,spent=effort>.74&&!pain&&!happy
@@ -29,7 +29,9 @@ export function face(c,mood,blink,look,t,damage=0,down=0,move={}){
  }
  c.save();c.scale(1,-1);c.strokeStyle=ink;c.lineCap='round';c.lineJoin='round'
  for(let side of [-1,1]){
-  c.save();c.scale(side,1);c.translate(.5,.88)
+  c.save();c.scale(side,1);c.translate(id===16?.67:id===19?.61:id===17||id===23?.59:.5,id===16?1.36:id===19?.82:.88)
+  if(id===16)c.scale(.96,.96)
+  if(id===19)c.scale(.8,.84)
   if(pain){curve(.19,.13,.03,.06,-.14,0,.09);curve(-.14,0,.04,-.07,.19,-.12,.09)}
   else if(blink>.84||happy)curve(-.17,-.03,0,happy?.28:-.12,.17,-.03,.085)
   else{
@@ -38,14 +40,18 @@ export function face(c,mood,blink,look,t,damage=0,down=0,move={}){
    c.translate(side*(look*.074+panic*.013*Math.sin(t*26)),-.091*down-(fear?.036:0))
    const pupil=1-panic*.28-(fear?.11:0)
    c.scale(pupil*1.32,pupil*1.25)
-   oval(0,0,.172,.202,'#572c20');oval(0,.019,.15,.184,'#1a1019')
+   oval(0,0,.172,.202,[18,20,27].includes(id)?'#e69b61':'#572c20');oval(0,.019,.15,.184,'#1a1019')
    oval(-.054*side,.098,.064,.069,'#fff');oval(.05*side,-.038,.024,.025,'#ffe9bb')
    c.restore()
   }
-  if((fear||worry||pain||spent)&&!happy)curve(-.16,.49,.02,.45,.15,.30,.067)
+  if(id===16||id===18||id===19||id===20){}
+  else if((fear||worry||pain||spent)&&!happy)curve(-.16,.49,.02,.45,.15,.30,.067)
   else curve(-.12,happy?.42:.35,0,happy?.50:.42,.14,.34,.06)
   c.restore()
  }
+ c.save()
+ if(id===17||id===15||id===23||id===24){c.translate(0,.34);c.scale(.65,.54);c.translate(0,-.42)}
+ if(id===22||id===25){c.translate(0,.51);c.scale(.61,.49);c.translate(0,-.42)}
  if(pain){
   c.lineWidth=.066;c.beginPath();c.moveTo(-.25,.39);c.lineTo(-.13,.50);c.lineTo(0,.44);c.lineTo(.12,.51);c.lineTo(.25,.40);c.stroke()
  }else if(spent){
@@ -63,9 +69,15 @@ export function face(c,mood,blink,look,t,damage=0,down=0,move={}){
  }else if(worry){
   curve(-.20,.38,0,.58+.06*panic,.20,.38+.04*Math.cos(t*17),.058)
  }else{
-  curve(0,.69,0,.55,0,.51,.04)
+  if(id===16)curve(-.48,.68,0,.29,.48,.68,.055)
+  else if(id===19)curve(-.29,.72,0,.45,.29,.72,.052)
+  else if([15,17,23,24].includes(id))curve(-.22,.47,0,.25,.22,.47,.057)
+  else if(id!==22&&id!==25){
+  curve(0,id>=13?.62:.69,0,.55,0,.51,.04)
   for(const s of [-1,1])curve(0,.51,s*.12,.37,s*.223,.53,.046)
+  }
  }
+ c.restore()
  if(effort>.25&&!happy&&!pain){
   for(let i=0;i<(spent?3:1);i++){
    const f=(t*1.47+i*.31)%1,x=(i%2?1:-1)*(.86+.16*f),y=1.45-f*.79

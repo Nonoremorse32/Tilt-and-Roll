@@ -117,15 +117,19 @@ export function mask(c,id,t,wind){
 export function details(c,id,t,wind,damage,shock,over){
  if(damage>=2)rip(c,-.79,-1.41,-.61,.75)
  if(damage>=3&&!over){
-  let x=.5+.18*Math.sin(10*t),y=-.48+.04*Math.cos(17*t)
-  oval(c,.5,-.87,.165,.17,'#492839')
-  c.strokeStyle='#492839';c.lineWidth=.034;c.beginPath();c.moveTo(.5,-.87);c.lineTo(x,y);c.stroke()
+  const ex=id===16?.67:id===19?.61:id===17||id===23?.59:.5,ey=id===16?-1.36:id===19?-.82:-.87
+  let x=ex+.18*Math.sin(10*t),y=ey+.39+.04*Math.cos(17*t)
+  oval(c,ex,ey,.165,.17,'#492839')
+  c.strokeStyle='#492839';c.lineWidth=.034;c.beginPath();c.moveTo(ex,ey);c.lineTo(x,y);c.stroke()
   oval(c,x,y,.18,.18,'#291f33');oval(c,x,y,.13,.13,'#70526b');for(const k of [-1,1])oval(c,x+k*.045,y,.02,.024,'#25171e')
  }
  if(id===2&&shock)for(let j=-1;j<=1;j++)oval(c,j*.139,-.46,.055,.094,'#fffddd')
  if(id===2)for(let s of [-1,1])oval(c,.49*s,-1.19,.24,.054,'#234834',s*-.39)
  for(let s of [-1,1]){
-  if(over){oval(c,s*.5,-.9,.25,.28,'ivory');oval(c,s*.5,-.87,.091,.1,'#211627')}
+  if(over){
+   const ex=id===16?.67:id===19?.61:id===17||id===23?.59:.5,ey=id===16?-1.36:id===19?-.82:-.87
+   oval(c,s*ex,ey-.03,.25,.28,'ivory');oval(c,s*ex,ey,.091,.1,'#211627')
+  }
   else if(id===4&&shock){
    c.save();c.translate(s*.52,-.89);c.scale(.24,.24);c.fillStyle='#ff2956'
    c.beginPath();c.moveTo(0,1);c.bezierCurveTo(-2,-.41,-.58,-1.5,0,-.54);c.bezierCurveTo(.58,-1.5,2,-.41,0,1);c.fill();c.restore()

@@ -1,3 +1,4 @@
+import {model} from './models.mjs'
 import {workshop,save,persist,paused} from './shop.mjs'
 import {finishLevel,bonus,medals,tiers,present,hideGifts,odds} from './collection.mjs'
 let revive=false,flame=0,regen=30
@@ -330,13 +331,13 @@ function drawPiece(i,u){
  const damage=Math.min(4,hits),type=puppet.types[i],impact=Math.max(0,1-(clock-landingAt)/.32)
  const flop=!free&&impact>0&&style==='face'&&i===1
  const custom=skin.naturalWidth&&cos>=0&&!flop
- if(i===1&&!custom)earsExtra(c,id,clock,wind,puppet.plush.ears,damage,cos<0)
+ if(i===1&&!custom&&id<13)earsExtra(c,id,clock,wind,puppet.plush.ears,damage,cos<0)
  // A short fur overlap under the pivot closes the seam even at extreme angles.
  if(!free&&i&&!puppet.solo){
   const shade=fabrics[type][1]
   c.fillStyle=shade;c.beginPath();c.ellipse(0,0,i===1?.41:.27,i===1?.25:.22,0,0,7);c.fill()
  }
- fibers(c,i,type,clock,wind,damage,puppet.plush.squash,p.getAngle())
+ if(type<13)fibers(c,i,type,clock,wind,damage,puppet.plush.squash,p.getAngle())
  for(let j of cells){
  if(j.parent!==i||j.seam&&!puppet.loose.has(j.seam)&&!(puppet.solo&&j.seam===1)||j.idx>=16&&(id!==0||custom))continue
  if(!i&&j.seam&&puppet.sealed.has(j.seam)){stitch(c,j.x,-j.y,j.seam<4?1.4:.2);continue}
@@ -351,19 +352,20 @@ function drawPiece(i,u){
    const pull=soft.stretch[i]
    c.scale(1-.38*pull,1+pull)
  }
- if(custom&&j.idx===1)plushPart(c,1,id,Math.max(-.12,Math.min(.12,puppet.plush.ears[0]*.15+wind*.075)))
+ if(j.idx<6&&type>=13&&!patterns.has(i))model(c,j.idx,type,!custom)
+ else if(custom&&j.idx===1)plushPart(c,1,id,Math.max(-.12,Math.min(.12,puppet.plush.ears[0]*.15+wind*.075)))
  else if((cos<0||flop)&&j.idx<6)c.drawImage(rear(j.idx,type,patterns.has(i)),j.x-span/2,-j.y-span/2,span,span)
  else c.drawImage(cos<0?back:coat.copy,j.idx%4*tile,Math.floor(j.idx/4)*tile,tile,tile,j.x-span/2,-j.y-span/2,span,span);
  c.restore()
  if(j.seam){rip(c,j.x,-j.y,j.seam===1?0:j.seam<4?1.4:.1,j.seam===1?1.32:1);thread(c,j,p,clock)}
  }
  if(i>=2){
-  if(!custom||patterns.has(i)||type<13&&![0,1,3].includes(type))paw(c,i,type,move.reach===i?.72+.28*Math.sin(clock*28):move.crawl?.7:0)
+  if(type<13&&!custom||patterns.has(i)||type<13&&![0,1,3].includes(type))paw(c,i,type,move.reach===i?.72+.28*Math.sin(clock*28):move.crawl?.7:0)
   if(!free&&patched.has(i))stitch(c,0,.13,i<4?.39:0,.88)
  }
  if(i===1&&cos>=0&&!flop){
  if(!custom)mask(c,id,clock,wind)
- else for(const side of [-1,1]){
+ else if(id<13)for(const side of [-1,1]){
  c.fillStyle='#ff638b88';c.beginPath();c.ellipse(.78*side,-.59,.19,.106,0,0,7);c.fill()
  }
  const blink=Math.max(0,1-Math.abs(clock-nextBlink)/.084)
@@ -376,7 +378,7 @@ function drawPiece(i,u){
  if(id===2&&mood==='fear')mood='ouch'
  if(puppet.solo&&!puppet.over)mood=id===1?'happy':'fear'
  const sleepy=id===3&&!puppet.solo,joy=(id===4||id===1)&&mood==='happy'
- face(c,mood,sleepy?Math.max(.69,blink):blink,gaze+(id===1?.14*Math.sin(clock*39):0),clock,sleepy||joy||id===1?0:Math.min(puppet.loose.size,4),down,sleepy?{pose:'',tired:0}:joy?{pose:'cheer',tired:0}:move)
+ face(c,mood,sleepy?Math.max(.69,blink):blink,gaze+(id===1?.14*Math.sin(clock*39):0),clock,sleepy||joy||id===1?0:Math.min(puppet.loose.size,4),down,sleepy?{pose:'',tired:0}:joy?{pose:'cheer',tired:0}:move,id)
  details(c,id,clock,wind,damage,shock,puppet.over)
  if(id===1)pip(c,clock,love,angry,custom)
  }
@@ -663,6 +665,7 @@ function paint(){
  const body=puppet.bodies[0],p=body.getPosition()
  c.save();c.translate(w/2+p.x*unit,cy-(p.y*(1+.23*u)+2.05*u)*unit);c.scale(unit*(1+.23*u),unit*(1+.23*u));c.scale(...landingScale(style,clock-landingAt,puppet.plush.squash));c.rotate(move.angle-body.getAngle())
  if(!puppet.solo&&!puppet.over){
+ if(id>=13)model(c,6,id)
  quiver(c,spares.length,clock)
  if(guard.bubble||clock<shield){
  c.beginPath();c.arc(0,0,3.06,0,7);c.fillStyle='#f3bafa2c';c.fill();c.strokeStyle=clock<shield?'#ffef8b':'#bcfaff';c.lineWidth=.076;c.stroke()
