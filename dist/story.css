@@ -67,3 +67,13 @@
 .storybook .print{isolation:isolate}
 @media(max-height:680px) and (orientation:portrait){.storybook .print{width:36dvh}.storybook aside{padding:4px 8px}}
 .storybook.paused aside{animation:none;opacity:1}
+#home #placard[hidden]{display:none}
+.snugBrief .route{display:flex;align-items:center;gap:11px;width:100%;border:2px solid #fffdf4;padding:9px 12px;border-radius:17px;background:linear-gradient(115deg,#ffb15a,#ffe7ae);box-shadow:0 4px #c27750;text-align:left}
+.route span{border-radius:50%;display:grid;place-items:center;width:36px;aspect-ratio:1;background:#fff6de;color:#b33759;border:2px dashed #f87c87}
+.route b{font-size:16px}
+.route em{margin-left:auto;background:#126c62;color:#fff;padding:7px 10px;border-radius:18px;font-size:12px;font-style:normal}
+.snugBrief .sealed{background:#d9d7db;color:#5c5863;box-shadow:0 4px #aaa5a7}
+.sealed span{border-color:#aea6af;color:#696474;background:#edeaf0}
+.sealed:disabled em{background:#76717a}
+.sealed:enabled em{background:#b63959}
+.snugBrief .routeNote{margin:18px auto 0;max-width:280px;color:#91415a;font-size:13px}

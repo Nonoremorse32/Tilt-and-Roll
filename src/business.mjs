@@ -320,8 +320,9 @@ export function business({scene,ui,plan,save,hint,refresh,project,walk,changed,p
  sync()
  return {occupied,visit,modal,arrange,hitBox,pick,atTill,customerSpot:i=>i===counter?.item&&queue.length?counter.dest:null,tick(dt,t){
   const r=plan().rooms.find(r=>r.z===0),a=project(r.x*10-2.2,5.45,1.25)
-  sign.style.left=Math.round(Math.max(12,Math.min(innerWidth-102,a.x-44)))+'px'
-  sign.style.top=Math.round(Math.max(90,Math.min(innerHeight-175,a.y)))+'px'
+  sign.style.left=Math.round(a.x-45)+'px'
+  sign.style.top=Math.round(a.y-18)+'px'
+  sign.hidden=a.y<82||a.y>innerHeight-117||a.x<4||a.x>innerWidth-4
   if(modal.open&&screen!=='counter')return
   if(open&&(next-=dt)<=0&&customers.length<4&&!customers.some(c=>c.n===who%5)){spawn();next=4.8}
   for(const c of [...customers])step(c,dt,t)

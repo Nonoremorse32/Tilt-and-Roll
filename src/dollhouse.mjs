@@ -74,6 +74,7 @@ function flower(g,x,y,z,s,f){
 function tree(g,x,z,s){
  const o=group(g,x,-.46,z);o.scale.setScalar(s)
  drum(o,0,.77,0,.27,1.68,walnut)
+ window.shopDetails.crown(o,x,z,ball,flower)
  for(let j=0;j<6;j++){
   const a=j*1.047
   ball(o,.63*Math.cos(a),1.83+Math.sin(j*8)*.13,.63*Math.sin(a),.99,.98,.99,j%2?0x60ba65:0x74c958)
@@ -231,6 +232,7 @@ export function building(root,p,build){
     }
    }
    if(mode&&!build){
+    if(!other)window.shopDetails.entry(wall,ball,box,flower)
     if(!other)for(const k of [-1,1]){
      const leaf=group(wall,k,-.04,-5.1);leaf.rotation.y=k*.29
      box(leaf,0,.99,-.48,.12,1.95,.95,teal,true)
@@ -247,15 +249,16 @@ export function building(root,p,build){
 }
 export function furniture(parent,type){
  const g=group(parent)
+ window.shopDetails.tools={group,ball,drum,ring,flower}
  const b=(...a)=>box(g,...a,true)
  if(type==='counter'){
   b(0,.56,0,2.72,1.1,1.26,mint);b(0,.12,0,2.82,.19,1.4,teal)
   b(0,1.14,0,2.96,.2,1.48,walnut);b(0,1.24,0,2.96,.14,1.48,cream)
   b(0,.62,.66,2.22,.62,.07,teal);paw(g,0,.62,.73,.53,cream)
   for(const k of [-1,1])star(g,.74*k,.61,.72,.135,gold)
-  b(-.56,1.47,0,1.04,.31,.74,pink);b(-.56,1.72,-.14,.88,.45,.37,rose)
-  b(-.56,1.75,.05,.72,.26,.07,plum)
-  for(let n=0;n<4;n++)b(-.84+n*.18,1.65,.22,.125,.086,.15,cream)
+  b(-.56,1.47,0,1.04,.31,.74,pink);b(-.56,1.72,.14,.88,.45,.37,rose)
+  b(-.56,1.75,-.05,.72,.26,.07,plum)
+  for(let n=0;n<4;n++)b(-.84+n*.18,1.65,-.22,.125,.086,.15,cream)
   drum(g,.78,1.36,.18,.26,.09,plum);ball(g,.78,1.43,.18,.23,.16,.23,gold);drum(g,.78,1.61,.18,.069,.09,walnut)
  }else if(type==='shelf'){
   b(0,1.19,-.33,2.86,2.32,.14,0xc88656)
@@ -310,7 +313,8 @@ export function furniture(parent,type){
    star(o,0,0,.14,.39,gold);bow(o,0,1.59,.29,1.25)
   }
  }else if(type==='rug'){
-  b(0,.038,0,2.9,.038,1.91,pink);b(0,.06,0,2.7,.02,1.74,rose)
+  b(0,.038,0,3.94,.038,1.91,pink);b(0,.06,0,3.74,.02,1.74,rose)
+  window.shopDetails.trim(g,ball,box)
   const o=group(g,0,.08,0);o.rotation.x=-Math.PI/2;paw(o,0,0,0,1.26,cream)
  }else if(type==='plant'){
   drum(g,0,.31,0,.35,.6,0xff8965);drum(g,0,.59,0,.41,.13,cream)

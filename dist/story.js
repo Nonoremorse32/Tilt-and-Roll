@@ -75,18 +75,48 @@ window.openingDay = function({save,plan,commit,remember,walk,project,placed,laun
     save.snugglesDone=true;active=false;clear()
   }
   function portal(){
-    if(save.ticket&&!active)return false
-    if(save.coins<15&&!save.ticket){
-      if(active){$('#guide').textContent='Earn $15 at the register to open this portal.';return true}
-      return false
-    }
+    if(brief.open)return true
     clear()
-    brief.innerHTML=portrait+'<small>MR. SNUGGLES &nbsp; • &nbsp; MISSION 1</small><h2>Hug & Stitch</h2><p>“Five stages, one ticket. I’d go myself, but I’m wider than the door.”</p><section><b>01 &nbsp; Pick a power-up</b>Choose a card before the run. Get one of your three pals through Gift Wrap.<b>02 &nbsp; Follow the gaps</b>Tilt left or right to steer, or drag on the board. Tap Jump to clear trouble. Save a bolt for the next gap!<b>03 &nbsp; Bring home presents</b>Hits cost body parts. Collect matching limbs to patch up and grab gifts for the shop.</section><button class="go">'+(save.ticket?'Enter':'Spend $15 & enter')+' ›</button><button class="later">Stay in shop</button>'
-    brief.querySelector('.later').onclick=()=>brief.close()
-    brief.querySelector('.go').onclick=()=>{
-      if(!save.ticket){save.coins-=15;save.ticket=true}
-      finish();brief.close();launch()
+    const routes=['Hug & Stitch','Cloud Works','Velvet Parade','Midnight Mail','One Last Hug']
+    const tips=['Follow the shifting gaps to Gift Wrap.','Watch the windsocks and steer against the fans.','Follow the lights past the swinging jewels.','Use the belts and watch for sorters.','Dodge shadows and outrun Poppy.']
+    const medals=['Play','Bronze','Silver','Gold']
+    function map(){
+      let count=0
+      if(save.ticket){
+        count=1
+        while(count<5&&save.records[count-1]>0)count++
+      }
+      const rows=routes.slice(0,count+1).map((route,j)=>{
+        const locked=j>=count
+        const status=!save.ticket?'$15':locked?'Locked':medals[save.records[j]]+' ›'
+        return '<button class="route '+(locked?'sealed':'')+'" data-stage="'+j+'" '+(locked&&save.ticket?'disabled':'')+'><span>0'+(j+1)+'</span><b>'+route+'</b><em>'+status+'</em></button>'
+      }).join('')
+      brief.innerHTML=portrait+'<small>MISSION 1 &nbsp; • &nbsp; $'+save.coins+' in your purse</small><h2>The toy shop</h2><p>'+(save.ticket?'“I packed snacks. I also ate them.”':'One $15 ticket covers all five stages. Finish each one to reveal the next.')+'</p>'+rows+'<p class="routeNote" aria-live="polite">'+(!save.ticket?(save.coins<15?'Earn $'+(15-save.coins)+' more at the register.':'Tap Hug & Stitch to buy your ticket.'):count<5?'Finish '+routes[count-1]+' to unlock '+routes[count]+'.':'All five stages unlocked!')+'</p><button class="later">Stay in shop</button>'
+      brief.querySelectorAll('[data-stage]').forEach(button=>button.onclick=()=>{
+        const j=Number(button.dataset.stage)
+        if(save.ticket&&j>=count)return
+        if(!save.ticket&&save.coins<15){
+          brief.querySelector('.routeNote').textContent='“Short by $'+(15-save.coins)+'! Let’s find another plush a home.”'
+          return
+        }
+        const buy=!save.ticket
+        brief.innerHTML=portrait+'<small>MR. SNUGGLES &nbsp; • &nbsp; STAGE 0'+(j+1)+'</small><h2>'+routes[j]+'</h2><p>'+(j===0?'“I’d go myself, but I’m wider than the door.”':tips[j])+'</p>'+(j===0?'<section><b>01 &nbsp; Pick a power-up</b>Choose a card. Get one of your three pals through Gift Wrap.<b>02 &nbsp; Follow the gaps</b>Tilt left or right, or drag to steer. Tap Jump to clear trouble. Keep a bolt in reserve!<b>03 &nbsp; Bring home presents</b>Hits cost body parts. Grab matching limbs to patch up and collect gifts for the shop.</section>':'')+'<button class="go">'+(buy?'Spend $15 & enter':'Enter stage '+(j+1))+' ›</button><button class="later">Back to portal</button>'
+        brief.querySelector('.later').onclick=map
+        brief.querySelector('.go').onclick=e=>{
+          if(e.currentTarget.disabled)return
+          e.currentTarget.disabled=true
+          if(!save.ticket){
+            if(save.coins<15||j!==0)return map()
+            save.coins-=15;save.ticket=true
+          }
+          save.level=j+1
+          finish();brief.close();launch()
+        }
+      })
+      brief.querySelector('.later').onclick=()=>brief.close()
+      brief.scrollTop=0
     }
+    map()
     brief.showModal()
     return true
   }
@@ -103,6 +133,8 @@ window.openingDay = function({save,plan,commit,remember,walk,project,placed,laun
   new MutationObserver(()=>guide.classList.toggle('warn',/route|reach|No path|first|Earn|Sale|free tile|blocked/i.test(guide.textContent))).observe(guide,{childList:true})
   function say(title,line,sel,item,quick=false){
     const target=sel?$(sel):null
+    const remote=sel==='#placard'&&target.hidden
+    if(remote)line='Tap Entrance to walk back to the sign.'
     if(target!==marked){
       marked?.classList.remove('snugGlow')
       marked=target
@@ -120,8 +152,17 @@ window.openingDay = function({save,plan,commit,remember,walk,project,placed,laun
       coach.querySelector('.dismiss').onclick=finish
       if(quick)coach.querySelector('.setup').onclick=furnish
     }
-    arrow.hidden=!item
-    if(item){
+    arrow.hidden=!item&&!remote
+    if(remote){
+      arrow.style.left='50%'
+      arrow.style.top=(innerHeight-221)+'px'
+      arrow.textContent='Entrance ↓'
+      arrow.onclick=()=>{
+        const r=plan().rooms.find(r=>r.z===0)
+        $('#center').click()
+        walk({x:r.x*10+.5,z:4.5})
+      }
+    }else if(item){
       const a=placed(plan(),item),pt=project(a.x,a.z,1.4)
       arrow.style.left=Math.min(innerWidth-53,Math.max(53,pt.x))+'px'
       arrow.style.top=Math.min(innerHeight-195,Math.max(coach.offsetTop+coach.offsetHeight+22,pt.y-22))+'px'
@@ -165,7 +206,7 @@ window.openingDay = function({save,plan,commit,remember,walk,project,placed,laun
     if(!$('#bell').hidden)return say('Checkout','A customer! Look busy. Tap Checkout.','#bell')
     if($('#placard').disabled)return say('Closing','We’ll finish serving anyone inside, then count our earnings.')
     if($('#placard').classList.contains('on'))return enough||!stocked?say('Closing','Tap OPEN to close. We’ll still serve everyone inside.','#placard'):say('Welcome','Watch them pick a pal. Checkout lights up when they’re ready.')
-    if(enough&&find('portal'))return say('Adventure','Tap Portal to walk in. Bring back presents and tell all your friends!','',find('portal'))
+    if(enough&&find('portal'))return say('Adventure','Tap Portal, then pick a stage. Tell all your friends we’re open!','',find('portal'))
     if(layout.some(([t])=>!find(t)))return say('First shift','I’m Mr. Snuggles! Let’s earn $15 for the portal. Tap Build to unpack.','#build')
     if(stocked)return say('Welcome','Tap CLOSED to open. I’ll put on my best smile.','#placard')
     if(save.held?.qty)return say('Delivery','Special delivery! Tap Stock to carry the box to your shelf.','',find('shelf'))
@@ -188,4 +229,106 @@ window.openingDay = function({save,plan,commit,remember,walk,project,placed,laun
   update()
   setInterval(update,140)
   return {portal,paused:()=>reading||brief.open}
+}
+
+// Details shared by the shop, inventory models and build preview.
+window.shopDetails={
+  snapNear(plan,type,p,item,snap,fits,placed){
+    const at=(x,z)=>snap(plan,type,x,z,item?.turn||0,item?.id)
+    const first=at(p.x,p.z)
+    if(!first||fits(plan,first))return first
+    let best=first,limit=1.02
+    const center=placed(plan,first)
+    for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){
+      const q=at(center.x+dx,center.z+dz)
+      if(q?.room!==first.room||!fits(plan,q))continue
+      const a=placed(plan,q),distance=Math.hypot(a.x-p.x,a.z-p.z)
+      if(distance<limit){best=q;limit=distance}
+    }
+    return best
+  },
+  crown(g,x,z,ball,flower){
+    const blush=Math.sin(x*1.83+z*4.73)>.32
+    if(blush){
+      // Retint just this crown without touching the shared leaf materials.
+      for(let i=0;i<7;i++){
+        const a=i*1.047
+        ball(g,i===6?0:.63*Math.cos(a),i===6?2.68:1.9+Math.sin(i*8)*.13,i===6?0:.63*Math.sin(a),
+          i===6?1.33:1.02,i===6?1.22:1,i===6?1.33:1.02,i===6?0xffb8b2:i%2?0xf58193:0xff9aab)
+      }
+    }
+    for(const k of [-1,1]){
+      ball(g,k*.86,3.43,0,.45,.53,.4,blush?0xf78495:0x66b45d)
+      ball(g,k*.86,3.46,.25,.28,.34,.21,blush?0xffdbbd:0xc6ea77)
+    }
+    for(const k of [-1,1]){
+      flower(g,k*.79,2.97,1.01,.29,k===1?0xfff1bc:0xfff9ef)
+      ball(g,k*.41,2.72,1.23,.092,.12,.085,0x593147)
+      ball(g,k*.41-.02,2.77,1.298,.03,.03,.03,0xffffff)
+      ball(g,k*.62,2.52,1.15,.14,.07,.064,0xff918d)
+    }
+    ball(g,0,2.57,1.27,.13,.09,.07,0x7c4939)
+  },
+  entry(w,ball,box,flower){
+    for(const k of [-1,1]){
+      box(w,k*3.03,.27,-5.37,2.5,.57,.68,0xad6550,true)
+      box(w,k*3.03,.57,-5.37,2.68,.16,.76,0xffdb95,true)
+      for(let j=-2;j<=2;j++){
+        const x=k*3.03+j*.47
+        ball(w,x,.72,-5.37,.31,.27,.33,j%2?0x49b78e:0x98d66c)
+        flower(w,x,.9+(j%2===0?.14:0),-5.38,.24,[0xff7697,0xffedbc,0xb2a2ff][(j+2)%3])
+      }
+      for(let j=0;j<3;j++)ball(w,k*(1.5+j*.52),.53,-5,.23,.16,.2,j%2?0xffafbc:0xfff4ce)
+    }
+  },
+  trim(g,ball,box){
+    for(const k of [-1,1]){
+      for(let j=-5;j<=5;j++)box(g,j*.31,.076,k*.78,.16,.018,.038,0xfff1ce)
+      for(let j=-2;j<=2;j++)ball(g,k*1.68,.078,j*.29,.06,.015,.06,0xfff1ce)
+    }
+  },
+  light(m,i,PointLight){
+    const glow=new PointLight(0xffbd5e,i.off?0:5.6,4.6,1.6)
+    glow.position.set(0,1.85,.35)
+    m.add(glow)
+    m.userData.glow=glow
+    const {drum}=this.tools
+    const shade=drum(m,0,1.76,0,.448,.61,0x797290)
+    shade.visible=!!i.off
+    m.userData.shade=shade
+  },
+  use(m,i){
+    if(i.type==='lamp'){
+      i.off=!i.off
+      m.userData.shade.visible=i.off
+      m.userData.glow.intensity=i.off?0:5.6
+      return
+    }
+    if(m.userData.watering)return
+    m.userData.watering=true
+    i.watered=true
+    const {group,ball,drum,ring}=this.tools
+    const fx=group(m),can=group(fx,.85,2.05,0)
+    drum(can,0,0,0,.26,.47,0x27b4af)
+    drum(can,0,.22,0,.285,.07,0xffcf60)
+    ring(can,.24,.025,0,.18,.047,0x1d8d92)
+    drum(can,-.4,.09,0,.067,.54,0x26b6b4).rotation.z=1.2
+    ball(can,-.64,.2,0,.105,.12,.1,0xffc853)
+    const drops=Array.from({length:7},()=>ball(fx,0,0,0,.045,.075,.045,0x64dfff))
+    const start=performance.now(),scale=m.scale.y
+    function pour(t){
+      const q=Math.min(1,(t-start)/1650)
+      can.rotation.z=.85*Math.min(1,q*5,(1-q)*5)
+      can.scale.setScalar(Math.min(1,q*8,(1-q)*8))
+      drops.forEach((d,j)=>{
+        const u=(q-.16-j*.068)*3.7
+        d.visible=u>=0&&u<1
+        d.position.set(.27-u*.23+.12*Math.sin(j*5),1.76-.78*u*u,.15*Math.cos(j*7))
+      })
+      m.scale.y=scale+(1.16-scale)*q+.09*Math.sin(q*4*Math.PI)*Math.sin(q*Math.PI)
+      if(q<1&&m.parent)requestAnimationFrame(pour)
+      else{m.remove(fx);m.userData.watering=false;m.scale.y=1.16}
+    }
+    requestAnimationFrame(pour)
+  }
 }

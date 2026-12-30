@@ -88,6 +88,9 @@ function redraw(){
  objects=plan.items.map(i=>{
   const m=furniture(items,i.type),a=placed(plan,i)
   m.position.set(a.x,0,a.z);m.rotation.y=i.turn*Math.PI/2;m.userData.item=i
+  
+  if(i.type==='lamp')window.shopDetails.light(m,i,T.PointLight)
+  if(i.type==='plant'&&i.watered)m.scale.y=1.16
   if(i.type==='shelf')dressShelf(m,save.rack)
   return m
  })
@@ -288,7 +291,7 @@ function previewDrag(e){
   const r={id:d.room?.id||0,x:Math.round(p.x/N),z:Math.round(p.z/N)}
   d.error=roomError(plan,r);d.candidate=r;X=r.x*N;Z=r.z*N;w=h=10
  }else{
-  const i=snap(plan,d.type||d.item.type,p.x,p.z,d.item?.turn||0,d.item?.id)
+  const i=window.shopDetails.snapNear(plan,d.type||d.item.type,p,d.item,snap,fits,placed)
   d.candidate=i
   d.error=fits(plan,i)?'':i?'Keep doors, boxes and furniture clear':'Place inside a room'
   const a=i?placed(plan,i):p;X=a.x;Z=a.z;[w,h]=dims(i||{type:d.type||d.item.type})
@@ -392,13 +395,14 @@ function walk(p,item){
  if(build||paused())return
  const start=player.g.position
  let routes=[]
+ if(item?.type==="portal"&&portalAt(start.x,start.z)===item&&!store.occupied()){guide?.portal();return}
  if(item?.crate){
   const route=path(plan,start,placed(plan,item))
   if(route)routes.push(route)
  }else if(item){
   const a=placed(plan,item),[w,h]=dims(item),gate=item.type==='portal'||item.type==='rug'
   for(let x=-w/2+.5;x<w/2;x++)for(let z=-h/2+.5;z<h/2;z++){
-   if(gate&&Math.abs(x)+Math.abs(z)>.6)continue
+   if(gate&&Math.abs(x)+Math.abs(z)>(item.type==='rug'?1:.6))continue
    for(const [dx,dz] of gate?[[0,0]]:[[1,0],[-1,0],[0,-1],[0,1]]){
     const t=v(a.x+x+dx,a.z+z+dz)
     if(!blocked(plan,t.x,t.z)&&roomAt(plan,t.x,t.z)?.id===item.room){
@@ -421,6 +425,12 @@ function walk(p,item){
 function arrive(){
  const item=target;target=null
  if(item?.crate)return store.pick(item)
+ if(item?.type==='lamp'||item?.type==='plant'){
+  const model=objects.find(o=>o.userData.item===item)
+  if(model)window.shopDetails.use(model,item)
+  return
+ }
+ 
  if(['counter','shelf','bench'].includes(item?.type)){keys.clear();store.visit(item)}
  else if(item?.type==='desk')menu(4)
 }

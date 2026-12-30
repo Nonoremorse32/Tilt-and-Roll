@@ -1,7 +1,7 @@
 export const N=10,price=250
 export const catalog={
  counter:['Cashier',3,2],shelf:['Plush shelf',3,1],desk:['Computer',3,2],bench:['Rebuild',3,2],portal:['Portal',3,1],
- rug:['Paw rug',3,2],plant:['Daisy pot',1,1],lamp:['Star lamp',1,1],
+ rug:['Paw rug',4,2],plant:['Daisy pot',1,1],lamp:['Star lamp',1,1],
  room:['Expansion',10,10]
 }
 export const freshPlan=()=>({rooms:[{id:1,x:0,z:0},{id:2,x:0,z:-1}],items:[],walls:{'1:2':1},stock:0,uid:3})
