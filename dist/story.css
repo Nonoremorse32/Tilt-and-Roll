@@ -91,3 +91,8 @@
 .poof{position:fixed;pointer-events:none;z-index:7;color:white;text-shadow:0 2px #965a78,1px 0 3px #733355;font:bold 16px system-ui;animation:fluffAway .78s both}
 @keyframes fluffAway{from{transform:translate(-50%,0) scale(.6)}45%{transform:translate(-50%,-22px) scale(1.16)}to{opacity:0;transform:translate(-50%,-51px)}}
 @media(prefers-reduced-motion:reduce){#home #placard{animation:none}}
+#home #placard.on{background:transparent;box-shadow:none}
+#home #placard{translate:-18% 0}
+@media(max-width:560px){
+ #home #placard{width:76px;height:62px;translate:-22% 14%}
+}
