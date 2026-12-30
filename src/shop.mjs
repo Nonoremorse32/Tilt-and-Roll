@@ -38,7 +38,8 @@ function draw(){
   html+=btn('tab6','★ Victory scrapbook')+btn('title','Main menu')
  }else if(page===7){
   html='<h2>Permanent upgrades</h2><p>Lucky Button · Each stage has its own five tiers. Rare and legendary odds increase by 10% relative per tier.</p>'
-  for(let i=1;i<=5;i++){const n=upgradeLevel(s,i),locked=!s.ticket||!unlocked(s,i);html+='<h3>Mission 1 · Stage '+i+' · '+routes[i-1]+'</h3><p>Tier '+n+'/5 · Legendary '+(odds[i-1]*(1+n*.1)*100).toFixed(1)+'% · Rare '+([12,17,22,27,32][i-1]*(1+n*.1)).toFixed(1)+'%</p>'+btn('luck'+i,locked?'Locked':n===5?'Fully upgraded':'Upgrade · 
+  for(let i=1;i<=5;i++){const n=upgradeLevel(s,i),locked=!s.ticket||!unlocked(s,i);html+='<h3>Mission 1 · Stage '+i+' · '+routes[i-1]+'</h3><p>Tier '+n+'/5 · Legendary '+(odds[i-1]*(1+n*.1)*100).toFixed(1)+'% · Rare '+([12,17,22,27,32][i-1]*(1+n*.1)).toFixed(1)+'%</p>'+btn('luck'+i,locked?'Locked':n===5?'Fully upgraded':'Upgrade · $'+upgradeCost(s,i),locked||n===5||s.coins<upgradeCost(s,i))}
+ }else if(page===6){
   html='<h2>Victory scrapbook</h2><div class="scraps"></div><p>Photos last until reset or refresh. The world medal matches the lowest medal across all five levels. Replays use your best medals for earlier levels.</p>'
  }else if(page===1){
   if(detail==null){
