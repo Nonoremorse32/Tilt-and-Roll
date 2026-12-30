@@ -31,5 +31,5 @@ export function keepsake(){
   try{if(navigator.canShare(payload))await navigator.share(payload);else $('save').click()}
   catch(e){if(e.name!=='AbortError')$('save').click()}
  })
- return {show,capture,death:()=>shots[0].card,collage:all=>{shots=[{card:album(all)},...shots];selected=0;show();$("swap").hidden=true}}
+ return {show,capture,cover:card=>{selected=0;shots=[{card}]},death:()=>shots[0].card,collage:all=>{shots=[{card:album(all)},...shots];selected=0;show();$("swap").hidden=true}}
 }

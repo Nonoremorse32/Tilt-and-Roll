@@ -5,6 +5,7 @@ const clamp=x=>Math.max(0,Math.min(1,x))
 export function escapeHall(h){
  const finish=55*h,stars=[],items=[],gifts=[],carts=[]
  const zones=phases.map((name,i)=>({name,start:i*finish/3,end:(i+1)*finish/3,stock:['bear','dress','box'][i],floor:['#3baca1','#c05984','#8253ad'][i]}))
+ const rotation=Math.floor(Math.random()*3)
  const count=6+Math.floor(Math.random()*4)
  for(let i=0;i<count;i++)gifts.push({x:(i%2?1:-1)*(.12+.19*Math.random()),rank:rarity(5),d:finish*(i+.4+.2*Math.random())/count})
  for(let i=1;i<55;i++){
@@ -16,7 +17,7 @@ export function escapeHall(h){
   }
   if(i===1||i<23&&i%3===0)continue
   const row=d+h*.49
-  const kind=['cart','tower','parcel','rack','pal'][i%5]
+  const kind=['cart','tower','parcel','rack','pal'][(i+rotation)%5]
   let x=[-.25,.02,.25,-.1,.14][(i+Math.floor(Math.random()*3))%5]
   if(gifts.some(g=>Math.abs(g.d-row)<h*.23&&Math.abs(g.x-x)<.27))x=x<=0?.31:-.31
   carts.push({x,d:row,kind,loaded:true,angle:.2*Math.sin(i),size:kind==='cart'?2:1.58})
@@ -34,6 +35,7 @@ export function pursue(b,t,progress,x,width,dt){
  const vx=(x-(b.prevX??x))/width/dt
  b.prevX=x
  b.lead+=(Math.max(-1,Math.min(1,vx))-b.lead)*Math.min(1,dt*9)
+ if(b.route==null)b.route=Math.floor(Math.random()*3)
  const aim=Math.max(-.38,Math.min(.38,x/width+b.lead*(rush?.21:.14)))
  if(phase!==b.phase){b.phase=phase;b.beat=0;b.change=t}
  b.progress=progress
@@ -46,7 +48,8 @@ export function pursue(b,t,progress,x,width,dt){
  if(!b.attack&&b.gap<.04&&!b.stun)b.next=t
  if(!b.attack&&t>=b.next&&progress<.992&&!b.stun){
   const close=b.gap<.04
-  const list=rush?['twin','toy','brush','stomp','twin','sweep','toy','brush','twin']:patterns[phase]
+  const alt=[['grab','stomp','toy','brush','squeeze','sweep','grab'],['sweep','toy','brush','grab','squeeze','stomp','flop','toy','brush'],['stomp','toy','brush','slam','sweep','grab','flop','squeeze']]
+  const list=rush?['twin','toy','brush','stomp','twin','sweep','toy','brush','twin']:b.route===1?alt[phase]:b.route===2?patterns[phase].slice(3).concat(patterns[phase].slice(0,3)):patterns[phase]
   let kind=close?'squeeze':list[b.beat%list.length]
   if(kind==='sweep'||kind==='stomp'){
    if(t<b.jumpAt)kind='slam'

@@ -77,7 +77,7 @@ export function rig(width){
  }
  let lastKick=0,time=0,spin=1,hop=0
  const plush={squash:0,rate:0,fill:1,ears:[0,0],rates:[0,0],stretch:Array(6).fill(0),breath:0}
- let prevOmega=0,prevVy=0
+ let prevOmega=0,prevVy=0,lastRoll=0,recoil=0
  function step(dt,roll,lift,kick,scroll,pitch=0,move=null){
  if(solo){if(!over)headStep(dt,roll);return}
  const root=bodies[0],z=root.getPosition(),vel=root.getLinearVelocity();
@@ -85,6 +85,11 @@ export function rig(width){
  const arms=+loose.has(2)+ +loose.has(3),legs=+loose.has(4)+ +loose.has(5)
  const bare=legs===2&&arms===2,rolling=legs===2&&!over
  const lean=+loose.has(4)- +loose.has(5),imbalance=+loose.has(2)- +loose.has(3)
+ // Lateral inertia swings free joints on turns, then settles on landing.
+ const turn=Math.max(-1,Math.min(1,(roll-lastRoll)*5))
+ lastRoll=roll
+ recoil+=(turn-recoil)*(1-Math.exp(-dt*12))
+ const grip=move?.surface==='cloud'?.82:move?.surface==='belt'?.91:move?.surface==='velvet'?1.1:1
  const control=bare?.49:rolling?.74:legs?.87:1
  const gravity=11+pitch*5,sideAccel=Math.min(width,20)*4.7*roll*(control+(1-control)*(move?.handling||0))
  const damage=arms+legs
@@ -111,16 +116,25 @@ export function rig(width){
  }
  if(loose.has(i)){
  if(pos.y>13||pos.y< -15){p.setActive(false);continue}
- p.applyForceToCenter(Vec2(-v.x*1.7,i===1?gravity-39:scroll*5+gravity+9).mul(m));continue
+ const kickback=i<4?1.18:.87
+ p.applyForceToCenter(Vec2(-v.x*(i<4?1.55:2.2),i===1?gravity-39:scroll*5*kickback+gravity+9).mul(m))
+ p.applyTorque(-p.getAngularVelocity()*m*(i<4?.025:.05));continue
  }
  mass+=m;
  // Each piece has its own velocity and drag. No angle or pose motor.
- let drag=(i===0?2.55:i===1?4.2:i<4?5.7:3.1)*(1-arms*.105);
+ let drag=(i===0?2.55:i===1?4.2:i<4?5.7:3.1)*(1-arms*.105)*grip*(1-.09*lift);
  p.applyForceToCenter(Vec2(-drag*v.x,-v.y*1.15).mul(m));
  if(i){
  const j=joints[i],angle=j.getJointAngle(),rate=j.getJointSpeed();
  const stiffness=i===1?(bare?5:13):i<4?.91:1.48,damping=i===1?(bare?.57:1.37):i<4?.155:.28;
  let torque=-stiffness*angle-damping*rate
+ if(move&&i>=2){
+  const side=i%2?1:-1
+  torque+=(i<4?.64:.31)*recoil+side*lift*(i<4?.77:.44)
+  torque-=rate*.042*(1-lift)*grip
+  if(i<4&&arms===1)torque-=roll*.34
+  if(i>=4&&legs===1)torque+=side*.17*Math.sin(time*13)
+ }
  // The remaining arm counterbalances a missing arm. Legs trail at different phases.
  if(i>=2&&move&&!rolling&&!move.pose){
   const hand=i<4,side=i%2?1:-1
@@ -179,8 +193,10 @@ export function rig(width){
    root.applyTorque(-(8-2*arms)*Math.sin(root.getAngle())-(2.6-.8*arms)*root.getAngularVelocity()+imbalance*2.3+lean*3.4)
  }
  if(kick&&kick!==lastKick){
- plush.rate+=kick>0?-2.9:8.4;
- root.applyLinearImpulse(Vec2(0,kick>0?7:-5),root.getWorldCenter());
+ const spring=move?.surface==='cloud'?1.34:move?.surface==='velvet'?.78:1
+ plush.rate+=kick>0?-2.9:8.4*spring;
+ if(kick<0&&move)root.applyAngularImpulse((roll*.27+lean*.21+imbalance*.12)*spring);
+ root.applyLinearImpulse(Vec2(0,kick>0?7:-5*spring),root.getWorldCenter());
  for(let i=2;i<6;i++)if(!loose.has(i)){
  let p=bodies[i];p.applyLinearImpulse(Vec2((i%2?1:-1)*(i<4?2.95:1.35)*(kick>0?1:-.55),0).mul(p.getMass()),p.getWorldCenter())
  }

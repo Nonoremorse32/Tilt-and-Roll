@@ -1,3 +1,4 @@
+import {browse} from './scrapbook.mjs'
 import {routes,tips,unlocked} from './store.mjs'
 import {bossGift,fresh,boxTier,openBox,assemble,price,ids,tiers,tier,labels,medals,odds,starters,present} from './collection.mjs'
 import {cast} from './plush.mjs'
@@ -32,6 +33,9 @@ function draw(){
   html='<div class="window"><div class="valance"></div><h2>Hug & Stitch</h2><small>PLUSH TOY WORKSHOP</small><div class="shelf">'+s.team.map(card).join('')+'</div></div>'
   html+='<div class="shopgrid">'+btn('tab2','<canvas width="110" height="90" data-gift="1"></canvas>Gift chest · '+s.boxes.length)+btn('tab1','<em>✂</em>Workbench · '+ids.filter(complete).length+' ready')+'</div>'
   html+=btn('play','Play Level '+s.level+' · '+routes[s.level-1])+btn('tab5','Test Levels')+'<p>Find 6–9 ribboned presents in the aisle. Keep them even if all three plushies fall. Mint crosses repair limbs during a run.</p>'
+  html+=btn('tab6','★ Victory scrapbook')
+ }else if(page===6){
+  html='<h2>Victory scrapbook</h2><div class="scraps"></div><p>Photos stay in this browser. The world medal matches the lowest medal across all five levels. Replays use your best medals for earlier levels.</p>'
  }else if(page===1){
   if(detail==null){
    html='<h2>All stuffed animals</h2><p>Tap any plush to see its model, ability and parts.</p>'
@@ -65,11 +69,13 @@ function draw(){
   html='<h2>Trophy cabinet</h2><p>Finish for bronze (+1 gift), beat or match 2:45 for silver (+3) or 1:45 for gold (+5). Only the highest reward pays out.</p>'
   for(let i=0;i<5;i++){
    const t=s.times[i],lock=!unlocked(s,i+1)
-   html+=btn('level'+(i+1),(i+1)+' · '+routes[i]+' · '+(lock?'Locked':medals[s.records[i]])+(t?' · '+Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'):'')+'<small>'+(100*odds[i])+'% legendary · '+[12,17,22,27,32][i]+'% rare</small>',lock)
+   html+=btn('level'+(i+1),(i+1)+' · '+routes[i]+' · '+(lock?'Locked':medals[s.records[i]])+(t?' · '+Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'):'')+'<small>'+(Math.round(100*odds[i]))+'% legendary · '+[12,17,22,27,32][i]+'% rare</small>',lock)
   }
+  html+=btn('tab6','★ Victory scrapbook')
   html+=s.records[4]?'<h3>★ World 1 complete! ★</h3>':'<p>Finish each level to unlock the next. Beat Midnight Mail to face the boss.</p>'
  }
  D.innerHTML='<div class="top"><b>★ '+s.coins+' coins</b><b>'+s.owned.length+'/19</b>'+btn('close','Close ×')+'</div><nav>'+names.map((n,i)=>btn('tab'+i,n+(i===2&&s.boxes.length?' •':''),page===i&&detail==null)).join('')+'</nav><div class="room">'+(!safe?'<p>Storage unavailable. Progress is temporary.</p>':'')+html+'<div class="receipt">'+msg+'</div></div>'
+ if(page===6)browse(D.querySelector('.scraps'))
  for(const c of D.querySelectorAll('[data-pet]'))portrait(c,+c.dataset.pet)
  for(const c of D.querySelectorAll('[data-gift]'))present(c.getContext('2d'),55,46,29,+c.dataset.gift,0)
  const model=D.querySelector('.model canvas')

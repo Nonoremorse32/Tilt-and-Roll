@@ -79,3 +79,15 @@
 #unwrap.exclusive canvas{filter:drop-shadow(0 8px 9px #bd5a29aa)}
 @media(prefers-reduced-motion:no-preference){#unwrap.exclusive canvas{animation:bossBow 1.7s ease-in-out infinite}}
 @keyframes bossBow{50%{transform:translateY(-7px) rotate(-4deg)}}
+#shop .scraps img{height:auto;width:100%;border-radius:14px;box-shadow:0 5px 12px #60274244}
+#shop button[data-act=tab6]{background:#26736c;box-shadow:0 4px #155458}
+#shop .scraps a{display:block;font-weight:900;color:#963552}
+#end.victory{background:linear-gradient(#883752,#50283f);border:3px solid #ffe2ab;box-shadow:0 0 26px #ffdf8d90}
+#end.victory #print{width:min(100%,44dvh);transform:none;border-radius:12px}
+@media(prefers-reduced-motion:no-preference){
+ #end.victory #print{animation:develop .85s ease-out}
+ @keyframes develop{0%{filter:brightness(1.16);transform:scale(.78) rotate(-6deg)}65%{transform:rotate(2deg)}}
+}
+#shop .scraps .browse b{white-space:nowrap;min-width:65px}
+#shop .scraps .browse button{width:25%;font-size:22px;padding:5px}
+#shop .scraps a{display:block;padding:12px}

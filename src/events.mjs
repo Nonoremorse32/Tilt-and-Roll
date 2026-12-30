@@ -1,14 +1,14 @@
 import {drawCart} from './shop-art.mjs'
 export function arrange(map,height){
  map.overhead=[];map.spills=[];map.pops=new Set();map.dents=new Map()
- if(map.level===5)return
+ if(map.level===5){secret(map);return}
  const decorations=[['lamps','fan','mascot'],['fan','cloud','cloud'],['chandelier','lamps','chandelier'],['scan','lamps','scan']][(map.level||1)-1]
  for(const [i,z] of map.zones.entries()){
   map.overhead.push({kind:'sign',i,name:z.name,d:z.start+height*(i?0:.26)})
   for(let a=1;a<=9;a++)map.overhead.push({kind:a%2?['flags','pipes','drape','truss'][(map.level||1)-1]:decorations[(a/2+i)%3],d:z.start+height*(a*1.52+.14)})
  }
  map.overhead.push({kind:'sign',i:5,name:['Checkout','Soft landing','Final bow','Loading dock'][(map.level||1)-1],d:map.finish-height*.35})
- const kinds=['stampede','spill','runaway','snow','golden']
+ const kinds=['stampede','spill','runaway','snow']
  const chosen=[0,1,2,3,4],count=Math.random()<.5?2:3
  for(let n=0;n<count;n++){
   const i=chosen.splice(Math.floor(Math.random()*chosen.length),1)[0]
@@ -22,8 +22,19 @@ export function arrange(map,height){
    for(let k of [-1,1])map.carts.push({...obj,x:k*.28,home:k*.28,d:obj.d+.7,extra:true})
   }
  }
+ secret(map)
 }
-const labels={stampede:'Beach ball parade!',spill:'Plush avalanche!',runaway:'Runaway cart!',snow:'Fluff flurry!',golden:'Catch the golden bear!'}
+// Rare bonuses replace a harmless obstacle, never a hazard or a present.
+export function secret(map,roll=Math.random()){
+ if(roll>=.18||!map.carts?.length)return
+ const eligible=map.carts.filter(c=>!c.event&&c.d>map.finish*.16&&c.d<map.finish*.85)
+ if(!eligible.length)return
+ const obj=eligible[Math.floor(eligible.length*Math.random())]
+ const event=['golden','giant','nurse'][Math.floor(roll/.06)]
+ Object.assign(obj,{event,secret:true,home:0,x:0,kind:event==='golden'?'cart':'pal',size:event==='giant'?3.1:1.9,angle:0})
+ return obj
+}
+const labels={stampede:'Beach ball parade!',spill:'Plush avalanche!',runaway:'Runaway cart!',snow:'Fluff flurry!',golden:'Catch the golden cart!',giant:'Hug the runaway plush!',nurse:'Free repairs!'}
 export function advance(cart,dist,height,t,pop){
  if(!cart.event||cart.hit!=null)return
  const range=(cart.d-dist)/height
@@ -32,7 +43,10 @@ export function advance(cart,dist,height,t,pop){
  if(cart.event==='stampede')cart.x=cart.home+.09*Math.sin(t*3)
  if(cart.event==='runaway')cart.x=.23*Math.sin(t*2.5)
  if(cart.event==='spill')cart.x=cart.home*Math.max(0,Math.min(1,1-range*1.7))+.33*Math.min(1,Math.max(0,range*1.7))
- if(cart.event==='golden')cart.x=.27*Math.sin(t*2)
+ if(cart.secret){
+  cart.x=cart.event==='giant'?.22*Math.sin(t*2.15):cart.event==='nurse'?.16*Math.cos(t*1.4):.25*Math.sin(t*2)
+  cart.angle=.14*Math.sin(t*5)
+ }
 }
 export function wreck(map,i,side,slot,dist,t){
  const key=i*side+':'+side

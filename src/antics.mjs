@@ -1,5 +1,7 @@
 // Pose offsets are applied at the joints after physics so the hit areas stay put.
+import {gesture} from './character.mjs'
 export function pose(c,id,i,t,speed=1,air=0){
+ gesture(c,id,i,t,air)
  const side=i%2?1:-1,arm=i===2||i===3
  const wave=Math.sin(t*3),fast=Math.sin(t*13),beat=Math.max(0,Math.sin(t*2))**6
  if(i===1){

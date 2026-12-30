@@ -54,3 +54,25 @@
 @media(max-height:520px){#switch{position:absolute;right:6px;top:3px;font-size:12px}#draft h2{font-size:19px}}
 #stats{position:absolute;pointer-events:none;z-index:3;top:6px;left:50%;transform:translateX(-50%);background:#492749e6;color:#ffeda8;font:800 13px system-ui;font-variant-numeric:tabular-nums;white-space:pre;padding:5px 13px;border:1px solid #fff3bd;border-radius:22px}
 section:has(#incoming:not([hidden])) #stats{visibility:hidden}
+
+#draft div button{position:relative;overflow:hidden;background:linear-gradient(110deg,#fff4e2,#fff9ef);transition:transform .13s}
+#draft div button[data-grade="1"]{background:linear-gradient(115deg,#d6b6f5,#fcf3ff 75%);box-shadow:0 5px #8556a2;outline-color:#9b65bca1}
+#draft div button[data-grade="2"]{background:linear-gradient(115deg,#ffb954,#fff7bd 71%,#ffda84);box-shadow:0 5px #ce712b,0 0 17px #ffc93b5e;outline-color:#c97417}
+#draft div button:active{transform:scale(.965)}
+#draft em{display:inline-block;background:#226e71;color:#fff;border-radius:20px;font:900 10px system-ui;text-transform:uppercase;letter-spacing:1px;padding:3px 9px;margin:0 0 5px}
+#draft [data-grade="1"] em{background:#854eb2}
+#draft [data-grade="2"] em{background:#903d20;color:#fff6ba}
+#draft strong{display:block;margin:5px 0 0;font:850 clamp(11px,3vw,14px)/1.15 system-ui;color:#126259}
+#draft button:has(strong){font-size:clamp(11px,3.25vw,15px)}
+#draft button:has(strong) b{font-size:clamp(15px,4.4vw,21px)}
+@media(prefers-reduced-motion:no-preference){
+ #draft div button{animation:deal .36s var(--deal) backwards}
+ #draft [data-grade="2"]:after{content:'';position:absolute;inset:0;background:linear-gradient(108deg,transparent 35%,#fff9,transparent 65%);animation:shine 3.4s infinite;pointer-events:none}
+}
+@keyframes deal{from{opacity:0;transform:translateY(30px) rotate(4deg) scale(.91)}70%{transform:translateY(-3px)}}
+@keyframes shine{0%{transform:translateX(-110%)}43%,100%{transform:translateX(110%)}}
+@media(max-height:625px){#draft div button{font-size:12px;line-height:1.08;gap:3%}#draft div button b{font-size:15px;margin-bottom:2px}#draft em{font-size:9px;margin:0 0 2px}#draft strong{font-size:10px;margin:2px 0}#draft img{max-width:32%}}
+#draft div button .art{display:block;flex:none;position:relative;width:min(40%,19dvh);aspect-ratio:1.31;overflow:hidden;border-radius:21%;margin-left:3%;outline:3px solid #fff8ed;box-shadow:0 4px 0 #75385935}
+#draft .art img{position:absolute;top:-25%;left:-4%;height:auto;width:108%;max-width:none;object-fit:cover;clip-path:none}
+#draft div button span{flex:1}
+@media(max-height:580px){#draft div button:has(strong) .art{width:24%}#draft div{overflow-y:auto;grid-auto-rows:minmax(109px,1fr)}}

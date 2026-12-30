@@ -19,7 +19,7 @@ export const species=[
 export const starters=[0,1,3],ids=[...starters,...species.map((_,i)=>i+13)]
 export const tiers=['Common','Rare','Legendary'],labels=['Body','Head','Left arm','Right arm','Left leg','Right leg']
 export const medals=['—','Bronze','Silver','Gold'],bonus=[0,1,3,5]
-export const odds=[.0025,.01,.025,.05,.08]
+export const odds=[.03,.05,.07,.09,.12]
 export const tier=id=>id===28?2:Math.floor((id-13)/5)
 export const medal=t=>t<=105?3:t<=165?2:1
 export function rarity(level,fox=false,r=Math.random()){

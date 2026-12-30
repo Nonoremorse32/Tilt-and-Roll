@@ -182,7 +182,7 @@ assert.equal(offers(levels).length,0)
 const full=extra(6,8.5)
 for(let i=0;i<6;i++)assert(full.spend(0))
 assert(!full.spend(8.4));assert.equal(full.count(8.5),6)
-levels[2]=0
+levels[2]=0;levels[12]=0
 const safety=protection(levels)
 assert(safety.block(2,1,2));assert(safety.bubble)
 assert(safety.block(2,3,0));assert(!safety.bubble)
@@ -304,10 +304,10 @@ import {animate as moveMachine,vacuum as pull} from './machines.mjs'
 for(let i=0;i<60;i++){
  const shop=layout(36)
  shop.used=[0];arrange(shop,36)
- const events=shop.carts.filter(c=>c.event&&!c.extra)
+ const events=shop.carts.filter(c=>c.event&&!c.extra&&!c.secret)
  assert([2,3].includes(events.length))
  assert.equal(new Set(events.map(c=>c.event)).size,events.length)
- assert.equal(shop.carts.filter(c=>c.kind==='cart').length,10)
+ assert(Math.abs(shop.carts.filter(c=>c.kind==='cart').length-10)<=1)
  assert.equal(shop.overhead.filter(c=>c.kind==='sign').length,6)
  for(const cart of events){
   let count=0
@@ -351,7 +351,7 @@ import * as prizes from './collection.mjs'
  }
  assert.equal(s.records[0],3)
  assert.equal(s.times[0],105)
- assert.deepEqual(prizes.odds,[.0025,.01,.025,.05,.08])
+ assert.deepEqual(prizes.odds,[.03,.05,.07,.09,.12])
  for(let k=1;k<=4;k++){
   const threshold=prizes.odds[k-1]
   assert.equal(prizes.rarity(k,false,threshold-.00001),2)
@@ -492,8 +492,8 @@ import {newChase,pursue} from './chase.mjs'
  assert.equal(b.attack,null)
  assert.equal(prizes.finishLevel(s,5,102),3)
  assert.equal(s.records[4],3)
- assert.equal(prizes.rarity(5,false,.079),2)
- assert.equal(prizes.rarity(5,false,.08),1)
+ assert.equal(prizes.rarity(5,false,.119),2)
+ assert.equal(prizes.rarity(5,false,.12),1)
  console.log('World 1 gate, boss attacks, dodge lanes and finale rewards passed')
 }
 {
@@ -547,4 +547,36 @@ import {contactSlot,secondLimb} from './moves.mjs'
  assert(hands&&types.some((v,i)=>v==='toy'&&types[i+1]==='brush'))
  for(let i=2;i<jumps.length;i++)assert(jumps[i]-jumps[i-2]>10)
  console.log('Midair brush, two-limb hits, final head, combos, split hands and stamina passed')
+}
+
+import {secret} from './events.mjs'
+import {pairing,grade,links} from './cards.mjs'
+import {character} from './character.mjs'
+import {recordAttempt} from './scrapbook.mjs'
+{
+ for(const [a,b,title] of links){
+  const p=Array(20).fill(0)
+  p[a]=1;assert.equal(pairing(p,b)[2],title)
+  if(b===19){p[b]=1;const guard=protection(p);for(let j=0;j<3;j++)assert(guard.block(2,1,0));assert(!guard.block(2,1,0))}
+ }
+ assert.deepEqual([grade(0),grade(3),grade(8)],[0,1,2])
+ assert.equal(new Set(prizes.ids.map(i=>character(i)[6])).size,19)
+ for(let n=1;n<=5;n++){
+  for(const [i,event] of ['golden','giant','nurse'].entries()){
+   const m=layout(36,undefined,n),s=secret(m,.01+i*.06)
+   assert(s.secret&&s.event===event&&s.d<m.finish*.85)
+   assert(!secret(m,.18))
+  }
+  for(const fox of [true,false]){
+   const count=Array.from({length:1000},(_,i)=>prizes.rarity(n,fox,(i+.5)/1000)).filter(x=>x===2).length
+   assert.equal(count,Math.round(prizes.odds[n-1]*1000*(fox?2:1)))
+  }
+ }
+ const s=prizes.fresh()
+ for(let i=1;i<=4;i++)recordAttempt(s,i,true,120,1,3,2)
+ recordAttempt(s,5,false,45,4,2,0)
+ const trip=recordAttempt(s,5,true,100,2,4,3)
+ assert.deepEqual([trip.time,trip.deaths,trip.limbs,trip.gifts,trip.medal],[625,1,10,18,2])
+ assert(!s.trip)
+ console.log('Card links, encounters, 19 personalities, odds and trip totals passed')
 }
