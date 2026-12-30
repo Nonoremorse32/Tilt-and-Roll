@@ -1,0 +1,238 @@
+import assert from 'node:assert/strict';
+import {rig} from './rig.mjs';
+let r=rig(14),maxOverlap=0,maxError=0
+function tick(tilt=0){
+ r.step(1/120,tilt,0,0,10);
+ for(let [i,b] of r.bodies.entries()){
+ if(!b.isActive())continue;
+ assert(Number.isFinite(b.getAngle()));
+ if(i&&!r.loose.has(i)){
+ let a=r.joints[i].getAnchorA(),p=r.joints[i].getAnchorB();maxError=Math.max(maxError,Math.hypot(a.x-p.x,a.y-p.y))
+ }
+ for(let d of r.bodies.slice(i+1)){
+ if(!d.isActive())continue;
+ for(let f=b.getFixtureList();f;f=f.getNext())for(let g=d.getFixtureList();g;g=g.getNext()){
+ let u=f.getShape(),v=g.getShape(),p=b.getWorldPoint(u.getCenter()),q=d.getWorldPoint(v.getCenter());
+ maxOverlap=Math.max(maxOverlap,u.getRadius()+v.getRadius()-Math.hypot(p.x-q.x,p.y-q.y))
+ }}
+ }
+}
+for(let j=0;j<120;j++)tick()
+for(let [i,x,y] of [[4,-.56,-2.00],[2,-1.15,-.8],[3,1.15,-.8],[5,.56,-2.00]]){
+ assert(!r.cut(1));assert(!r.over);let point=r.bodies[i].getWorldPoint({x:(i%2?1:-1)*(i<4?.42:.16),y:-.85});assert.equal(r.contact(point.x,point.y,.08),i);assert(r.cut(i));assert(!r.cut(i));for(let j=0;j<240;j++)tick()
+}
+assert(!r.over);let torso=r.bodies[0].getPosition();assert.equal(r.contact(torso.x,torso.y,.12),0);assert(!r.over);
+let head=r.bodies[1].getWorldCenter();assert.equal(r.contact(head.x,head.y,.2),1);assert(r.cut(1));assert(r.over);
+for(let i=0;i<5;i++){
+r=rig(14)
+for(let j=0;j<1400;j++){if(j%230===0&&j>0)r.cut([4,2,5,3,1][j/230-1]);tick(Math.sign(Math.cos(j/65+i)))}
+}
+console.log({maxOverlap,maxError})
+assert(maxOverlap<.025);assert(maxError<.09)
+// Keep the damage stages distinct without taking away steering.
+for(const losses of [[],[2],[4],[4,5],[4,5,2,3]]){
+ const b=rig(14)
+ losses.forEach(i=>b.cut(i))
+ let lower=Infinity,upper=-Infinity,squash=0,flex=0
+ for(let j=0;j<600;j++){
+  b.step(1/120,0,0,j===30?13:j===104?-10:0,10)
+  const y=b.bodies[0].getPosition().y
+  if(j>240){lower=Math.min(lower,y);upper=Math.max(upper,y)}
+  squash=Math.max(squash,b.plush.squash)
+  flex=Math.max(flex,...b.plush.stretch)
+ }
+ const root=b.bodies[0],angle=root.getAngle()
+ assert(squash>.13)
+ if(losses.length<4)assert(flex>.01)
+ if(losses.includes(5))assert(Math.abs(angle)>6.28)
+ if(losses.length===1&&losses[0]===4)assert(upper-lower>.1)
+ assert(Math.abs(b.plush.fill-(1-.045*losses.length))<.01)
+ const start=root.getPosition().x
+ for(let j=0;j<95;j++)b.step(1/120,start>0?-1:1,0,0,10)
+ assert(Math.abs(root.getPosition().x-start)>1)
+ console.log(losses,angle,upper-lower,flex)
+}
+
+import {moves,duration,stamina,targetSpeed,strike} from './moves.mjs'
+assert.equal(targetSpeed(1),4.3)
+assert.equal(targetSpeed(0),1)
+assert(Math.abs(targetSpeed(-1)-.45)<1e-6)
+assert(duration>.62)
+const energy=stamina()
+assert(energy.spend(0)&&energy.spend(1))
+assert(!energy.spend(2))
+assert.equal(energy.count(9.99),0)
+assert.equal(energy.count(10),1)
+assert.equal(energy.count(11),2)
+for(const [roll,pitch,kind] of [[.92,0,'spin'],[0,.85,'flip']]){
+ const m=moves()
+ assert(m.takeoff(0,0))
+ m.tick(.01,.1,.68,roll,pitch,new Set(),0)
+ assert.equal(m.pose,kind)
+ m.tick(.01,.77,.01,roll,pitch,new Set(),0)
+ assert(Math.abs(m.angle)>6)
+ m.touchdown(.78)
+ assert.equal(m.energy.count(9),2)
+}
+const saw={x:-.56,y:-2,radius:1.1}
+const testRig=rig(14)
+assert.equal(strike(testRig,saw,.02),0)
+assert(!saw.spent)
+assert.equal(strike(testRig,saw,0),4)
+assert.equal(strike(testRig,saw,0),0)
+assert.equal(testRig.loose.size,1)
+const m=moves()
+m.pass(2,{close:true,x:1},0)
+for(const [t,pose] of [[2.1,'flinch'],[2.35,'relief'],[2.65,'behind']]){
+ m.tick(.01,t,0,0,0,new Set(),0)
+ assert.equal(m.pose,pose)
+}
+for(const limbs of [[4,5],[4,5,3],[4,5,3,2]]){
+ const bear=rig(14),act=moves()
+ limbs.forEach(i=>bear.cut(i))
+ let braking=0
+ for(let j=0;j<480;j++){
+  act.tick(1/120,j/120,0,1,1,bear.loose,0)
+  bear.step(1/120,Math.cos(j/81),0,0,41,1,act)
+  braking=Math.max(braking,act.brake)
+  assert(Number.isFinite(bear.bodies[0].getAngle()))
+ }
+ assert.equal(braking>.1,limbs.length<4)
+}
+console.log('Speed, jump charges, tricks, landing damage, near misses and crawling passed')
+import {repair,fabrics,cast} from './plush.mjs'
+import {effects} from './effects.mjs'
+assert.equal(cast.length,5)
+for(let type=1;type<fabrics.length;type++){
+ const doll=rig(14),fx=effects([])
+ for(const slot of [2,3,4,5])assert(doll.cut(slot))
+ const slot=type%4+2
+ assert(repair(doll,fx,{slot,type:0}))
+ assert(doll.sealed.has(slot)&&doll.loose.has(slot))
+ for(let n=0;n<90;n++)doll.step(1/120,.3,0,0,10)
+ assert(repair(doll,fx,{slot,type}))
+ assert(!doll.sealed.has(slot)&&!doll.loose.has(slot))
+ assert(!doll.cut(1))
+ assert(!repair(doll,fx,{slot,type}))
+ for(let n=0;n<150;n++)doll.step(1/120,-.6,0,0,10)
+ const j=doll.joints[slot],a=j.getAnchorA(),b=j.getAnchorB()
+ assert(Math.hypot(a.x-b.x,a.y-b.y)<.08)
+ assert(doll.cut(slot)&&doll.cut(1))
+ assert(!repair(doll,fx,{slot,type}))
+}
+console.log('All twelve limb materials, needle seals, moving joints and final head protection passed')
+import {course,slotFor} from './course.mjs'
+import {salvage} from './plush.mjs'
+const map=course(14,25),clean=map.startBlades(14)
+assert.deepEqual(map.available(),[0,1,3])
+assert.equal(map.items.filter(i=>i.kind==='limb').length,0)
+assert.equal(map.items.filter(i=>i.kind==='gift').length,2)
+assert(map.begin(0)&&!map.begin(0)&&!map.begin(2)&&!map.begin(4))
+const first=map.startBlades(14);first[0].spent=true
+const arm=map.drop(2,0,0,18,false),leg=map.drop(4,5,0,24,true)
+const recipient=rig(14)
+recipient.cut(3);recipient.bodies[3].setActive(false)
+assert.equal(slotFor(recipient,arm,1),null)
+assert(map.begin(1))
+assert.deepEqual(map.startBlades(14),clean)
+assert.equal(slotFor(recipient,arm,2,[{slot:3}]),null)
+assert.equal(slotFor(recipient,arm,2),3)
+assert.equal(slotFor(recipient,leg,2),null)
+const pickups=salvage(null,[],map)
+pickups.position(18,14,25)
+pickups.tick(recipient,1,1/120,10,0,{},effects([]),()=>{})
+assert(arm.taken&&!recipient.loose.has(3)&&recipient.types[3]===0)
+assert(map.begin(3)&&!map.available().length)
+recipient.cut(5)
+assert.equal(slotFor(recipient,leg,3),5)
+assert.equal(slotFor(recipient,arm,3),null)
+const fresh=course(14,25)
+assert(!fresh.blood.length&&!fresh.used.length&&!fresh.items.some(i=>i.kind==='limb'))
+assert.notDeepEqual(fresh.blades,map.blades)
+console.log('Three attempts, carryover, pickups and resets passed')
+const shared=course(14,25)
+shared.begin(1)
+const rabbit=rig(14)
+const stains=effects([{parent:0,seam:4,x:-.4,y:-.92},{parent:4,seam:4,x:0,y:0}],f=>shared.blood.push({...f,d:20-f.y}))
+rabbit.cut(4);stains.tear(rabbit,4,1,0)
+assert(shared.blood.length===2)
+const spot=shared.blood[0].d
+shared.begin(0)
+assert.equal(spot,shared.blood[0].d)
+const gift=shared.items.find(d=>d.kind==='gift')
+assert.equal(slotFor(rabbit,gift,2),4)
+assert(repair(rabbit,stains,{...gift,slot:4}))
+assert.equal(rabbit.types[4],gift.type)
+assert(!rabbit.loose.has(4))
+assert(repair(rabbit,stains,{...gift,slot:5}))
+assert.equal(rabbit.types[5],gift.type)
+console.log('Blood carryover and both gift cases passed')
+import {offers,protection,deckData} from './cards.mjs'
+import {stamina as extra} from './moves.mjs'
+assert.equal(deckData.length,20)
+const levels=Array(20).fill(0)
+for(let n=0;n<26;n++){
+ const choices=offers(levels)
+ assert.equal(new Set(choices).size,choices.length)
+ assert(choices.length>=1&&choices.length<=3)
+ levels[choices[0]]++
+}
+assert.deepEqual(levels,[4,4,...Array(18).fill(1)])
+assert.equal(offers(levels).length,0)
+const full=extra(6,8.5)
+for(let i=0;i<6;i++)assert(full.spend(0))
+assert(!full.spend(8.4));assert.equal(full.count(8.5),6)
+levels[2]=0
+const safety=protection(levels)
+assert(safety.block(2,1,2));assert(safety.bubble)
+assert(safety.block(2,3,0));assert(!safety.bubble)
+assert(!safety.block(2,4,0));assert(safety.block(1,5,0));assert(!safety.block(1,6,0))
+console.log('Card offers, stack limits, stamina and shield priority passed')
+import {landingScale,anchor} from './joints.mjs'
+for(const style of ['face','belly','sit','triumph']){
+ const plush=rig(14)
+ for(let n=0;n<120;n++){
+  const t=(n-70)/120
+  plush.step(1/120,Math.sin(n*.1),Math.max(0,-t),n>=70&&n<78?-10:0,18,.25)
+  const scale=landingScale(style,Math.max(0,t),plush.plush.squash)
+  assert(scale.every(v=>v>.6&&v<1.3))
+  for(let i=1;i<6;i++){
+   const joint=plush.joints[i],v=anchor(plush,i)
+   const torso=plush.bodies[0].getWorldPoint(joint.getLocalAnchorA())
+   assert(Math.hypot((torso.x-v.x)*scale[0],(torso.y-v.y)*scale[1])<1e-6)
+  }
+ }
+ plush.cut(4)
+ assert.equal(anchor(plush,4),plush.bodies[4].getPosition())
+}
+console.log('All landing styles retain attached anchors and release severed legs')
+import {lastStitch,collision} from './last.mjs'
+const survival=lastStitch()
+survival.collect();survival.enter(12);assert(survival.spend());assert(!survival.spend())
+assert.equal(survival.multiplier(14),3);assert.equal(survival.score(14),9)
+function soloRig(){
+ const rag=rig(14)
+ assert(!rag.releaseHead())
+ for(const n of [2,3,4,5]){rag.cut(n);rag.bodies[n].setActive(false)}
+ assert(rag.releaseHead());assert(!rag.releaseHead());assert(!rag.attach(4,1))
+ assert(!rag.bodies[0].isActive());assert(rag.bodies[1].isActive())
+ return rag
+}
+const rollingHead=soloRig()
+for(let i=0;i<360;i++)rollingHead.step(1/120,0,0,0,12)
+assert(!rollingHead.over&&!rollingHead.railHit)
+const center=rollingHead.bodies[1].getWorldCenter()
+assert(Math.abs(center.y)<.1)
+const obstacle={x:center.x,y:center.y,radius:1,spent:true}
+assert(!strike(rollingHead,obstacle,0))
+obstacle.spent=false
+assert(!strike(rollingHead,obstacle,1))
+assert(collision(rollingHead,[{x:center.x/14,d:10-center.y}],10,14,1,0))
+assert(!collision(rollingHead,[{x:0,d:10}],10,14,1,1))
+assert.equal(strike(rollingHead,obstacle,0),1);assert(rollingHead.over)
+for(const tilt of [-1,1]){
+ const rag=soloRig()
+ for(let j=0;j<240&&!rag.railHit;j++)rag.step(1/120,tilt,0,0,12)
+ assert(collision(rag,[],0,14,1,0))
+}
+console.log('Last Stitch roll, both rails, items, single jump, multiplier and fresh saw collision passed')
