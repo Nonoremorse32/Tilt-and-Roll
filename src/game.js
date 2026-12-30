@@ -548,7 +548,7 @@ function step(dt){
    if(cart.hit==null&&!puppet.over&&Math.hypot(cart.x*width-p.x,dist-cart.d-p.y)<(cart.event==='giant'?3.1:2.3)){
     window.plushAudio.fx('gift');cart.hit=clock;cart.source.broken=true
     if(cart.event==='giant'){
-     const box={rank:Math.max(1,rarity(map.level,id===27))}
+     const box={rank:Math.max(1,rarity(map.level,id===27,Math.random(),map.wallet))}
      map.wallet.boxes.push(box);map.earned.push(box);found++
      if(!practice)persist()
      pop('Secret '+tiers[box.rank].toLowerCase()+' gift!')
