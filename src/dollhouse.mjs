@@ -229,7 +229,11 @@ export function furniture(parent,type){
  const g=group(parent)
  window.shopDetails.tools={group,ball,drum,ring,flower}
  const b=(...a)=>box(g,...a,true)
- if(type==='counter'){
+ if(type==='statue'){
+  b(0,.08,0,1.8,.24,.94,0xb58c77);b(0,.23,0,1.55,.13,.88,cream)
+  teddy(g,0,.30,0,1.75,0xc68b55)
+  b(0,.13,.48,.86,.13,.04,teal);paw(g,0,.13,.51,.18,cream)
+ }else if(type==='counter'){
   b(0,.56,0,2.72,1.1,1.26,mint);b(0,.12,0,2.82,.19,1.4,teal)
   b(0,1.14,0,2.96,.2,1.48,walnut);b(0,1.24,0,2.96,.14,1.48,cream)
   b(0,.62,.66,2.22,.62,.07,teal);paw(g,0,.62,.73,.53,cream)
