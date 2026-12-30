@@ -13,7 +13,9 @@ export function course(width,height){
   const i=start+Math.floor(Math.random()*3)
   items.push({kind,d:(blades[i].d+blades[i+1].d)/2,x:(Math.random()-.5)*.64,type:kind==='gift'?1+Math.floor(Math.random()*12):0})
  }
- const finish=d+3
+ return attempts(blades,items,d+3,blood,used)
+}
+export function attempts(blades,items,finish,blood=[],used=[]){
  function available(){return roster.filter(i=>!used.includes(i))}
  function begin(i){
   if(!available().includes(i))return false

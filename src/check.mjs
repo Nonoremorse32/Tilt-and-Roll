@@ -236,3 +236,27 @@ for(const tilt of [-1,1]){
  assert(collision(rag,[],0,14,1,0))
 }
 console.log('Last Stitch roll, both rails, items, single jump, multiplier and fresh saw collision passed')
+
+import {layout} from './store.mjs'
+import {attempts} from './course.mjs'
+for(const height of [20,36,45]){
+ const {zones,blades,items,finish}=layout(height)
+ assert.equal(zones.length,5)
+ assert.equal(finish,100*height)
+ assert.equal(new Set(blades.map(b=>b.kind)).size,3)
+ const level=attempts(blades,items,finish)
+ assert(level.begin(0))
+ const run=level.startBlades(14)
+ for(const [i,b] of run.entries()){
+  assert(Math.abs(b.x)+14*b.drift+b.radius<7)
+  assert(b.d>0&&b.d<finish)
+  const previous=run[i-1]
+  if(i&&previous.d===b.d)assert(b.x*previous.x<0&&Math.abs(b.x)>4)
+  else if(i)assert(b.d-previous.d>height*.45)
+ }
+ assert(items.every(p=>p.d>0&&p.d<finish))
+ run[0].spent=true
+ assert(level.begin(1))
+ assert(!level.startBlades(14)[0].spent)
+}
+console.log('Five store departments, hazard spacing, pickups and retries passed')

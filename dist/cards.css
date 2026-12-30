@@ -48,3 +48,7 @@
  #draft div button{font-size:14px}
  #draft b{font-size:17px;margin-bottom:3px}
 }
+
+#switch{color:#fff4de;font:800 14px system-ui;background:#18233ee6;padding:7px 18px;border-radius:30px;border:1px solid #ffffff55;text-decoration:none}
+#draft{padding-bottom:max(1.5dvh,env(safe-area-inset-bottom))}
+@media(max-height:520px){#switch{position:absolute;right:6px;top:3px;font-size:12px}#draft h2{font-size:19px}}

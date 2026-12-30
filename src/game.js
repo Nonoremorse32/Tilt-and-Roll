@@ -1,4 +1,7 @@
-import {course} from './course.mjs'
+import {layout} from './store.mjs'
+import {aisle,tool} from './shop-art.mjs'
+let shopping=location.hash!=='#test'
+import {attempts,course} from './course.mjs'
 import {pip,rip} from './plush.mjs'
 import {draft,protection} from './cards.mjs'
 import {skin,plushPart,quiver} from './skins.mjs'
@@ -137,7 +140,7 @@ function resize(){
  w=board.clientWidth;h=board.clientHeight;
  let d=Math.min(devicePixelRatio,1.75);
  board.width=w*d;board.height=h*d;c.setTransform(d,0,0,d,0,0);
- unit=Math.min((w-22)/14,h/19);width=(w-20)/unit;cy=h*.30;
+ unit=Math.min((w-22)/14,h/19);width=(w-20)/unit;if(shopping){unit=Math.min(w/21,h/20);width=w*.68/unit}cy=h*.30;
  if(puppet&&Math.abs(width-oldWidth)>.05){
  let old=puppet;puppet=rig(width);
  for(let i=2;i<6;i++)puppet.material(i,old.types[i],...fabrics[old.types[i]].slice(2))
@@ -166,9 +169,12 @@ function capture(label,score=0){
 }
 function readyPlush(){
  id=map.available()[0]
- board.setAttribute('aria-label','Tilt to steer '+cast[id][0]+' past the saws')
+ board.setAttribute('aria-label','Tilt to steer '+cast[id][0]+(shopping?' through the store':' past the saws'))
  reset();paint()
 }
+$('switch').href=shopping?'#test':'#store'
+$('switch').textContent=shopping?'Test course':'Store level'
+window.addEventListener('hashchange',()=>location.reload())
 function select(fresh){
  clearTimeout(advance)
  run=false;drag=null
@@ -177,9 +183,12 @@ function select(fresh){
  if(fresh){
   if(fresh==='next')stage++
   else{stage=1;powers.fill(0);bank=0}
-  memories=[];map=course(width,h/unit)
+  memories=[];if(shopping){
+   const {zones,blades,items,finish}=layout(h/unit)
+   map={...attempts(blades,items,finish),zones}
+  }else map=course(width,h/unit)
   readyPlush()
-  $('lineup').textContent='COURSE '+stage+'  ·  TAP A CARD TO PLAY'
+  $('lineup').textContent=(shopping?'HUG & STITCH  /  '+stage:'TEST COURSE')+'  ·  PICK ONE'
   draft(powers,()=>{prepare();start()});paint()
  }else{
   readyPlush();start(true)
@@ -196,7 +205,7 @@ function finish(won){
  $('tally').textContent=bank+' fluff points  ·  '+survival.multiplier(clock)+'× this attempt'
  $('incoming').hidden=$('stitch').hidden=true
  $('endTitle').textContent=won?'Course cleared!':more?'Attempt '+map.used.length+' of 3':'Out of attempts'
- $('again').textContent=more?'Next up · '+cast[map.available()[0]][0]:won?'Next course':'Try again'
+ $('again').textContent=more?'Next up · '+cast[map.available()[0]][0]:won?(shopping?'Another lap':'Next course'):'Try again'
  $('change').hidden=!more
  $('again').onclick=()=>select(won?'next':!more)
  if(!more&&!won){
@@ -228,7 +237,7 @@ function reset(){
  glance=gaze=down=missing=0;fx=effects(cells,f=>{
   const d=dist-f.y
   if(d>0&&d<map.finish&&Math.abs(f.x)<width/2)map.blood.push({...f,x:f.x/width,d,attempt:map.used.length})
- });hurt=0;nextBlink=1+Math.random()*3;saws=map.startBlades(width);loot.position(0,width,h/unit);
+ });hurt=0;nextBlink=1+Math.random()*3;saws=map.startBlades(width);for(const s of saws)s.home=s.x/width;loot.position(0,width,h/unit);
  $('end').hidden=true;$('jump').hidden=!run;last=performance.now()
 }
 
@@ -398,7 +407,7 @@ function step(dt){
   puppet.cut(1);fatal()
  }
  for(let saw of saws){
- saw.y=dist-saw.d;saw.angle+=saw.spin*dt;
+ saw.y=dist-saw.d;if(saw.drift)saw.x=width*(saw.home+saw.drift*Math.sin(clock*2.2));saw.angle+=saw.spin*dt;
  if(!saw.spent&&!puppet.over&&Math.abs(saw.y)<5){
  if(air>0&&puppet.contact(saw.x,saw.y,saw.radius*.96))saw.flew=true
  if(!air){
@@ -488,6 +497,7 @@ function step(dt){
 }
 function disc(radius,color){c.fillStyle=color;c.beginPath();c.arc(0,0,radius,0,Math.PI*2);c.fill()}
 function blade(s){
+ if(s.kind)return tool(c,s,w/2+s.x*unit,cy-s.y*unit,s.radius*unit)
  c.save();c.translate(w/2+s.x*unit,cy-s.y*unit);let radius=s.radius*unit;c.scale(radius,radius);
  c.translate(0,.13);disc(.99,'#08243199');c.translate(0,-.13);
  c.rotate(s.angle);if(s.spent)c.globalAlpha=.52;
@@ -503,6 +513,7 @@ function blade(s){
 function paint(){
  wind=Math.max(0,Math.min(1,(speed-1)/3.3))
  deck.style.transform='translate('+wind*Math.sin(clock*31)*1.8+'px,'+wind*Math.cos(clock*38)*2+'px) scale('+(1+.025*wind)+') '+'rotateZ('+roll*5+'deg) rotateX('+(-pitch*8)+'deg)';
+ if(map.zones){aisle(c,map,w,h,cy,dist,unit)}else{
  let g=c.createLinearGradient(0,0,w,0);for(let [p,col] of [[0,'#103844'],[.09,'#156373'],[.5,'#218292'],[.91,'#156373'],[1,'#103844']])g.addColorStop(p,col);
  c.fillStyle=g;c.fillRect(0,0,w,h);
  for(let y=-offset;y<h+120;y+=120){
@@ -512,6 +523,7 @@ function paint(){
  for(let j of [0,10]){c.beginPath();c.moveTo(w/2-13,y+46+j);c.lineTo(w/2,y+54+j);c.lineTo(w/2+13,y+46+j);c.stroke()}
  }
  for(let l of [0,w-10]){c.fillStyle='#78b6ba';c.fillRect(l,0,10,h);c.fillStyle='#e0fbeb';c.fillRect(l+2,0,3,h);c.fillStyle='#1e505e';c.fillRect(l+8,0,2,h)}
+ }
  if(wind>.02){
   c.fillStyle='rgba(195,255,255,'+.46*wind+')'
   for(let j=0;j<27;j++){
@@ -527,7 +539,7 @@ function paint(){
   c.fillStyle=f.attempt<map.used.length?'#841633ce':'#af0821b9';c.fill()
  }
  const line=cy+(map.finish-dist)*unit
- if(line<h+40){
+ if(!shopping&&line<h+40){
   let size=(w-20)/18
   for(let n=0;n<36;n++){c.fillStyle=(n+Math.floor(n/18))%2?'#fff5da':'#142133';c.fillRect(10+n%18*size,line+Math.floor(n/18)*size,size+.5,size+.5)}
  }
