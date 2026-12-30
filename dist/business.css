@@ -39,3 +39,52 @@
 #till .minus{margin-top:7px;font-size:11px;padding:9px 1px}
 #till .paper{padding:14px;background:white;border-block:2px dashed #db9c72}
 #till .paper div{display:flex;justify-content:space-between;padding:6px}
+#home #carry{position:absolute;bottom:calc(138px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#fff1cf;border:3px solid white;box-shadow:0 4px #b88064;display:flex;gap:10px;align-items:center;border-radius:22px;padding:4px 5px 5px 13px;white-space:nowrap}
+#home #carry button{background:#167974;color:white;box-shadow:none;font-size:13px}
+#home #carry[hidden],#home.editing #carry{display:none}
+#home .fluff{position:absolute;color:#fff6cf;text-shadow:0 1px 4px #ee84ab;font-size:25px;pointer-events:none}
+#home .fluff:nth-child(odd){color:#ffd2e0}
+#till .batch{display:flex;align-items:center;gap:8px;margin:10px auto}
+#till.bench .batch button:not(.pink){width:46px;flex:none;font-size:19px;padding:8px 0}
+#till.bench,#till.shelf{max-height:94dvh;padding-top:0}
+#till:is(.bench,.shelf) .cap{display:none}
+#till:is(.bench,.shelf) h2{position:sticky;top:0;background:#fff7e3;z-index:2;text-align:left;font-size:clamp(16px,4.7vw,21px);margin:0;padding:16px 0}
+#till:is(.bench,.shelf) .out{position:absolute;right:12px;top:8px;margin:0;width:auto;padding:10px 13px;color:white;background:#af3151;box-shadow:0 3px #853049;z-index:3}
+#till.bench .choices{max-height:clamp(124px,32dvh,310px);margin:9px auto}
+#till .rack{display:grid;grid-template-columns:1.45fr repeat(3,1fr) .7fr;gap:3px;align-items:center;margin:13px auto;background:#ffdfab;border-bottom:5px solid #de9364}
+#till .rack em{background:#ffeecf;line-height:3.5;border-radius:12px}
+#till .sew{position:relative;height:245px;background:radial-gradient(#fffceb,#ffdfad);border:2px dashed #cf8166;border-radius:24px;overflow:hidden}
+#till .sew canvas{width:178px;position:absolute;left:50%;top:0;animation:packIt 1.45s both}
+@keyframes packIt{0%,54%{transform:translateX(-50%)}65%{transform:translate(-50%,-12%) rotate(7deg) scale(1.1)}93%,100%{transform:translate(-50%,33%) scale(.47)}}
+#till .parcelBox{position:absolute;bottom:8px;background:#f8ba74;border:5px solid #ba674b;border-top:11px solid #ffd19c;color:#dd4669;left:32%;width:36%;font-size:32px;border-radius:7px;animation:cartonPop 1.45s both}
+@keyframes cartonPop{0%,51%{transform:translateY(100px)}70%,100%{transform:none}89%{transform:scale(1.18,.82)}}
+#till .thread{position:absolute;top:50%;width:100%;border-top:4px dashed #f14f82;animation:thread .92s both}
+@keyframes thread{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+#till .sew :is(i,b){position:absolute;font-size:33px;left:15%;top:30%;color:#ec8658;animation:sewstar .42s alternate infinite}
+#till .sew b{left:76%;top:22%;animation-delay:.28s}
+@keyframes sewstar{from{transform:scale(.35) rotate(-35deg)}to{transform:scale(1.25) rotate(15deg)}}
+#till.counter{position:fixed;inset:auto 0 0;margin:0 auto;width:min(100%,560px);max-height:68dvh;border:4px solid #93563e;border-bottom:0;border-radius:20px 20px 0 0;background:linear-gradient(#fff1cc 0 37%,#d9a067 37%);padding:7px 7px calc(10px + env(safe-area-inset-bottom));box-shadow:inset 0 3px #fffaf0,0 -6px 16px #47242333}
+#till.counter::backdrop{background:transparent}
+body:has(#till.counter[open]) #home :is(#dock,#guide,#carry,#placard,#bell,.tools){visibility:hidden}
+#till.counter .cap{display:none}
+#till.counter h2{margin:1px 0 4px;font-size:16px;letter-spacing:0}
+#till.counter .order{margin:2px auto 6px;background:repeating-linear-gradient(90deg,#eab176 0 74px,#dda165 75px 77px);border-radius:10px;border-bottom:4px solid #ad6d48;padding:4px}
+#till.counter .parcel{display:flex;align-items:center;justify-content:center;font-size:12px;padding:0 5px;max-width:47%;box-shadow:0 2px #ab6647}
+#till.counter .parcel canvas{width:48px}
+#till.counter .totals{font:800 14px/1.25 ui-monospace,monospace;color:#baf6ca;border:3px solid #865244;background:#392c3b;padding:4px;border-radius:9px}
+#till.counter .notes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));margin:5px 0 8px;gap:3px;background:#50323b;padding:6px 4px 8px;border:3px solid #854f43;border-radius:12px;box-shadow:inset 0 4px #342332}
+#till.counter .notes>div{background:#241a25;padding:2px 1px 4px;border-radius:7px}
+#till.counter .bill{flex-direction:column;font-size:clamp(13px,3.8vw,17px);min-height:60px;box-shadow:0 3px #c4ab91,0 5px #fff4de}
+#till.counter .bill canvas{width:min(85%,35px)}
+#till.counter .minus{padding:7px 0;font-size:13px;margin-top:9px}
+#till.counter .out,#till.counter .pink{display:inline-block;width:48%;font-size:14px;margin:0 1%;padding:11px 0}
+#till.counter .out:only-of-type{width:100%}
+@media(max-height:580px){
+ #till.counter{max-height:74dvh;padding:4px}
+ #till.counter .parcel canvas,#till.counter .bill canvas{width:24px}
+ #till.counter .bill{min-height:38px}
+ #till.counter .totals{font-size:11px;padding:1px}
+ #till.counter .notes{padding:2px;margin:3px auto}
+ #till.counter .order{margin:0;padding:2px}
+ #till.counter .out,#till.counter .pink{padding:5px}
+}

@@ -58,7 +58,7 @@ export function quiver(c,count,t){
 
 import {model} from './models.mjs'
 import {face} from './face.mjs'
-export function portrait(canvas,id,t=null){
+export function portrait(canvas,id,t=null,sewn=1){
  const c=canvas.getContext('2d')
  function paint(){
   c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,canvas.width,canvas.height)
@@ -67,7 +67,14 @@ export function portrait(canvas,id,t=null){
   if(id>=13)model(c,6,id)
   const pos=[[0,0],[0,-.38],[-.7,-.27],[.7,-.27],[-.4,.75],[.4,.75]]
   for(let j of [4,5,2,3,0,1]){
-   c.save();c.translate(...pos[j]);if(t!=null)pose(c,id,j,t);plushPart(c,j,id)
+   const f=Math.min(1,Math.max(0,(sewn-[0,.64,.27,.39,.06,.15][j])*3))
+   if(!f)continue
+   c.save();c.translate(...pos[j])
+   if(f<1){
+    const d=1-f
+    c.translate((j%2?1:-1)*d*2.8,-d*2);c.rotate(d*(j%2?1:-1));c.globalAlpha=f
+   }
+   if(t!=null)pose(c,id,j,t);plushPart(c,j,id)
    if(j===1)face(c,'normal',t==null?0:Math.max(0,1-Math.abs(t%3-2.5)*9),0,t||0,0,0,{},id)
    if(j===1&&t!=null)accent(c,id,t)
    c.restore()

@@ -405,3 +405,17 @@ export function shoppingBag(parent){
  }
  return pack(g)
 }
+export function carton(parent,qty){
+ const g=group(parent)
+ box(g,0,.32,0,.98,.62,.82,0xe49b58,true)
+ box(g,0,.61,0,1.02,.1,.85,0xffca78,true)
+ box(g,0,.64,0,.86,.07,.72,qty?0xffe3ae:0x965339,true)
+ for(const k of [-1,1]){
+  box(g,0,.33,k*.414,.25,.6,.03,cream)
+  box(g,k*.49,.68,0,.24,.055,.83,honey,true).rotation.z=k*.48
+  box(g,0,.34,k*.45,.55,.36,.06,mint,true)
+  paw(g,0,.36,k*.49,.36,cream)
+ }
+ for(let j=0;j<qty;j++)ball(g,(j%3-1)*.28,.71,Math.floor(j/3)*.31-.15,.14,.15,.14,rose)
+ return pack(g)
+}

@@ -2,7 +2,7 @@ import {business,dressShelf} from './business.mjs'
 import * as T from 'three'
 import {workshop,save,persist,paused,travel,ticket} from './shop.mjs'
 import {group,clear,garden,building,furniture,keeper} from './dollhouse.mjs'
-import {N,price,catalog,freshPlan,edge,near,roomAt,placed,snap,dims,canPlace,roomError,changeRoom,blocked,path,cell} from './plan.mjs'
+import {available,rotated,N,price,catalog,freshPlan,edge,near,roomAt,placed,snap,dims,canPlace,roomError,changeRoom,blocked,path,cell} from './plan.mjs'
 const $=s=>document.querySelector(s)
 $('main').style.display='none'
 const ui=document.createElement('div');ui.id='home';document.body.append(ui)
@@ -71,11 +71,15 @@ function hint(msg,ms=2600){
 }
 function instruction(){
  const el=$('#guide')
- el.textContent=build?(selected?'Drag to move · Drop on the bar to store':tab===0?'Drag a handle · Tap walls to change them':tab===1?'Drag furniture onto the grid':'Drag decor onto the grid'):!['bench','shelf','counter'].every(t=>plan.items.some(i=>i.type===t))?'Build · Place a rebuild station, shelf and cashier':save.finished.length?'Tap a shelf to stock your plushies':save.ticket?'Walk into your portal for Mission 1':'Stitch → Stock → Open · Mission 1 costs $15'
+ el.textContent=build?(selected?'Drag to move · Drop on the bar to store':tab===0?'Drag a handle · Tap walls to change them':tab===1?'Drag furniture onto the grid':'Drag decor onto the grid'):!['bench','shelf','counter'].every(t=>plan.items.some(i=>i.type===t))?'Build · Place a rebuild station, shelf and cashier':save.held?.qty?'Tap a shelf to stock your plushies':save.ticket?'Walk into your portal for Mission 1':'Stitch → Stock → Open · Mission 1 costs $15'
 }
 function toggleWall(key){
  remember();selected=null
- plan.walls[key]=((plan.walls[key]||0)+1)%3
+ const old=plan.walls[key]||0
+ plan.walls[key]=(old+1)%3
+ if(!old&&plan.items.some(i=>!canPlace(plan,i))){
+  plan.walls[key]=old;undoStack.pop();return hint('Move furniture away from the new doorway')
+ }
  commit();hint(['Wall built','Doorway added','Wall opened'][plan.walls[key]])
 }
 function redraw(){
@@ -84,7 +88,7 @@ function redraw(){
  objects=plan.items.map(i=>{
   const m=furniture(items,i.type),a=placed(plan,i)
   m.position.set(a.x,0,a.z);m.rotation.y=i.turn*Math.PI/2;m.userData.item=i
-  if(i.type==='shelf')dressShelf(m,save.shelves[i.id])
+  if(i.type==='shelf')dressShelf(m,save.rack)
   return m
  })
  const hs=$('#handles');hs.replaceChildren();handles=[]
@@ -103,13 +107,10 @@ function redraw(){
    }
   }
  }
- dirty=true;controls();if(W)camera()
+ store.arrange(build);dirty=true;controls();if(W)camera()
 }
 function remember(){undoStack.push(JSON.stringify(plan));if(undoStack.length>30)undoStack.shift()}
 function commit(){
- for(const id of Object.keys(save.shelves))if(!plan.items.some(i=>i.id===+id&&i.type==='shelf')){
-  save.finished.push(...save.shelves[id]);delete save.shelves[id]
- }
  save.floorPlan=plan;persist();money();area='';redraw();stock();instruction()
  if($('#menu').textContent==='!')hint('Storage unavailable · Changes are temporary',7000)
 }
@@ -120,15 +121,16 @@ function controls(){
  if(!build||!item)return
  box.innerHTML=btn('rotate','rotate','Rotate')+btn('stash','bag','Store')
  $('#rotate').onclick=()=>{
-  const a=placed(plan,item),q=snap(plan,item.type,a.x,a.z,(item.turn+1)%4,item.id)
-  if(q&&item.turn%2===1&&['desk','bench','counter','rug'].includes(item.type)){
-   const [w,h]=dims(q)
-   q.x=Math.max(-5+w/2,q.x-1);q.z=Math.max(-5+h/2,q.z-1)
-  }
-  if(!canPlace(plan,q))return hint('Move into open space to rotate')
+  const q=rotated(plan,item,fits)
+  if(!q)return hint('Move into open space to rotate')
   remember();Object.assign(item,q);commit()
  }
  $('#stash').onclick=()=>storeItem(item)
+}
+function fits(p,i){
+ if(!canPlace(p,i))return false
+ const [w,h]=dims(i)
+ return i.type==='rug'||!save.crates.some(b=>b.room===i.room&&Math.abs(b.x-i.x)<w/2&&Math.abs(b.z-i.z)<h/2)
 }
 function storeItem(item){remember();plan.items=plan.items.filter(i=>i!==item);selected=null;commit();hint('Returned to storage')}
 function project(x,z,y=0){
@@ -142,7 +144,7 @@ function floorPoint(e){
 function camera(){
  const aim=new T.Vector3(focus.x,0,focus.z)
  const width=span/zoom,height=width*H/W
- cam.left=-width/2;cam.right=width/2;cam.top=height*centerY/H;cam.bottom=cam.top-height
+ cam.left=-width/2;cam.right=width/2;cam.top=height*(store.atTill()?Math.max(70,(H-store.modal.offsetHeight)*.54):centerY)/H;cam.bottom=cam.top-height
  cam.position.copy(aim).add(new T.Vector3(build?0:4,build?45:31,build?19:32))
  cam.lookAt(aim);cam.updateProjectionMatrix();cam.updateMatrixWorld()
  for(const {x,z,b} of handles){
@@ -221,6 +223,7 @@ function stock(){
  $('#tabs').querySelectorAll('button').forEach((b,j)=>{if(j===3)return;b.classList.toggle('active',j===tab);b.onclick=()=>{tab=j;selected=null;stock();redraw();if(j===0){frameBuilding();magnify(.7)}instruction()}})
  const bar=$('#stock');bar.replaceChildren()
  for(const type of groups[tab]){
+  if(!available(plan,type))continue
   const b=document.createElement('button');b.dataset.type=type
   b.innerHTML=preview(type)+'<span>'+catalog[type][0]+'</span>'
   if(type==='room'){
@@ -230,6 +233,7 @@ function stock(){
   b.onpointerdown=e=>begin(e,{type,new:true})
   bar.append(b)
  }
+ if(!bar.children.length&&tab)bar.innerHTML='<p>Everything is placed. Store an item to use it again.</p>'
  if(tab===0){
   const b=document.createElement('button')
   b.className='purchase';b.innerHTML=icon('plus')+'Buy room<br>$'+price
@@ -245,7 +249,12 @@ function stock(){
 const marker=new T.Mesh(new T.BoxGeometry(1,.05,1),new T.MeshBasicMaterial({transparent:true,opacity:.48,color:0x19c99e,depthWrite:false}))
 scene.add(marker);marker.visible=false
 function hit(e){
- const p=floorPoint(e),hits=ray.intersectObjects(objects,true)
+ const p=floorPoint(e)
+ if(!build){
+  const box=store.hitBox(ray)
+  if(box)return box
+ }
+ const hits=ray.intersectObjects(objects,true)
  if(hits.length){
   let o=hits[0].object
   while(o&&!o.userData.item)o=o.parent
@@ -261,7 +270,7 @@ function begin(e,opt){
  e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId)
  const point=floorPoint(e)
  drag={...opt,id:e.pointerId,x:e.clientX,y:e.clientY,focus:{...focus},origin:point,scroll:$('#stock').scrollLeft}
- if(opt.item)drag.offset=placed(plan,opt.item)
+ if(opt.item&&!opt.item.crate)drag.offset=placed(plan,opt.item)
  if(opt.room)drag.offset=v(opt.room.x*N,opt.room.z*N)
 }
 function previewDrag(e){
@@ -281,7 +290,7 @@ function previewDrag(e){
  }else{
   const i=snap(plan,d.type||d.item.type,p.x,p.z,d.item?.turn||0,d.item?.id)
   d.candidate=i
-  d.error=canPlace(plan,i)?'':i?'Keep doors and furniture clear':'Place inside a room'
+  d.error=fits(plan,i)?'':i?'Keep doors, boxes and furniture clear':'Place inside a room'
   const a=i?placed(plan,i):p;X=a.x;Z=a.z;[w,h]=dims(i||{type:d.type||d.item.type})
   if(!d.model){
    d.model=furniture(ghost,d.type||d.item.type)
@@ -359,10 +368,12 @@ function endPointer(e){
  if(!back&&d.error)return hint(d.error)
  if(d.room||d.type==='room'){
   const r=back?d.room:d.candidate,err=roomError(plan,r,back)
+  if(back&&save.crates.some(b=>b.room===r.id))return hint('Pick up the boxes in this room first')
   if(err)return hint(err)
   remember();changeRoom(plan,r,back);selected=null;commit();frameBuilding()
   if(!back)hint('Tap the wall icon to add a doorway')
  }else if(d.candidate){
+  if(!d.item&&!available(plan,d.type))return instruction()
   remember();const i=d.candidate
   if(d.item)Object.assign(d.item,i)
   else{i.id=plan.uid++;plan.items.push(i)}
@@ -381,7 +392,10 @@ function walk(p,item){
  if(build||paused())return
  const start=player.g.position
  let routes=[]
- if(item){
+ if(item?.crate){
+  const route=path(plan,start,placed(plan,item))
+  if(route)routes.push(route)
+ }else if(item){
   const a=placed(plan,item),[w,h]=dims(item),gate=item.type==='portal'||item.type==='rug'
   for(let x=-w/2+.5;x<w/2;x++)for(let z=-h/2+.5;z<h/2;z++){
    if(gate&&Math.abs(x)+Math.abs(z)>.6)continue
@@ -406,6 +420,7 @@ function walk(p,item){
 }
 function arrive(){
  const item=target;target=null
+ if(item?.crate)return store.pick(item)
  if(['counter','shelf','bench'].includes(item?.type)){keys.clear();store.visit(item)}
  else if(item?.type==='desk')menu(4)
 }
@@ -447,11 +462,11 @@ window.onkeydown=e=>{if(!build&&!paused()&&!store.modal.open)keys.add(e.key.toLo
 window.onkeyup=e=>keys.delete(e.key.toLowerCase())
 window.onblur=()=>{keys.clear();pointers.clear();pinch=null;cancelDrag()}
 window.addEventListener('resize',resize)
-const store=business({scene,ui,plan:()=>plan,save,hint,project,walk,player:player.g,refresh:i=>{
+const store=business({scene,ui,changed:()=>{undoStack=[]},plan:()=>plan,save,hint,project,walk,player:player.g,refresh:i=>{
  const g=objects.find(o=>o.userData.item===i)
- if(g)dressShelf(g,save.shelves[i.id])
+ if(g)dressShelf(g,save.rack)
 }})
-store.modal.onclose=()=>{money();if(!build&&!$('#guide').textContent.startsWith('Sale +'))instruction()}
+store.modal.onclose=()=>{camera();money();if(!build&&!$('#guide').textContent.startsWith('Sale +'))instruction()}
 spawn();mode(false);money()
 let last=0
 function frame(t){
@@ -463,7 +478,12 @@ function frame(t){
   if(!store.modal.open)advance(dt)
   store.tick(dt,t*.001)
  }
- if(store.modal.open){last=t;return}
+ if(store.modal.open&&!store.atTill()){last=t;return}
+ if(store.atTill()){
+  player.animate(t*.001,false)
+  const a=placed(plan,plan.items.find(i=>i.type==='counter'))
+  focus=v(a.x,a.z);camera()
+ }
  if(build&&!dirty)return
  last=t;money()
  const i=plan.items.find(o=>o.id===selected)

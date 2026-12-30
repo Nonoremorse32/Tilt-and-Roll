@@ -621,3 +621,32 @@ import * as house from './plan.mjs'
  o.counts[0]--
  assert(prizes.settle(s,o)&&!prizes.settle(s,o)&&s.coins===8)
 }
+import {packing,sew,transfer} from './packing.mjs'
+{
+ const p=house.freshPlan(),i=house.snap(p,'shelf',0,-14.5,0,4)
+ assert(house.canPlace(p,i))
+ assert(!house.canPlace(p,house.snap(p,'shelf',0,-4.5)))
+ assert(!house.canPlace(p,house.snap(p,'shelf',0,4.5)))
+ p.walls['1:2']=0
+ assert(house.canPlace(p,house.snap(p,'shelf',0,-4.5)))
+ assert.equal(house.available(p,'shelf'),1);p.items.push(i)
+ assert.equal(house.available(p,'shelf'),0)
+ assert(house.canPlace(p,house.snap(p,'plant',2.5,-14.5)))
+ assert(!house.canPlace(p,house.snap(p,'plant',1.5,-14.5)))
+ assert(house.rotated(p,i))
+ p.items.pop();assert.equal(house.available(p,'shelf'),1)
+ const s=prizes.starterShop();packing(s)
+ s.parts[0].fill(7)
+ assert(!sew(s,13,7)&&sew(s,13,6))
+ assert(!sew(s,13,1)&&!sew(s,14,1)&&!sew(s,28,1))
+ assert.equal(transfer(s,2,false),3)
+ assert.equal(transfer(s,2,false),0)
+ assert.equal(transfer(s,0,false),3)
+ assert.equal(s.held.qty,0);assert.equal(s.rack[1].length,0)
+ assert.equal(transfer(s,0,true),3)
+ assert.equal(transfer(s,2,true),3)
+ assert.equal(s.held.qty,6)
+ assert.equal(s.rack.flat().length,0)
+ assert(s.parts[0].every(n=>n===1))
+ console.log('Wall clearances, build inventory and six-plush round trip passed')
+}

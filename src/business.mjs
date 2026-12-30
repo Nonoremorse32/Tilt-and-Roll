@@ -1,9 +1,10 @@
 import * as T from 'three'
-import {keeper,group,clear,shoppingBag} from './dollhouse.mjs'
+import {packing,capacity,sew,transfer} from './packing.mjs'
+import {carton,keeper,group,clear,shoppingBag} from './dollhouse.mjs'
 import {ids,price,tier,tiers,labels,pieces,assemble,bills,settle,change} from './collection.mjs'
 import {cast} from './plush.mjs'
 import {skin,portrait} from './skins.mjs'
-import {path,placed,dims,blocked,roomAt} from './plan.mjs'
+import {cell,path,placed,dims,blocked,roomAt} from './plan.mjs'
 
 const names=['Daisy','Arthur','Chloe','Oliver','Susan']
 const animals=ids.filter(id=>id!==28)
@@ -31,7 +32,10 @@ function toy(g,id,x,y,z,size){
 export function dressShelf(g,list=[]){
  g.getObjectByName('goods')?.removeFromParent()
  const goods=group(g);goods.name='goods'
- list.forEach((id,j)=>toy(goods,id,(j%3-1)*.8,.66+Math.floor(j/3)*.79,.43,1.25))
+ list.forEach((row,k)=>row.forEach((id,j)=>{
+  const m=toy(goods,id,(j-1)*.79,.605+k*.79,.49,.82)
+  m.rotation.x=-.19
+ }))
 }
 // Use the aisle nearest the front of the fixture, falling back to its other sides.
 function approach(p,item,from){
@@ -49,12 +53,78 @@ function approach(p,item,from){
  }
  return ways.sort((a,b)=>a.score-b.score)[0]
 }
-export function business({scene,ui,plan,save,hint,refresh,project,walk,player}){
+export function business({scene,ui,plan,save,hint,refresh,project,walk,changed,player}){
  const modal=document.createElement('dialog');modal.id='till';document.body.append(modal)
  const sign=document.createElement('button'),bell=document.createElement('button')
  sign.id='placard';bell.id='bell';ui.append(sign,bell)
  let open=false,shift=null,customers=[],queue=[],shelves=[],counter,door,next=0,who=0,screen='',selected=13,fixture,busy=false
- const goods=i=>save.shelves[i.id]??=[]
+ packing(save)
+ const pile=group(scene),hands=group(player,0,.6,.74),carry=document.createElement('div')
+ carry.id='carry';ui.append(carry)
+ const heldName=()=>save.held?.qty?name(save.held.id)+' × '+save.held.qty:'Empty box'
+ const atTill=()=>modal.open&&screen==='counter'
+ let amount=1,remove=false
+ function paintBox(g,b){
+  const m=carton(g,b.qty)
+  if(b.qty)toy(m,b.id,0,.92,.06,.9)
+  return m
+ }
+ function arrange(editing=false){
+  clear(pile);clear(hands)
+  for(const b of save.crates){
+   const a=placed(plan(),b),m=paintBox(pile,b)
+   m.position.set(a.x,.02,a.z);m.userData.box=b
+  }
+  const b=save.held
+  carry.hidden=!b
+  if(b){
+   paintBox(hands,b)
+   carry.innerHTML='<b>'+heldName()+'</b>'+button(b.qty?'drop':'trash',b.qty?'Set down':'Trash ♡')
+  }
+  hands.visible=!editing
+ }
+ function hitBox(ray){
+  let m=ray.intersectObjects(pile.children,true)[0]?.object
+  while(m&&!m.userData.box)m=m.parent
+  return m?.userData.box
+ }
+ function inside(i,x,z){
+  const a=placed(plan(),i),[w,h]=dims(i)
+  return Math.abs(a.x-x)<w/2&&Math.abs(a.z-z)<h/2
+ }
+ function pick(b){
+  if(save.held)return hint('Set down your box first')
+  const j=save.crates.indexOf(b)
+  if(j<0)return
+  save.crates.splice(j,1);save.held={id:b.id,qty:b.qty};changed();arrange()
+  hint(heldName()+' · Tap a shelf')
+ }
+ carry.onclick=e=>{
+  const key=e.target.closest('button')?.dataset.key,b=save.held
+  if(!b||!key)return
+  const p=player.position
+  if(key==='drop'&&b.qty){
+   const r=roomAt(plan(),p.x,p.z)
+   const spot=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dz])=>({x:cell(p.x)+dx,z:cell(p.z)+dz})).find(({x,z})=>
+    r&&roomAt(plan(),x,z)===r&&!blocked(plan(),x,z)&&
+    !plan().items.some(i=>i.type==='portal'&&inside(i,x,z))&&
+    !save.crates.some(q=>{const a=placed(plan(),q);return x===a.x&&z===a.z}))
+   if(!spot)return hint('Walk beside a free tile first')
+   const {x,z}=spot
+   save.crates.push({...b,room:r.id,x:x-r.x*10,z:z-r.z*10,crate:true})
+   hint('Tap the box to pick it back up')
+  }else if(key==='trash'&&!b.qty){
+   const pos=project(p.x,p.z,1)
+   for(let j=0;j<13;j++){
+    const f=document.createElement('i');f.className='fluff';f.textContent=j%3?'●':'✦';ui.append(f)
+    f.style.left=pos.x+'px';f.style.top=pos.y+'px'
+    const ang=j*2.4
+    f.animate([{opacity:1,transform:'scale(.45)'},{opacity:1,offset:.45,transform:'translate('+28*Math.sin(ang)+'px,'+28*Math.cos(ang)+'px) scale(1.5)'},{opacity:0,transform:'translate('+51*Math.sin(ang)+'px,'+(51*Math.cos(ang)-25)+'px) scale(.1)'}],{duration:620+j*15}).onfinish=()=>f.remove()
+   }
+  }else return
+  save.held=null;changed();arrange()
+ }
+ const goods=i=>save.rack.flat()
  const ready=()=>queue[0]?.state==='waiting'?queue[0]:null
  const occupied=()=>!!shift
  function sync(){
@@ -77,52 +147,75 @@ export function business({scene,ui,plan,save,hint,refresh,project,walk,player}){
   hint(shelves.some(s=>goods(s.item).length)?'Welcome in!':'Shelves empty · Stitch and stock plushies')
  }
  function show(title,body,close='Done'){
+  modal.className=screen
   modal.innerHTML='<div class="cap">✦ &nbsp; HUG & STITCH &nbsp; ✦</div><h2>'+title+'</h2>'+body+button('close',close,false,'out')
+  if(screen==='bench'||screen==='shelf')modal.querySelector('h2').append(modal.querySelector('.out'))
   for(const c of modal.querySelectorAll('canvas'))portrait(c,+c.dataset.face)
   if(!modal.open)modal.showModal()
  }
  function draw(){
   const id=selected,parts=pieces(save,id)
   if(screen==='bench'){
-   const count=Math.min(...parts)
-   show('Rebuild station','<div class="feature">'+face(id)+'<div><strong>'+name(id)+' · $'+price(save,id)+'</strong><br>'+cast[id][1]+' · '+(tiers[tier(id)]||'Starter')+'<div class="bits">'+parts.map((v,i)=>'<span>'+labels[i]+' ×'+v+'</span>').join('')+'</div></div></div>'+
-    button('make',busy?'Stitching…':'Stitch together · '+count+' left',busy||!count,'pink')+
-    '<p id="made" role="status">Finished plushies · '+save.finished.length+' &nbsp; / &nbsp; Tap a shelf to stock</p><div class="choices">'+animals.map(i=>button('pick'+i,face(i)+name(i)+'<small>$'+price(save,i)+' · ×'+Math.min(...pieces(save,i))+'</small>',busy,i===id?'picked':'')).join('')+'</div>')
+   const max=capacity(save,id)
+   amount=Math.max(1,Math.min(amount,max))
+   show('Sewing station','<div class="feature">'+face(id)+'<div><strong>'+name(id)+' · $'+price(save,id)+'</strong><br>'+cast[id][1]+' · '+(tiers[tier(id)]||'Starter')+'<div class="bits">'+parts.map((v,i)=>'<span>'+labels[i]+' ×'+v+'</span>').join('')+'</div></div></div>'+
+    '<div class="batch">'+button('less','−',amount===1)+button('make',max?'Sew × '+amount+' into box':save.held?.qty?'Set down box first':'Missing parts',!max,'pink')+button('more','+',amount>=max)+'</div>'+
+    '<p id="made">'+(save.held?heldName()+' / 6':'One species per box · Up to 6')+'</p><div class="choices">'+animals.map(i=>button('pick'+i,face(i)+name(i)+'<small>$'+price(save,i)+' · ×'+Math.min(...pieces(save,i))+'</small>',false,i===id?'picked':'')).join('')+'</div>'+(save.held?'':button('empty','Pick up empty box')),'Exit bench ×')
   }else if(screen==='shelf'){
-   const list=goods(fixture)
-   show('Plush shelf · '+list.length+'/9','<p>Tap a displayed plush to take it back.</p><div class="choices">'+list.map((i,j)=>button('take'+j,face(i)+name(i)+' · $'+price(save,i))).join('')+'</div><h3>Ready to stock</h3>'+
-    (save.finished.length?'<div class="choices">'+[...new Set(save.finished)].map(i=>button('add'+i,face(i)+name(i)+' ×'+save.finished.filter(a=>a===i).length+'<small>$'+price(save,i)+'</small>',list.length>=9)).join('')+'</div>':'<p>Stitch a plush at the rebuild station first.</p>'))
+   show('Plush shelf','<p>'+(save.held?heldName()+(save.held.qty?' / 6':' · 0 / 6'):'Pick up a box from the bench or floor.')+'</p>'+
+    '<div class="batch">'+button('load','Add',!save.held?.qty,!remove?'pink':'')+button('unload','Remove',!save.held||save.held.qty===6,remove?'pink':'')+'</div>'+
+    [2,1,0].map(j=>{
+     const row=save.rack[j],b=save.held
+     const off=!b||(remove?!row.length||b.qty===6:!b.qty||row.length===3)||!!(row.length&&b.qty&&row[0]!==b.id)
+     return button('row'+j,'<b>'+['Bottom','Middle','Top'][j]+'</b>'+[0,1,2].map(k=>row[k]!=null?face(row[k]):'<em>·</em>').join('')+'<span>'+row.length+'/3</span>',off,'rack')
+    }).join('')+'<p>One kind per row · Transfer up to three</p>')
   }else if(screen==='counter'){
    const c=ready()
    if(!c)return show('Cash register','<p>'+(open?'Waiting for your next shopper…':'Flip the CLOSED sign to welcome shoppers.')+'</p>','Leave register')
    const done=c.bagged.size===c.items.length,due=c.tender-c.total,given=change(c.counts)
-   show(c.name+'’s order','<div class="order">'+c.items.map((i,j)=>button('bag'+j,face(i)+(c.bagged.has(j)?'✓ Bagged':name(i)+' · $'+price(save,i)),c.bagged.has(j),'parcel')).join('')+'</div>'+
-    (done?'<div class="totals">Total $'+c.total+' &nbsp; · &nbsp; Paid $'+c.tender+'<br>Change $'+due+' &nbsp; · &nbsp; Given $'+given+'</div><div class="notes">'+bills.map((v,j)=>'<div>'+button('bill'+j,face([0,1,3,16,18,23][j])+'$'+v,false,'bill b'+j)+button('back'+j,'− Return · '+c.counts[j],!c.counts[j],'minus')+'</div>').join('')+'</div>'+button('pay',given===due?'Finish sale ✓':given<due?'Give $'+(due-given)+' more':'Take back $'+(given-due),given!==due,'pink'):'<p>Tap each plush to bag it.</p>'),'Leave register')
+   const notes=bills.map((v,j)=>'<div>'+button('bill'+j,face([0,1,3,16,18,23][j])+'$'+v,!done,'bill b'+j)+button('back'+j,'− '+c.counts[j],!c.counts[j],'minus')+'</div>').join('')
+   show(c.name+' · '+(done?'Bagged ✓':'Tap to bag'),'<div class="order">'+c.items.map((i,j)=>button('bag'+j,face(i)+(c.bagged.has(j)?'✓':name(i)+' $'+price(save,i)),c.bagged.has(j),'parcel')).join('')+'</div>'+
+    '<div class="totals">Total $'+c.total+' · Paid '+(done?'$'+c.tender:'—')+'<br>'+(done?'Change $'+due+' · Given $'+given:'Bag every plush to take payment')+'</div><div class="notes">'+notes+'</div>'+button('pay',!done?'Bag the order':given===due?'Finish sale ✓':given<due?'Give $'+(due-given)+' more':'Take back $'+(given-due),!done||given!==due,'pink'),'Leave register')
   }
  }
  modal.onclick=e=>{
   const a=e.target.closest('button')?.dataset.key
+  if(a==='close'){busy=false;modal.close();return}
   if(!a||busy)return
   const n=Number(a.match(/\d+$/)?.[0]),c=ready()
-  if(a==='close'){modal.close();return}
-  if(a.startsWith('pick'))selected=n
-  if(a==='make'&&assemble(save,selected,true)){
-   busy=true;draw()
-   modal.querySelector('.feature canvas').animate([{transform:'scale(.3) rotate(-20deg)'},{transform:'scale(1.13) rotate(9deg)'},{transform:'scale(1)'}],{duration:620})
-   setTimeout(()=>{busy=false;if(modal.open&&screen==='bench'){draw();modal.querySelector('#made').textContent='♥ '+name(selected)+' is ready! Tap a shelf to stock.'}},650);return
+  if(a.startsWith('pick')){selected=n;amount=1}
+  if(a==='less')amount--
+  if(a==='more')amount++
+  if(a==='empty'&&!save.held){save.held={id:null,qty:0};arrange();modal.close();return}
+  if(a==='make'&&sew(save,selected,amount)){
+   busy=true;arrange()
+   const id=selected
+   show('Stitching '+name(id),'<div class="sew">'+face(id)+'<div class="thread"></div><i>✦</i><b>✧</b><div class="parcelBox">♥</div></div><p>Hug & Stitch · '+heldName()+'</p>','Exit bench ×')
+   const c=modal.querySelector('.sew canvas')
+   const start=performance.now()
+   function animate(t){
+    if(!c.isConnected||!modal.open)return
+    const u=(t-start)/1500
+    portrait(c,id,null,Math.min(1,u*1.9))
+    if(u<1)requestAnimationFrame(animate)
+    else{busy=false;modal.close();hint(heldName()+' · Tap shelf or set down')}
+   }
+   requestAnimationFrame(animate);return
   }
   if(screen==='shelf'){
-   const list=goods(fixture),j=save.finished.indexOf(n)
-   if(a.startsWith('add')&&j>=0&&list.length<9)list.push(...save.finished.splice(j,1))
-   if(a.startsWith('take')&&n<list.length)save.finished.push(...list.splice(n,1))
-   refresh(fixture)
+   if(a==='load'||a==='unload')remove=a==='unload'
+   if(a.startsWith('row')&&transfer(save,n,remove)){
+    refresh(fixture);arrange()
+    if(!save.held.qty)remove=true
+    if(save.held.qty===6)remove=false
+   }
   }
   if(c&&screen==='counter'){
    if(a.startsWith('bag'))c.bagged.add(n)
    if(a.startsWith('bill')||a.startsWith('back')){
     c.counts[n]=Math.max(0,c.counts[n]+(a.startsWith('bill')?1:-1))
     const back=modal.querySelector('[data-key=back'+n+']'),pay=modal.querySelector('[data-key=pay]')
-    back.disabled=!c.counts[n];back.textContent='− Return · '+c.counts[n]
+    back.disabled=!c.counts[n];back.textContent='− '+c.counts[n]
     const given=change(c.counts),delta=c.tender-c.total-given
     modal.querySelector('.totals').lastChild.textContent='Change $'+(c.tender-c.total)+' · Given $'+given
     pay.disabled=!!delta
@@ -140,7 +233,7 @@ export function business({scene,ui,plan,save,hint,refresh,project,walk,player}){
  modal.oncancel=e=>{if(busy)e.preventDefault()}
  function visit(i){
   if(i.type==='counter'&&counter&&shift&&i!==counter.item)return hint('Use the checkout button for the active register')
-  fixture=i;screen=i.type;draw();modal.scrollTop=0
+  fixture=i;screen=i.type;amount=1;remove=!save.held?.qty;busy=false;draw();modal.scrollTop=0
  }
  function spawn(){
   const n=who++%5,k=keeper(scene,n),g=k.g
@@ -201,6 +294,7 @@ export function business({scene,ui,plan,save,hint,refresh,project,walk,player}){
    const qty=Math.min(list.length,Math.random()<.44?2:1)
    for(let j=0;j<qty;j++){
     const id=list.splice(Math.floor(Math.random()*list.length),1)[0];c.items.push(id)
+    save.rack.find(row=>row.includes(id)).pop()
     toy(c.hold,id,c.n===3?.61+j*.45:(j-(qty-1)/2)*.57,c.n===3?.29:c.n===0?1.09:.9,c.n===3?-.23:.65,1.16)
    }
    refresh(i)
@@ -211,7 +305,7 @@ export function business({scene,ui,plan,save,hint,refresh,project,walk,player}){
    queue.push(c);line();sync()
   }else if(c.state==='queue'){
    faceItem(c,counter.item);c.g.rotation.y+=.48;c.state='waiting';sync()
-   if(screen==='counter'&&modal.open)draw()
+   if(screen==='counter'&&modal.open&&ready()===c)draw()
   }else if(c.state==='leave'){
    scene.remove(c.g);clear(c.g);customers.splice(customers.indexOf(c),1)
   }
@@ -224,11 +318,11 @@ export function business({scene,ui,plan,save,hint,refresh,project,walk,player}){
  }
  function nameSafe(id){return id==null?'—':name(id)}
  sync()
- return {occupied,visit,modal,customerSpot:i=>i===counter?.item&&queue.length?counter.dest:null,tick(dt,t){
+ return {occupied,visit,modal,arrange,hitBox,pick,atTill,customerSpot:i=>i===counter?.item&&queue.length?counter.dest:null,tick(dt,t){
   const r=plan().rooms.find(r=>r.z===0),a=project(r.x*10-2.2,5.45,1.25)
   sign.style.left=Math.round(Math.max(12,Math.min(innerWidth-102,a.x-44)))+'px'
   sign.style.top=Math.round(Math.max(90,Math.min(innerHeight-175,a.y)))+'px'
-  if(modal.open&&(screen!=='counter'||ready()))return
+  if(modal.open&&screen!=='counter')return
   if(open&&(next-=dt)<=0&&customers.length<4&&!customers.some(c=>c.n===who%5)){spawn();next=4.8}
   for(const c of [...customers])step(c,dt,t)
   if(!open&&shift&&!customers.length&&!modal.open)receipt()

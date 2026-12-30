@@ -24,7 +24,13 @@ export function canPlace(p,i){
  if(!i)return false
  const [w,h]=dims(i)
  if(Math.abs(i.x)+w/2>5||Math.abs(i.z)+h/2>5)return false
- if(i.type!=='rug'&&((Math.abs(i.x)+w/2>4&&Math.abs(i.z)<1+h/2)||(Math.abs(i.z)+h/2>4&&Math.abs(i.x)<1+w/2)))return false
+ const r=p.rooms.find(o=>o.id===i.room)
+ if(!r)return false
+ if(i.type!=='rug'){
+  const blocks=(dx,dz)=>dx?i.x*dx+w/2>4&&Math.abs(i.z)<1+h/2:i.z*dz+h/2>4&&Math.abs(i.x)<1+w/2
+  if(r.z===0&&blocks(0,1))return false
+  for(const o of p.rooms)if(near(r,o)&&p.walls[edge(r,o)]===1&&blocks(o.x-r.x,o.z-r.z))return false
+ }
  return p.items.every(j=>{
   if(i.id===j.id||i.room!==j.room||(i.type==='rug')!==(j.type==='rug'))return true
   const [a,b]=dims(j)
@@ -39,6 +45,7 @@ export function roomError(p,r,remove=false){
  const all=remove?others:[...others,r]
  if(!all.length)return 'Keep one room'
  if(!all.some(o=>o.z===0))return 'Keep a room beside the street'
+ if(!remove&&r.z===0&&p.items.some(i=>i.room===r.id&&i.type!=='rug'&&i.z+dims(i)[1]/2>4&&Math.abs(i.x)<1+dims(i)[0]/2))return 'Clear the new entrance first'
  const linked=new Set([all[0]])
  for(const a of linked)for(const b of all)if(near(a,b))linked.add(b)
  if(linked.size!==all.length)return 'Rooms must share a side'
@@ -90,4 +97,16 @@ export function path(p,from,to){
   }
  }
  return null
+}
+
+export function available(p,t){
+ return t==='room'?p.stock:Math.max(0,1-p.items.filter(i=>i.type===t).length)
+}
+export function rotated(p,item,valid=canPlace){
+ const a=placed(p,item),turn=(item.turn+1)%4
+ const sign=item.turn%2?-1:1
+ for(const dx of [.25*sign,-.25*sign])for(const dz of [.25*sign,-.25*sign]){
+  const q=snap(p,item.type,a.x+dx,a.z+dz,turn,item.id)
+  if(q?.room===item.room&&valid(p,q))return q
+ }
 }
