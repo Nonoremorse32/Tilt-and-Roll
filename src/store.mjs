@@ -8,7 +8,7 @@ export const shop=[
  ['Gift wrap',20,'#855474','#f3c47b','box','snip',[[-1],[2],[-2,2],[1],[-1],[0],[-2,2]]]
 ]
 export function layout(height,plan=shop){
- const blades=[],items=[],zones=[]
+ const carts=[],blades=[],items=[],zones=[]
  let d=0
  for(const [name,length,floor,trim,stock,trap,pattern] of plan){
   const zone={name,start:d,end:d+length*height,floor,trim,stock}
@@ -17,6 +17,10 @@ export function layout(height,plan=shop){
   const mirror=Math.random()<.5?-1:1
   for(let n=0;n<count;n++){
    const at=d+height*.54+n*step
+   if(n%12===5){
+    carts.push({d:at,x:mirror*[0,.24,-.24][Math.floor(n/12)%3]})
+    continue
+   }
    const lanes=pattern[n%pattern.length]
    for(const lane of lanes){
     const kind=stock==='box'?['snip','fan','pin'][n%3]:trap
@@ -27,5 +31,5 @@ export function layout(height,plan=shop){
   }
   d=zone.end
  }
- return {zones,blades,items,finish:d}
+ return {carts,zones,blades,items,finish:d}
 }

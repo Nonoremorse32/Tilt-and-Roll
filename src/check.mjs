@@ -260,3 +260,24 @@ for(const height of [20,36,45]){
  assert(!level.startBlades(14)[0].spent)
 }
 console.log('Five store departments, hazard spacing, pickups and retries passed')
+import {bump,dragFactor} from './carts.mjs'
+{
+ const level=layout(34)
+ assert.equal(level.carts.length,14)
+ for(const cart of level.carts)assert(level.blades.every(b=>Math.abs(b.d-cart.d)>15))
+ for(const solo of [true,false]){
+  const bear=rig(15.54)
+  if(solo){for(const i of [2,3,4,5])bear.cut(i);bear.releaseHead()}
+  const cart={d:12,x:0}
+  assert(!bump(cart,bear,15.54,12,1,1))
+  assert(!bump(cart,bear,15.54,0,0,1))
+  assert(bump(cart,bear,15.54,12,0,2))
+  assert(!bump(cart,bear,15.54,12,0,2.1))
+  const body=bear.bodies[solo?1:0]
+  assert(body.getLinearVelocity().y>0)
+  for(let i=0;i<120;i++)bear.step(1/120,0,0,0,10)
+  assert(!bear.over&&!bear.railHit&&bear.loose.size===(solo?4:0))
+ }
+ assert(dragFactor(0)<.5&&dragFactor(.75)>.5&&dragFactor(1.5)===1)
+ console.log('Cart clearance, rebound, no damage and recovery passed')
+}
