@@ -217,8 +217,8 @@ function select(fresh){
   }else map=course(width,h/unit)
   cy=h*(map.level===5?.435:.30)
   readyPlush()
-  $('lineup').textContent=shopping?(practice?'TEST ':'L')+map.level+' · '+routes[map.level-1]+' · '+map.gifts.length+' gifts':'TEST COURSE  ·  PICK ONE'
-  if(map.level===5)$('lineup').textContent=(practice?'TEST · ':'')+'BOSS · One Last Hug'
+  $('lineup').textContent=shopping?(practice?'TEST ':'M1 · L')+map.level+' · '+routes[map.level-1]+' · '+map.gifts.length+' gifts':'TEST COURSE  ·  PICK ONE'
+  if(map.level===5)$('lineup').textContent=(practice?'TEST · ':'')+'M1 · BOSS · One Last Hug'
   $('stats').hidden=true
   draft(powers,()=>{prepare();start()});paint()
  }else{
@@ -755,7 +755,7 @@ function paint(){
   if(!map.chase?.ending)aftermath(c,map,w,h,cy,unit,dist,clock)
   display(map,w,h,cy,dist,unit,clock,roll,Math.max(0,1-(clock-Math.max(lastCart,lastShelf))*2))
   const i=map.zones.findIndex(z=>dist<z.end)
-  const status=(practice?'TEST ':'L')+map.level+' · '+(map.chase?map.chase.rush?'Last chance!':phases[map.chase.phase]:(i<0?5:i+1)+'/5')+'  ·  '+stars+' ★'+(starShield&&!puppet.solo?'  ◆':'')+'  ·  '+timeText(clock)
+  const status=(practice?'TEST ':'M1 · L')+map.level+' · '+(map.chase?map.chase.rush?'Last chance!':phases[map.chase.phase]:(i<0?5:i+1)+'/5')+'  ·  '+stars+' ★'+(starShield&&!puppet.solo?'  ◆':'')+'  ·  '+timeText(clock)
   if($('stats').textContent!==status)$('stats').textContent=status
  }else{
  let g=c.createLinearGradient(0,0,w,0);for(let [p,col] of [[0,'#103844'],[.09,'#156373'],[.5,'#218292'],[.91,'#156373'],[1,'#103844']])g.addColorStop(p,col);

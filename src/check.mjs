@@ -580,3 +580,29 @@ import {recordAttempt} from './scrapbook.mjs'
  assert(!s.trip)
  console.log('Card links, encounters, 19 personalities, odds and trip totals passed')
 }
+import * as house from './plan.mjs'
+{
+ const p=house.freshPlan(),a={x:.5,z:1.5},b={x:1.5,z:-8.5}
+ assert.equal(p.items.length,0)
+ assert(house.path(p,a,b))
+ p.walls['1:2']=0;assert.equal(house.path(p,a,b),null)
+ p.walls['1:2']=2;assert(house.path(p,a,b))
+ assert(house.roomError(p,{id:2,x:0,z:1}))
+ assert(house.roomError(p,{id:2,x:1,z:-1}))
+ assert.equal(house.changeRoom(p,{id:2,x:1,z:0}),'')
+ assert(!p.walls['1:2'])
+ const i=house.snap(p,'counter',9,0,1,4)
+ assert(house.canPlace(p,i));p.items.push(i)
+ assert(!house.canPlace(p,house.snap(p,'desk',9,0)))
+ assert(house.canPlace(p,house.snap(p,'rug',9,0)))
+ assert(house.changeRoom(p,p.rooms[1],true))
+ assert.equal(house.changeRoom(p,{id:2,x:-1,z:0}),'')
+ assert(house.placed(p,i).x<0)
+ p.stock=1
+ assert.equal(house.changeRoom(p,{id:0,x:0,z:-1}),'')
+ assert.equal(p.stock,0)
+ assert(house.roomError(p,p.rooms[0],true))
+ assert(!house.changeRoom(p,p.rooms[2],true))
+ assert.equal(p.stock,1)
+ console.log('Shop bounds, wall states, routing, storage, room moves and purchases passed')
+}

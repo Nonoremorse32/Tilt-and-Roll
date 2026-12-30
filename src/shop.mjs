@@ -32,7 +32,8 @@ function draw(){
  if(page===0){
   html='<div class="window"><div class="valance"></div><h2>Hug & Stitch</h2><small>PLUSH TOY WORKSHOP</small><div class="shelf">'+s.team.map(card).join('')+'</div></div>'
   html+='<div class="shopgrid">'+btn('tab2','<canvas width="110" height="90" data-gift="1"></canvas>Gift chest · '+s.boxes.length)+btn('tab1','<em>✂</em>Workbench · '+ids.filter(complete).length+' ready')+'</div>'
-  html+=btn('play','Play Level '+s.level+' · '+routes[s.level-1])+btn('tab5','Test Levels')+'<p>Find 6–9 ribboned presents in the aisle. Keep them even if all three plushies fall. Mint crosses repair limbs during a run.</p>'
+  html+=btn('play','Mission 1 · Level '+s.level+' · '+routes[s.level-1])+btn('tab5','Test Levels')+'<p>Find 6–9 ribboned presents in the aisle. Keep them even if all three plushies fall. Mint crosses repair limbs during a run.</p>'
+  if(location.hash)html=btn('home','Return to my shop')+html
   html+=btn('tab6','★ Victory scrapbook')
  }else if(page===6){
   html='<h2>Victory scrapbook</h2><div class="scraps"></div><p>Photos stay in this browser. The world medal matches the lowest medal across all five levels. Replays use your best medals for earlier levels.</p>'
@@ -100,6 +101,7 @@ export function workshop(start){
   if(!a)return
   const n=Number(a.match(/\d+$/)?.[0]),s=save
   msg=''
+  if(a==='home'){window.history.replaceState(null,'',location.pathname+location.search);location.reload();return}
   if(a==='close'){D.close();return}
   if(a.startsWith('tab')){page=n;detail=null}
   if(a.startsWith('see')){page=1;detail=n}

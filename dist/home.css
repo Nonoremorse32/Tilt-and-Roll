@@ -1,0 +1,45 @@
+#home{position:fixed;inset:0;overflow:hidden;color:#5c3641;font:800 14px ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif;--paper:#fff7df;--edge:#c78c63;--ink:#5c3641}
+#home #town{position:absolute;inset:0;display:block;box-shadow:none;border-radius:0;will-change:auto}
+#home button,#home .brand,#home #money{display:flex;align-items:center;justify-content:center;gap:7px;padding:10px 15px;color:var(--ink);font:inherit;font-weight:900;background:var(--paper);border-radius:22px;border:2px solid #fffcef;box-shadow:0 4px var(--edge),0 6px 12px #61321d33;min-height:43px}
+#home button:active{filter:brightness(.94)}
+#home svg{width:22px;height:22px;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;fill:none;flex:none}
+#home .hud{display:flex;position:absolute;inset:calc(12px + env(safe-area-inset-top)) 13px auto;gap:9px;align-items:center;pointer-events:none}
+#home .hud>*{pointer-events:auto}
+#home #drawer,#home .tools button{padding:9px;width:44px;height:44px}
+#home .brand{align-items:start;gap:1px;flex-direction:column;line-height:1;font-size:17px;letter-spacing:-.7px;padding:8px 17px}
+#home .brand small{font-size:8px;letter-spacing:1.4px;color:#ad5361;font-weight:900}
+#home #money{margin-left:auto;font-size:16px}
+#home #money svg{fill:#ffe590;stroke:#da8122}
+#home .tools{position:absolute;top:calc(84px + env(safe-area-inset-top));right:13px;display:grid;gap:9px}
+#home #undo:disabled{opacity:.46}
+#home:not(.editing) #undo,#home:not(.editing) #tray,#home.editing #playbar{display:none}
+#home #dock{position:absolute;inset:auto 0 0;margin:auto;width:min(100%,630px);padding:0 12px calc(env(safe-area-inset-bottom) + 19px)}
+#home #playbar,#home #action{display:flex;gap:12px;justify-content:center}
+#home #playbar button{padding:14px 21px;min-width:133px;font-size:16px;border-radius:28px}
+#home #build,#home #done,#home #rotate{background:#e65372;box-shadow:0 4px #a63352,0 7px 14px #66342d55;color:white}
+#home #guide{position:absolute;left:50%;bottom:calc(93px + env(safe-area-inset-bottom));width:max-content;max-width:95%;transform:translateX(-50%);padding:8px 15px;background:#492c40dd;color:#fff8e3;border-radius:21px;font-size:13px;text-align:center;pointer-events:none}
+#home.editing #guide{bottom:calc(191px + env(safe-area-inset-bottom))}
+#home #action{position:absolute;bottom:calc(232px + env(safe-area-inset-bottom));width:100%;pointer-events:none}
+#home #action button{pointer-events:auto}
+#home #tray{background:#fff6df;border:3px solid #fffef4;padding:9px 8px 7px;box-shadow:0 5px var(--edge),0 2px 17px #6d455b33;border-radius:27px}
+#home #tabs,#home #stock{display:flex;gap:5px}
+#home #tabs button{border:none;background:transparent;box-shadow:none;padding:5px 7px;flex:1;font-size:clamp(11px,3.2vw,14px);min-height:35px}
+#home #tabs button.active,#home #tabs #done{background:#19877f;color:white}
+#home #tabs #done{flex:0;padding:6px 10px;gap:3px;background:#da4569}
+#home #stock{overflow:hidden;gap:6px;padding:9px 1px 4px;height:95px}
+#home #stock button{flex:1 0 61px;gap:2px;min-height:0;background:#ffe5bf;border:1px dashed #d19b77;border-radius:15px;box-shadow:0 3px #ecbf94;font-size:clamp(10px,2.8vw,13px);padding:3px 1px 6px;flex-direction:column;max-width:130px}
+#home #stock button:disabled{opacity:.65}
+#home #stock img{width:55px;max-height:51px;transform:scaleY(-1);object-fit:contain;pointer-events:none}
+#home #stock small{color:#804952;font-size:10px;letter-spacing:0}
+#home #stock .purchase{background:#ffce60}
+#home #stock p{font-size:12px;margin:auto}
+#home #handles{position:absolute;inset:0;pointer-events:none}
+#home button.pin{position:absolute;padding:0;pointer-events:auto;width:34px;height:34px;min-height:0;color:#fff;background:#9b5171;box-shadow:0 3px #673852}
+#home button.pin.move{background:#19877f;box-shadow:0 3px #115950}
+#home button.pin[hidden]{display:none}
+#home .pin svg{width:18px;height:18px}
+#home.returning #tray{background:#ffcdcb}
+#home.travel:after{content:"";position:absolute;inset:0;background:radial-gradient(#fff7de,#b292ff);animation:enterShop .5s ease-in both}
+@keyframes enterShop{from{opacity:0}to{opacity:1}}
+@media(max-width:364px){#home #stock button{flex-basis:51px}#home #tabs button{padding-inline:4px}#home #stock img{width:48px}}
+@media(max-height:560px){#home.editing #guide{display:none}#home #dock{padding-bottom:5px}#home #stock{height:73px}#home #stock img{height:38px}#home #tray{padding:2px 8px}#home #action{bottom:128px}#home .tools{top:65px;gap:5px}#home .tools button{width:37px;height:37px;min-height:0}}
