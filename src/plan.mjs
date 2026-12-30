@@ -2,7 +2,7 @@ export const N=10,price=250
 export const catalog={
  counter:['Cashier',3,2],shelf:['Plush shelf',3,1],desk:['Computer',3,2],bench:['Rebuild',3,2],portal:['Portal',3,1],
  rug:['Paw rug',4,2],plant:['Daisy pot',1,1],lamp:['Star lamp',1,1],
- room:['Expansion',10,10]
+ statue:['Mr. Snuggles statue',2,1],room:['Expansion',10,10]
 }
 export const freshPlan=()=>({rooms:[{id:1,x:0,z:0},{id:2,x:0,z:-1}],items:[],walls:{'1:2':1},stock:0,uid:3})
 export const edge=(a,b)=>[Math.min(a.id,b.id),Math.max(a.id,b.id)].join(':')
@@ -14,6 +14,11 @@ export function placed(p,i){
  return {x:r.x*N+i.x,z:r.z*N+i.z}
 }
 export function snap(p,type,x,z,turn=0,id=0){
+ if(type==='statue'){
+  const r=p.rooms.find(r=>r.z===0&&Math.abs(x-r.x*N)<5)
+  if(!r||z<5||z>7)return null
+  return {id,type,turn,room:r.id,x:x-r.x*N<0?-3.5:3.5,z:6.5}
+ }
  const r=roomAt(p,x,z)
  if(!r)return null
  const [w,h]=dims({type,turn})
@@ -23,6 +28,7 @@ export function snap(p,type,x,z,turn=0,id=0){
 export function canPlace(p,i){
  if(!i)return false
  const [w,h]=dims(i)
+ if(i.type==='statue')return p.rooms.some(r=>r.id===i.room&&r.z===0)&&Math.abs(i.x)===3.5&&i.z===6.5&&!p.items.some(j=>j.id!==i.id&&j.type==='statue'&&j.room===i.room&&j.x===i.x)
  if(Math.abs(i.x)+w/2>5||Math.abs(i.z)+h/2>5)return false
  const r=p.rooms.find(o=>o.id===i.room)
  if(!r)return false
