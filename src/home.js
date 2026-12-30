@@ -437,7 +437,7 @@ function arrive(){
  }
  
  if(['counter','shelf','bench'].includes(item?.type)){keys.clear();store.visit(item)}
- else if(item?.type==='desk')menu(4)
+ else if(item?.type==='desk')menu(7)
 }
 function advance(dt){
  const pos=player.g.position
