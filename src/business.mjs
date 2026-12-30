@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {packing,capacity,sew,transfer} from './packing.mjs'
 import {carton,keeper,group,clear,shoppingBag} from './dollhouse.mjs'
-import {ids,price,tier,tiers,labels,pieces,assemble,bills,settle,change} from './collection.mjs'
+import {ids,price,tier,tiers,labels,pieces,assemble,bills,settle,change,perk,carryLimit} from './collection.mjs'
 import {cast} from './plush.mjs'
 import {skin,portrait} from './skins.mjs'
 import {cell,path,placed,dims,blocked,roomAt} from './plan.mjs'
@@ -162,13 +162,13 @@ export function business({scene,ui,plan,save,hint,refresh,project,walk,changed,p
    amount=Math.max(1,Math.min(amount,max))
    show('Sewing station','<div class="feature">'+face(id)+'<div><strong>'+name(id)+' · $'+price(save,id)+'</strong><br>'+cast[id][1]+' · '+(tiers[tier(id)]||'Starter')+'<div class="bits">'+parts.map((v,i)=>'<span>'+labels[i]+' ×'+v+'</span>').join('')+'</div></div></div>'+
     '<div class="batch">'+button('less','−',amount===1)+button('make',max?'Sew × '+amount+' into box':save.held?.qty?'Set down box first':'Missing parts',!max,'pink')+button('more','+',amount>=max)+'</div>'+
-    '<p id="made">'+(save.held?heldName()+' / 6':'One species per box · Up to 6')+'</p><div class="choices">'+animals.map(i=>button('pick'+i,face(i)+name(i)+'<small>$'+price(save,i)+' · ×'+Math.min(...pieces(save,i))+'</small>',false,i===id?'picked':'')).join('')+'</div>'+(save.held?'':button('empty','Pick up empty box')),'Exit bench ×')
+    '<p id="made">'+(save.held?heldName()+' / '+carryLimit(save):'One species per box · Up to '+carryLimit(save))+'</p><div class="choices">'+animals.map(i=>button('pick'+i,face(i)+name(i)+'<small>$'+price(save,i)+' · ×'+Math.min(...pieces(save,i))+'</small>',false,i===id?'picked':'')).join('')+'</div>'+(save.held?'':button('empty','Pick up empty box')),'Exit bench ×')
   }else if(screen==='shelf'){
-   show('Plush shelf','<p>'+(save.held?heldName()+(save.held.qty?' / 6':' · 0 / 6'):'Pick up a box from the bench or floor.')+'</p>'+
-    '<div class="batch">'+button('load','Add',!save.held?.qty,!remove?'pink':'')+button('unload','Remove',!save.held||save.held.qty===6,remove?'pink':'')+'</div>'+
+   show('Plush shelf','<p>'+(save.held?heldName()+' / '+carryLimit(save):'Pick up a box from the bench or floor.')+'</p>'+
+    '<div class="batch">'+button('load','Add',!save.held?.qty,!remove?'pink':'')+button('unload','Remove',!save.held||save.held.qty===carryLimit(save),remove?'pink':'')+'</div>'+
     [2,1,0].map(j=>{
      const row=save.rack[j],b=save.held
-     const off=!b||(remove?!row.length||b.qty===6:!b.qty||row.length===3)||!!(row.length&&b.qty&&row[0]!==b.id)
+     const off=!b||(remove?!row.length||b.qty===carryLimit(save):!b.qty||row.length===3)||!!(row.length&&b.qty&&row[0]!==b.id)
      return button('row'+j,'<b>'+['Bottom','Middle','Top'][j]+'</b>'+[0,1,2].map(k=>row[k]!=null?face(row[k]):'<em>·</em>').join('')+'<span>'+row.length+'/3</span>',off,'rack')
     }).join('')+'<p>One kind per row · Transfer up to three</p>')
   }else if(screen==='counter'){
@@ -197,7 +197,7 @@ export function business({scene,ui,plan,save,hint,refresh,project,walk,changed,p
    const start=performance.now()
    function animate(t){
     if(!c.isConnected||!modal.open)return
-    const u=(t-start)/1500
+    const u=(t-start)/(1500*(1-.1*perk(save,12)))
     portrait(c,id,null,Math.min(1,u*1.9))
     const ctx=c.getContext('2d');ctx.save();for(let j=0;j<12;j++){const a=j*Math.PI/6;const r=30+Math.min(1,u)*90;ctx.fillStyle=j%2?'#fff1c4':'#ff9ec6';ctx.globalAlpha=Math.max(0,Math.sin(Math.PI*u));ctx.beginPath();ctx.arc(c.width/2+Math.cos(a)*r,c.height/2+Math.sin(a)*r,3+2*Math.sin(j),0,Math.PI*2);ctx.fill()}ctx.restore()
     if(u<1)requestAnimationFrame(animate)
@@ -296,7 +296,7 @@ export function business({scene,ui,plan,save,hint,refresh,project,walk,changed,p
     if(shelves.some(s=>goods(s.item).length))return browse(c)
     shift.missed++;toy(c.hold,'Sold out?',0,3,0,1.9);leave(c);c.delay=1.5;return
    }
-   const qty=Math.min(list.length,Math.random()<.44?2:1)
+   const qty=Math.min(list.length,Math.random()<.44+.08*perk(save,18)?2:1)
    for(let j=0;j<qty;j++){
     const id=window.shiftLife.pick(c,list);c.items.push(id)
     save.rack.find(row=>row.includes(id)).pop()
@@ -330,7 +330,7 @@ export function business({scene,ui,plan,save,hint,refresh,project,walk,changed,p
   window.frontDoor.position(sign,a)
   if(modal.open&&screen!=='counter')return
   window.shiftLife.tick(dt,atTill()&&ready()?.bagged.size>0)
-  if(open&&(next-=dt)<=0&&customers.length<4&&!customers.some(c=>c.n===who%5)){spawn();next=4.8}
+  if(open&&(next-=dt)<=0&&customers.length<4&&!customers.some(c=>c.n===who%5)){spawn();next=4.8*(1-.1*perk(save,16))}
   for(const c of [...customers])step(c,dt,t)
   if(!open&&shift&&!customers.length&&!modal.open)receipt()
  }}
