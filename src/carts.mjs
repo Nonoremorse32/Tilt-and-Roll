@@ -2,7 +2,7 @@
 export function bump(cart,rig,width,d,air,clock){
  if(cart.hit!=null||air>0||rig.over||Math.abs(cart.d-d)>5)return false
  const x=cart.x*width,y=d-cart.d
- const size=cart.kind==='cart'?2:1,cos=Math.cos(cart.angle||0),sin=Math.sin(cart.angle||0)
+ const size=cart.size||(cart.kind==='cart'?2:1),cos=Math.cos(cart.angle||0),sin=Math.sin(cart.angle||0)
  const attached=rig.bodies.filter((body,i)=>body.isActive()&&!rig.loose.has(i))
  for(const body of attached)for(let f=body.getFixtureList();f;f=f.getNext()){
   const shape=f.getShape(),p=body.getWorldPoint(shape.getCenter())

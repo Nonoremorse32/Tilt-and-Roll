@@ -177,23 +177,13 @@ export function aisle(c,map,w,h,cy,dist,u,t){
   if(blink>.05){line(13, -11-blink*5,13,-11+blink*5,1.7,cream);line(13-blink*3,-11,13+blink*3,-11,1.7,cream)}
   c.restore()
  }
+ if(map.chase){
+  storefront(c,y(map.finish)*400/w,limit,cy*400/w,map.chase.ending,t)
+  c.restore();return
+ }
  const gate=y(map.finish)*400/w,open=Math.min(1,Math.max(0,(dist-map.finish+10)/7))
  if(gate<limit+100){
   box(50,gate-60,300,120,10,'#fff5c9')
-  if(map.chase){
-   c.save();c.translate(200,gate)
-   box(-145,-48,290,96,7,shade(c,0,-48,0,48,'#80dcff','#fff2cb','#ffc486'))
-   dot(-86,-21,16,'#fff7b4')
-   for(const side of [-1,1]){
-    for(let j=0;j<5;j++)dot(side*(48+j*19),17,23,j%2?'#87d493':'#ade49b',17+j*3)
-    dot(side*101,31,42,'#66c489',15)
-    for(let j=0;j<7;j++)dot(side*(71+j*10),26+7*Math.sin(j*4),3,j%2?cream:'#ff94ba')
-   }
-   c.beginPath();c.moveTo(-31,4);c.lineTo(31,4);c.lineTo(84,48);c.lineTo(-84,48);c.fillStyle=cream;c.fill()
-   box(-55,-80,110,33,10,ink);box(-52,-78,104,28,8,'#168578')
-   c.fillStyle='white';c.textAlign='center';c.textBaseline='middle';c.font='bold 18px sans-serif';c.fillText('EXIT  ↑',0,-63)
-   c.restore()
-  }
   for(let k of [-1,1]){
    const x=200+k*(75+150*open)-75
    box(x,gate-48,150,96,5,'#58bacd');box(x+6,gate-42,138,84,4,'#c6f4fa')
@@ -201,7 +191,7 @@ export function aisle(c,map,w,h,cy,dist,u,t){
   }
 
  }
- t+=map.chase?.ending||0
+
  if(map.finish-dist<5)for(let j=0;j<72;j++){
   box((j*157+10*Math.sin(t*5+j))%400,(j*76+t*195)%limit,5,9,1,[gold,cream,'#fd6699','#71e6da'][j%4])
  }
@@ -211,7 +201,7 @@ export function drawCart(c,x,y,u,cart,clock){
  const t=cart.hit==null?0:Math.min(1,(clock-cart.hit)*1.65),kick=1-(1-t)**3
  c.save();c.translate(x-(cart.side||0)*kick*u,y+kick*u*1.9)
  c.rotate((cart.side||0)*kick*(cart.kind==='cart'?.65:3)+cart.angle)
- const size=cart.kind==='cart'?u/10:u/20
+ const size=(cart.size||(cart.kind==='cart'?2:1))*u/20
  c.scale(size,size)
  const {dot,box,line}=kit(c)
  if(cart.kind!=='cart'){
@@ -227,6 +217,11 @@ export function drawCart(c,x,y,u,cart,clock){
    dot(0,3,21,gem(c,0,0,24,gold));dot(0,10,10,cream,7)
    for(let k of [-1,1])dot(k*7,0,3,ink)
    dot(0,7,3,ink)
+  }else if(cart.kind==='tower'){
+   for(let j=0;j<3;j++){
+    const y=10-j*16,x=(j-1)*3;box(x-18,y,36,17,4,ink);box(x-18,y-4,36,17,4,['#ff6690','#55dccd',gold][j]);box(x-3,y-4,6,17,1,cream)
+   }
+   for(let k of [-1,1])dot(k*7,-28,7,'#ff6293',5)
   }else if(cart.kind==='rack'){
    for(let k of [-19,19])line(k,-24,k,24,5,ink)
    for(let k=0;k<5;k++)box(-20,-22+k*9,40,10,4,[gold,cream,'#fa7785','#6fdadc','#9d7bc4'][k])
@@ -255,5 +250,62 @@ export function drawCart(c,x,y,u,cart,clock){
  line(-20,8,20,8,3,chrome)
  for(let a of [-17,17])line(a,-18,a,-28,3,chrome)
  line(-21,-28,21,-28,8,ink);line(-21,-29,21,-29,6,'#ff9051');line(-19,-30,19,-30,2,cream)
+ c.restore()
+}
+
+// The doorway is a threshold across the aisle. Street and sidewalk continue to the bottom edge.
+function storefront(c,gate,H,cy,e,t){
+ if(gate>H+170)return
+ const {box,dot,line}=kit(c),open=Math.min(1,Math.max(0,(cy+310-gate)/245))
+ const y=gate-Math.min(1,e/1.35)*cy*.46
+ c.save();c.translate(0,y)
+ const cream='#fff4cd',ink='#59364a'
+ box(-20,0,440,H+200,0,'#77798c')
+ for(let j=0;j<6;j++)line(j*90-25,345,j*90-25,550,4,cream)
+ for(let i=0;i<5;i++){
+  const x=20+i*90,Y=387+(i%3)*17
+  if(i===2)continue
+  const f=['#ff6f83','#43c8c2',cream,'#fbb450','#ab97e9'][i]
+  box(x-36,Y-58,72,141,23,'#473a5644')
+  box(x-32,Y-64,64,130,21,f);box(x-28,Y-36,56,77,14,'#435270')
+  box(x-24,Y-15,48,44,9,f)
+  for(const k of [-1,1]){dot(x+k*19,Y-54,8,cream,5);box(x+k*27-7,Y-23,14,7,3,f)}
+ }
+ for(let j=0;j<5;j++)box(165,318+j*32,70,16,2,'#fff9d7')
+ box(-10,0,420,289,0,'#c58f85')
+ for(let i=-1;i<5;i++)for(let j=0;j<3;j++){
+  const x=i*104-j%2*52
+  box(x,j*92+1,103,91,4,'#e2bfa7');box(x,j*92+1,102,88,4,j%2?'#ffebc8':'#ffe3ba')
+ }
+ box(0,273,400,10,2,'#ffbb3e')
+ for(const k of [-1,1]){
+  c.save();c.translate(k<0?26:374,0)
+  for(let j=0;j<2;j++){
+   const y=95+j*133
+   dot(6,y+12,36,'#714a5540',25);dot(0,y,31,'#c05150',29);dot(0,y-6,32,'#f08952',26)
+   for(let i=0;i<8;i++)dot(Math.cos(i*2.4)*20,y-10+Math.sin(i*2.4)*17,17,i%2?'#62b375':'#91ce73')
+   for(let i=0;i<6;i++)dot(Math.cos(i*3.7)*21,y-13+Math.sin(i*3.7)*18,5,i%2?'#ff7389':cream)
+  }
+  c.restore()
+ }
+ box(0,-155,400,174,0,shade(c,0,-155,0,19,'#fff29900','#fff6bcaa'))
+ box(0,-8,400,16,3,'#786675');line(0,1,400,1,3,'#fff5d6')
+ for(const side of [-1,1]){
+  c.save();c.translate(200,0);c.scale(side,1)
+  const x=151*open
+  box(x,-32,155,38,3,'#42748b');box(x+5,-28,146,28,3,'#abe9f9')
+  line(x+35,-5,x+78,-25,5,'#efffff');line(x+81,-6,x+121,-25,3,'#efffff')
+  box(149,-47,66,76,4,ink);box(155,-46,57,70,4,'#2db9b3')
+  for(let j=0;j<4;j++)box(147+j*16,-57,16,38,6,j%2?'#f25879':cream)
+  c.restore()
+ }
+ if(!e&&gate>cy+150){
+  box(147,-106,106,34,11,ink);box(150,-105,100,29,9,'#13766e')
+  c.fillStyle='white';c.textAlign='center';c.font='900 18px system-ui';c.fillText('EXIT  ↓',200,-84)
+ }
+ if(e>1.1)for(let j=0;j<70;j++){
+  const a=(e-1.1)*1.62
+  box(200+Math.sin(j*4.1)*(72+j*3)*a,30+110*a*a-a*(j*6),5,9,2,[gold,cream,'#fa6296','#68ced4'][j%4])
+ }
  c.restore()
 }

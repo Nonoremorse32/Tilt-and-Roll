@@ -8,7 +8,7 @@ const coats=[
  ['#aa6443','#63362d','#ffdfae'],['#344576','#1d284f','#fffcf4'],
  ['#52cbb0','#217e88','#fff199'],['#fff3ff','#9666de','#ffd5f0'],
  ['#ff6236','#ab254a','#fff3ae'],['#cd9368','#79412d','#fff0cd'],
- ['#8272db','#413492','#fff5f0']
+ ['#8272db','#413492','#fff5f0'],['#39c8bc','#80353c','#ffcca3']
 ]
 const cache=new Map()
 const furry=id=>[13,14,18,20,21,26,27].includes(id)
@@ -82,6 +82,44 @@ function draw(c,i,id,back){
  const stitch=(p,col='#85405178')=>line(p,col,1.6,[3,4])
  function star(x,y,r,col){
   c.save();c.translate(x,y);c.scale(r,r);fill(path('M0 -1 Q.18 -.18 .9 0 Q.18 .18 0 1 Q-.18 .18 -.9 0 Q-.18 -.18 0 -1'),col);c.restore()
+ }
+ if(id===28){
+  const rose='#eb4278'
+  if(i===1){
+   both(()=>{
+    puff(139,-154,56,74,dark,-.4);puff(165,-104,34,36,dark)
+    stitch(path('M130 -209 Q184 -183 169 -104'),pink)
+   })
+   puff(0,-123,148,127,dark)
+   if(back)return
+   puff(0,-101,134,108,milk)
+   both(()=>{
+    puff(88,-66,26,13,'#ff9686')
+    puff(53,-97,26,28,ink);line(oval(53,-97,20,22), '#b57b71',2)
+    line(path('M45 -105 l16 16 M45 -89 l16 -16'),'#ffcfb5',4)
+    dot(41,-111,5,4,'white')
+    for(let j=0;j<3;j++)dot(79+j*9,-67+4*(j%2),2,2,dark)
+   })
+   const smile=path('M-44 -52 Q-4 -11 44 -54')
+   line(smile,ink,4);for(let j=-3;j<=3;j++)line(path('M'+j*12+' '+(-37-j*j*1.55)+' l3 10'),ink,2)
+   for(let j=-2;j<=2;j++)puff(45*j,-192-j%2*8,43,47,'#9e4f37',-.48)
+   both(()=>{
+    for(let k of [-1,1]){puff(119+k*22,-199,24,28,rose,k*.45);dot(119+k*28,-205,6,6,'white')}
+    puff(119,-199,15,17,pink)
+   })
+  }else if(i===0){
+   soft(path('M-64 -52 Q0 -116 64 -52 L99 84 Q0 126 -99 84Z'),base,0,12,97,117)
+   stitch(path('M-91 73 Q0 111 91 73'),'#ffffde')
+   both(()=>{puff(22,-9,27,17,'#fff6df',-.25);puff(53,26,10,10,gold)})
+   puff(0,34,16,16,rose);star(0,34,11,gold)
+  }else{
+   const arm=i<4;c.rotate((i%2?-1:1)*(arm?.36:.09))
+   puff(0,43,32,68,arm?rose:'#fff1dc')
+   for(let j=0;j<3;j++)line(path('M-28 '+(16+j*21)+' q28 10 56 0'),arm?pink:base,8)
+   puff(0,arm?93:115,arm?32:41,34,arm?milk:rose)
+   stitch(oval(0,arm?93:115,25,26),'#964561')
+  }
+  return
  }
  if(i>=2&&i<6){
   const arm=i<4

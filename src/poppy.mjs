@@ -4,9 +4,13 @@ const ease=x=>sat(x)**2*(3-2*sat(x))
 export function poppy(c,b,t,H,cy,u){
  const end=b.ending,tick=t+end,a=b.attack,phase=b.phase
  const ink='#482033',milk='#fff5da',hair='#773340',pink='#f14375',gold='#ffbb36',skin='#ffbf8e',mint='#36cbb8'
- const mx=200+78*b.look+Math.sin(tick*2)*5+ease((end-1.2)/1.75)*190
- const size=Math.min(1.12,cy/294),my=42+size*(81+4*Math.sin(tick*5))
  const tantrum=phase===2&&!end,side=a?.side||1
+ const flop=a?.kind==='flop'?ease((a.windup-.66)/.34)*(1-ease(a.retreat)):0
+ const skip=ease((end-2.37)/2.68),reachOut=ease(end/.95)*(1-ease((end-1.46)/.84))
+ const home=200+80*b.look+Math.sin(tick*2)*5
+ const mx=home+flop*(200+(a?.aim||0)*296-home)+skip*345
+ const size=Math.min(1.13,cy/284)*(1.16-.34*b.gap-.32*ease(end/1.42)+.1*flop)
+ const my=43+size*(80+4*Math.sin(tick*5))+(1-b.gap)*cy*.073+flop*(cy*.72-105)+reachOut*13-(end>2.37?Math.abs(Math.sin(end*7))*25:0)
  function oval(x,y,w,h,f,r=0){c.fillStyle=f;c.beginPath();c.ellipse(x,y,w,h,r,0,7);c.fill()}
  function rim(x,y,w,h,f,edge,r=0){
   c.save();c.translate(x,y);c.rotate(r);c.scale(w,h)
@@ -27,14 +31,19 @@ export function poppy(c,b,t,H,cy,u){
  }
  function palm(x,y,r,close,flip){
   c.save();c.translate(x,y);c.rotate(r);c.scale(flip,1)
-  for(let j=0;j<4;j++){
-   const X=(j-1.5)*(14-2*close),Y=[31,36,32,23][j]-close*23
-   line(X*.72,3,X,Y,16,'#cc6e56');line(X*.72,2,X,Y-1,13,skin)
-   oval(X,Y-3,4,5,'#ffdfbe')
+  // Backs of hands toward the camera, index fingers and thumbs on the inside.
+  const curl=close*close
+  line(-15,-8,-34+curl*24,15,17,'#ca6e51')
+  line(-15,-9,-34+curl*24,14,14,skin)
+  rim(0,-3,26,27,'#ffcf9e','#df835f')
+  for(let j=3;j>=0;j--){
+   const X=(j-1.5)*(14-curl*2),Y=[34,39,35,27][j]-curl*26
+   const bend=(j-1.5)*2*(1-close)
+   line(X*.73,8,X+bend,Y,14.7,'#ce7358');line(X*.73,6,X+bend,Y-1,12.2,skin)
+   if(close<.7)oval(X+bend,Y-2,4,5,'#ffead3')
+   else arc(X-4,11,X,8,X+4,11,2,'#ffe0b8')
   }
-  rim(0,-5,28,26,'#ffcc9c','#e28260')
-  line(-20,-10,-32+close*20,12,16,'#d77a58');line(-20,-10,-32+close*20,11,13,skin)
-  arc(-16,-5,0,-10,13,-3,2,'#ee9b78')
+  if(curl>.5)line(-19,-1,2,7,12,skin)
   c.restore()
  }
  function reach(k,x,y,close=0){
@@ -47,7 +56,7 @@ export function poppy(c,b,t,H,cy,u){
   box(-23,-15,46,l+26,20,'#cf3568')
   for(let j=0;j<l;j+=17)box(-22,j-6,44,8,4,'#ff90ad')
   box(-24,l-2,48,14,6,milk);c.restore()
-  palm(x,y,r,close,k)
+  if(!(a?.kind==='brush'&&k===side))palm(x,y,r+k*.33*(1-close),close,k)
  }
  function ball(x,y,s,angle){
   c.save();c.translate(x,y);c.rotate(angle);c.scale(s,s)
@@ -55,9 +64,31 @@ export function poppy(c,b,t,H,cy,u){
   for(let k=0;k<3;k++){c.rotate(2.094);oval(0,-12,7,12,k===1?mint:milk)}
   oval(0,0,6,6,pink);oval(-9,-11,4,5,'#ffffffbb');c.restore()
  }
- function brush(x,y,k){
-  c.save();c.translate(x,y);c.rotate(k*.55)
-  box(-10,-87,20,82,9,ink);box(-7,-85,14,79,7,pink)
+ function flyingBear(x,y,q){
+  c.save();c.translate(x,y);c.rotate(q*5.8-1)
+  const tan='#e79b52'
+  for(const k of [-1,1]){
+   const arm=a.joints[k<0?0:1].q,leg=a.joints[k<0?2:3].q
+   line(k*8,6,k*8+18*Math.sin(arm),6+18*Math.cos(arm),11,tan)
+   line(k*6,16,k*6+16*Math.sin(leg),16+16*Math.cos(leg),13,tan)
+   rim(k*15,-24,9,10,tan,hair)
+  }
+  rim(0,10,15,17,tan,hair);rim(0,-10,21,19,'#ffc273',hair)
+  for(const k of [-1,1]){oval(k*8,-13,6,7,milk);oval(k*8,-11,3,4,ink)}
+  oval(0,-2,5,6,ink);oval(0,1,3,2,pink)
+  c.restore()
+ }
+ function brush(x,y,k,angle){
+  c.save();c.translate(x,y);c.rotate(angle)
+  rim(0,0,24,25,skin,'#d8775c')
+  c.translate(0,67)
+  box(-10,-102,20,100,9,ink);box(-7,-100,14,98,7,pink)
+  for(let j=0;j<4;j++){
+   const v=-84+j*11
+   line(k*16,v,-k*6,v+2,13,'#c47357');line(k*16,v,-k*6,v,10,skin)
+  }
+  line(-k*17,-78,-k*6,-57,15,'#bd6653');line(-k*17,-79,-k*6,-58,12,skin)
+  oval(-k*7,-60,4,5,'#ffe7d2')
   rim(0,-2,32,42,'#ff9bb3','#922653');rim(0,-2,26,35,'#733760',ink)
   for(let j=-2;j<=2;j++)for(let i=-1;i<=1;i++){
    line(i*12,j*11,i*12+2,j*11+5,3,'#ffdbb8')
@@ -66,20 +97,36 @@ export function poppy(c,b,t,H,cy,u){
   c.restore()
  }
  c.save()
+ // Pennants split and the tied balloons drift off as she runs through them.
+ const row=H*55*b.progress
+ if(!end&&b.progress<.983){
+  const v=cy+H*.55-((row+H*.38)%(H*2.35)),rip=sat((my+76-v)/134)
+  if(v>-140)for(const k of [-1,1]){
+   c.save();c.translate(200+198*k,v-37);c.scale(-k,1);c.rotate(rip*1.38)
+   c.globalAlpha=.7*(1-rip*.68)*(.2+.8*ease((Math.abs(cy-v)-32)/80));arc(0,0,104,28,198,29,2,milk)
+   for(let n=0;n<6;n++){
+    const x=10+n*33,y=29*(1-(1-x/198)**2)
+    c.fillStyle=[pink,mint,gold,milk][n%4];c.beginPath();c.moveTo(x-10,y);c.lineTo(x+13,y+3);c.lineTo(x,y+26);c.fill()
+   }
+   c.restore()
+   const x=200+k*(159-rip*81),y=v-32-rip*63
+   arc(x,y,x+10,y+37,x-7,y+64,2,milk);rim(x,y,14,18,k<0?pink:mint,ink)
+  }
+ }
  // A shrinking ring freezes on the floor before each impact.
  if(a&&!a.spent){
   const x=200+a.aim*296,y=cy+.44*u,r=a.radius*u
-  c.save();c.globalAlpha=.58+.23*Math.sin(t*14)**2
+  c.save();c.globalAlpha=.74+.21*Math.sin(t*14)**2
   if(a.kind==='brush'){
    c.translate(200,y);c.scale(side,1)
-   box(-36,-r,186,r*2,18,'#58234d84')
+   box(-45,-r,195,r*2,18,'#58234d84')
    for(let j=0;j<5;j++){
     const X=146-(j*32+t*60)%160
     for(const k of [-1,1])line(X,k*9,X-10,0,4,milk)
    }
   }else{
    oval(x,y,r*1.25,r,'#54173488')
-   c.strokeStyle=a.windup>.74?'#ff395b':milk;c.lineWidth=3
+   c.strokeStyle=a.lock?'#ffcd58':milk;c.lineWidth=3.5
    c.setLineDash([7,4]);c.beginPath();c.arc(x,y,r+23*(1-a.windup),0,7);c.stroke()
    if(a.kind!=='toy'){
     oval(x,y-4,r*.66,r*.6,'#44143283')
@@ -92,28 +139,34 @@ export function poppy(c,b,t,H,cy,u){
  for(const k of [-1,1]){
   const readyX=mx+k*102*size,readyY=my+(60+Math.sin(tick*6+k)*6)*size
   let x=readyX,y=readyY,close=.13
-  if(a&&(a.kind==='squeeze'||k===side)){
-   const f=ease((a.windup-.68)/.32)*(1-ease(a.retreat))
+  if(a&&(a.kind==='flop'||a.kind==='squeeze'||k===side)){
+   const f=ease((a.windup-.66)/.34)*(1-ease(a.retreat))
    const X=200+a.x*u,Y=cy+.44*u
    if(a.kind==='brush'){
-    x+=f*(X+k*34-x);y+=f*(Y-51-y);close=.97
-    limb.push(()=>brush(x-k*34,y+51,k))
+    const angle=k*(.15+f*(.33+a.strike*.44))
+    x+=f*(X+67*Math.sin(angle)-x);y+=f*(Y-67*Math.cos(angle)-y)
+    limb.push(()=>brush(x,y,k,angle))
    }else if(a.kind==='toy'){
     const q=ease((a.windup-.37)/.63),out=a.retreat
-    x+=k*14*Math.sin(a.windup*6);y-=22*(1-q)
+    x+=k*(172-Math.abs(x-200))*(1-q);y-=22*(1-q)
     const tx=x+(X-x)*q+out*k*85,ty=y+q*(cy-y-a.y*u)-Math.sin(q*Math.PI)*102+out*245
-    limb.push(()=>{c.save();c.globalAlpha=1-out;ball(tx,ty,.7+q*.35,t*6);c.restore()})
+    limb.push(()=>{c.save();c.globalAlpha=1-out;if(a.plush)flyingBear(tx,ty,q+a.strike*.5+out*.62);else ball(tx,ty,.7+q*.35,t*6);c.restore()})
    }else{
-    const pinch=a.kind==='squeeze'?k*(22+24*(1-f)):0
+    const pinch=a.kind==='flop'?k*48:a.kind==='squeeze'?k*(17+28*(1-f)):0
     x+=f*(X+pinch-x);y+=f*(Y-y)
-    close=a.kind==='slam'?1:ease(a.strike*2)
+    close=a.kind==='slam'?1:a.kind==='flop'?.04:ease(a.strike*2)
    }
   }
-  if(end){x+=ease(end/1.5)*60;y-=ease(end/1.5)*35}
+  if(b.hug>.37){const f=ease((b.hug-.37)/.18);x+=f*(200+b.holdX*u+k*19-x);y+=f*(cy-21-y);close=f}
+  if(end){x+=reachOut*(200+k*26-x);y+=reachOut*(cy+H*.036-y);close=ease((end-.84)/.36)*(1-skip)}
   reach(k,x,y,close)
  }
  c.save();c.translate(mx,my);c.scale(size,size)
- c.rotate(.055*Math.sin(tick*3)+(end?.19:0))
+ c.rotate(.055*Math.sin(tick*3)+(end?.19:0)+flop*.27+(b.stun?.18*Math.sin(t*15):0))
+ if(end>2.37)for(const k of [-1,1]){
+  const y=103+k*Math.sin(end*7)*17
+  line(k*21,73,k*32,y,20,milk);rim(k*34,y,20,11,pink,ink)
+ }
  // Hair, pigtails and a scalloped pinafore.
  rim(0,56,69,39,mint,'#137e84')
  for(let k of [-1,1]){
@@ -141,7 +194,8 @@ export function poppy(c,b,t,H,cy,u){
  for(let k of [-1,1]){
   const X=k*29,Y=12,look=end?6:b.look*11
   arc(X-12,-9+(tantrum?-k*6:0),X,-15,X+12,-9+(tantrum?k*6:0),4,hair)
-  if(tick%3.4<.115)arc(X-11,Y,X,Y+8,X+11,Y,4,ink)
+  if(b.stun){for(const q of [-1,1])line(X-8,Y+q*9,X+8,Y-q*9,4,ink)}
+  else if(tick%3.4<.115)arc(X-11,Y,X,Y+8,X+11,Y,4,ink)
   else{
    oval(X,Y,15,17,milk)
    oval(X+look,Y+2,12,15,'#662839')
@@ -149,10 +203,14 @@ export function poppy(c,b,t,H,cy,u){
    oval(X+look-4,Y-5,4.6,5,'white');oval(X+look+4,Y+5,2,2,'#ffd989')
    arc(X-14,Y-4,X,Y-25,X+14,Y-4,3,ink)
   }
-  if(tantrum){const f=(tick*1.4+k*.2+1)%1;oval(X+k*8,28+23*f,4,6,'#7ce4ff')}
+  if(!end&&b.progress>.46)oval(X,25,11,3,'#b6f7ffcc')
+  if(!end&&b.progress>.57){const f=(tick*1.4+k*.2+1)%1;oval(X+k*8,28+23*f,4,6,'#7ce4ff')}
  }
  oval(0,27,5,3,'#e48a6c')
- if(end)oval(0,44,7,9,ink)
+ if(b.stun){for(let j=0;j<3;j++){c.fillStyle=gold;c.font='bold 32px system-ui';c.fillText('★',Math.sin(t*4+j*2)*68-13,-64+9*Math.cos(t*4+j*2))}oval(0,46,6,5,ink)}
+ else if(end>2.37||(!end&&phase===0&&!a?.live))arc(-16,39,0,61,16,39,5,ink)
+ else if(end)oval(0,44,7,9,ink)
+ else if(phase===1&&b.progress<.57)arc(-14,47,0,35,14,47,5,ink)
  else{
   const open=tantrum?17:a?.live?14:10
   oval(0,44,16,open,ink);oval(0,44+open*.46,10,open*.44,'#f16b79')
@@ -160,15 +218,22 @@ export function poppy(c,b,t,H,cy,u){
  }
  c.restore()
  for(const draw of limb)draw()
+ if(b.hug>0){
+  const q=1-b.hug/1.04
+  for(let j=0;j<23;j++){
+   const r=q*(94+j*3)
+   oval(200+b.holdX*u+Math.cos(j*2.4)*r,cy+Math.sin(j*2.4)*r+q*q*96-51*q,8*(1-q),6*(1-q),milk)
+  }
+ }
  if(end){
-  const x=65+end*126,y=cy+75-ease(end/3)*cy*.87
+  const x=-38+(end-1.17)*133,y=cy+30-ease((end-1.17)/3.3)*cy*.87
   arc(x,y+23,x-22,y+66,x+6,y+101,2,milk)
   rim(x,y,30,36,'#ff7197','#ba225b');oval(x-11,y-13,5,10,'#ffebda',.45)
   box(x-4,y+32,8,8,3,pink)
-  if(end>.74){
-   box(84,cy+74,232,53,24,ink);box(84,cy+70,232,52,24,milk)
+  if(end>2.28&&end<4.26){
+   box(84,H*.79+4,232,53,24,ink);box(84,H*.79,232,52,24,milk)
    c.fillStyle='#9a2a58';c.textAlign='center';c.font='900 21px system-ui'
-   c.fillText('Ooh! A balloon!',200,cy+103)
+   c.fillText('Ooh! A balloon!',200,H*.79+33)
   }
  }
  c.restore()

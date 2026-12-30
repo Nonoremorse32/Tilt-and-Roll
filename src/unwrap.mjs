@@ -16,7 +16,7 @@ export function unwrap(wallet,batch,persist,proceed,label,practice){
  const heading=()=>'<small>'+(practice?'PRACTICE · PREVIEW ONLY':'♥  HUG & STITCH  ♥')+'</small>'
  function choose(){
   d.className=''
-  d.innerHTML=heading()+'<h2>Pick a present!</h2><p>'+batch.length+' waiting to be unwrapped</p><div class="gifts">'+batch.map((b,i)=>'<button data-box="'+i+'" class="tier'+boxTier(b)+'"><canvas width="200" height="160"></canvas>'+tiers[boxTier(b)]+'</button>').join('')+'</div>'+footer()
+  d.innerHTML=heading()+'<h2>Pick a present!</h2><p>'+batch.length+' waiting to be unwrapped</p><div class="gifts">'+batch.map((b,i)=>'<button data-box="'+i+'" class="tier'+boxTier(b)+'"><canvas width="200" height="160"></canvas>'+(b.boss?'★ Poppy':tiers[boxTier(b)])+'</button>').join('')+'</div>'+footer()
   d.querySelectorAll('[data-box]').forEach((el,i)=>{
    icon(el.querySelector('canvas'),boxTier(batch[i]))
    el.onclick=()=>reveal(i)
@@ -32,7 +32,7 @@ export function unwrap(wallet,batch,persist,proceed,label,practice){
   persist()
   const [name,animal]=species[id-13],pieces=wallet.parts[id-13],total=pieces.filter(Boolean).length
   d.className='show tier'+rank
-  d.innerHTML=heading()+'<canvas class="stage" width="640" height="510"></canvas><div class="tag" aria-live="polite"><b>'+tiers[rank]+' · '+animal+'</b><h2>'+name+'’s '+labels[part].toLowerCase()+'</h2><div class="pips">'+pieces.map(n=>'<i class="'+(n?'have':'')+'"></i>').join('')+'</div>'+total+'/6 pieces · '+(total===6?'Ready to stitch!':pieces[part]>1?'Spare ×'+pieces[part]:'New piece!')+'</div><div class="actions">'+(batch.length?'<button class="another">Pick another · '+batch.length+'</button>':'')+footer()+'</div>'
+  d.innerHTML=heading()+'<canvas class="stage" width="640" height="510"></canvas><div class="tag" aria-live="polite">'+(id===28?'<b>Legendary · Boss collectible</b><h2>Poppy</h2>All six pieces stitched!<br>Forever yours · Ready for your team':'<b>'+tiers[rank]+' · '+animal+'</b><h2>'+name+'’s '+labels[part].toLowerCase()+'</h2><div class="pips">'+pieces.map(n=>'<i class="'+(n?'have':'')+'"></i>').join('')+'</div>'+total+'/6 pieces · '+(total===6?'Ready to stitch!':pieces[part]>1?'Spare ×'+pieces[part]:'New piece!')+'')+'</div><div class="actions">'+(batch.length?'<button class="another">Pick another · '+batch.length+'</button>':'')+footer()+'</div>'
   d.scrollTop=0
   d.querySelector('.go').onclick=leave
   if(batch.length)d.querySelector('.another').onclick=()=>{if(!busy)choose()}
@@ -74,10 +74,18 @@ export function unwrap(wallet,batch,persist,proceed,label,practice){
      c.restore()
     }
     c.save();c.translate(0,173-90*pop+Math.sin(t*4)*3)
+    if(id===28){
+     c.scale(pop*31,pop*31)
+     const pos=[[0,0],[0,-.38],[-.7,-.27],[.7,-.27],[-.4,.75],[.4,.75]]
+     for(const j of [4,5,2,3,0,1]){
+      c.save();c.translate(...pos[j].map(v=>v*(1+2*(1-pop))));model(c,j,id);c.restore()
+     }
+    }else{
     const size=pop*(part===1?39:part===0?49:62)
     c.scale(size,size);c.translate(part>=2?(part%2?-.2:.2):0,part===1?1.35:part===0?-.14:-.64)
     model(c,part,id)
     if(part===1)face(c,'normal',0,0,0,0,0,{},id)
+    }
     c.restore()
    }
    if(t>=.86&&busy){busy=false;d.classList.add('ready')}

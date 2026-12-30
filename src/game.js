@@ -6,9 +6,9 @@ import {janitor,sweepArt} from './cleaner.mjs'
 let cleaner
 import {model} from './models.mjs'
 import {workshop,save,persist,paused} from './shop.mjs'
-import {finishLevel,bonus,medals,tiers,present,hideGifts,odds} from './collection.mjs'
+import {bossGift,finishLevel,bonus,medals,tiers,present,hideGifts,odds} from './collection.mjs'
 let revive=false,flame=0,regen=30
-function speedFactor(){const x=dragFactor(clock-lastCart);return id===17?(1+x)/2:x}
+function speedFactor(){const x=dragFactor(clock-lastCart);return id===17||id===28?(1+x)/2:x}
 import {layout,routes,unlocked,belt} from './store.mjs'
 import {bump,dragFactor} from './carts.mjs'
 let carts=[],lastCart=-10,lastShelf=-10
@@ -241,10 +241,13 @@ function finish(won){
  if(shopping){
   const n=won?finishLevel(map.wallet,map.level,clock):0
   if(n)map.earned.push(...map.wallet.boxes.slice(-bonus[n]))
-  if(won&&!practice)persist()
+  if(won&&!practice){
+   if(map.level===5&&bossGift(save))map.earned.unshift(save.boxes.at(-1))
+   persist()
+  }
   $('tally').textContent=practice?'TEST · '+timeText(clock)+' · '+stars+' ★':(won?['','🥉','🥈','🥇'][n]+medals[n]+' · +'+bonus[n]+(n===1?' gift · ':' gifts · '):'')+timeText(clock)+' · '+map.gifts.filter(g=>g.taken).length+'/'+map.gifts.length+' found · '+stars+' ★'
  }
- $('endTitle').textContent=won?(practice?'Test complete!':map.level===5?'World 1 complete!':'Course cleared!'):more?'Attempt '+map.used.length+' of 3':'Out of attempts'
+ $('endTitle').textContent=won?(practice?'Test complete!':map.level===5?map.earned.some(g=>g.boss)?'Poppy is yours!':'World 1 complete!':'Course cleared!'):more?'Attempt '+map.used.length+' of 3':'Out of attempts'
  $('again').textContent=more?'Next up · '+cast[map.available()[0]][0]:won&&practice?'Test again':won?(shopping?(map.level===4?'Boss · One Last Hug':map.level===5?'Replay boss':'Level '+(map.level+1)):'Next course'):'Try again'
  $('change').hidden=!more
  const resume=()=>select(won&&!practice&&map.level!==5?'next':!more)
@@ -273,7 +276,7 @@ $('restart').onclick=()=>select(true)
 function reset(){
  cleaner=janitor();map.reaction=-10
  map.chase=map.level===5?newChase():null
- lastShelf=-10;stars=0;starShield=id===18;revive=id===25;flame=0;regen=30;for(const s of map.stars||[])s.taken=false
+ lastShelf=-10;stars=0;starShield=id===18||id===28;revive=id===25;flame=0;regen=30;for(const s of map.stars||[])s.taken=false
  carts=(map.carts||[]).filter(cart=>!cart.broken).map(cart=>({...cart,source:cart}));lastCart=-10
  survival=lastStitch()
  $('jump').classList.remove('emergency')
@@ -452,11 +455,11 @@ function step(dt){
  const boss=map.chase
  if(boss?.ending){
   boss.ending+=dt
-  if(boss.ending>=3.15)finish(true)
+  if(boss.ending>=5.35)finish(true)
   return
  }
  clock+=dt
- if(boss&&clock<1.5)pop('Dodge the shadows · Reach the doors!')
+ if(boss&&clock<1.5)pop('Dodge the shadows!')
  if(clock>1.3)$('incoming').hidden=true
  if(clock>nextBlink+.09)nextBlink=clock+1.45+Math.random()*3.6;
  const land=air>0&&air<=dt;
@@ -482,8 +485,8 @@ function step(dt){
  speed+=(targetSpeed(pitch)*(1-move.brake)-speed)*(1-Math.exp(-dt*4));
  let travel=h*.34*speed*speedFactor()/unit*(1+.1*powers[13]*puppet.loose.size)*(air&&powers[16]?1.15:1)*(air&&id===16?1.25:1)
  if(boss){
-  const rate=Math.min(2.3,.78+.22*speed+.67*Math.max(0,speed-1))
-  boss.rate=rate*speedFactor()*(boss.hug>0?.52:1)
+  const rate=Math.min(1.74,.43+.57*speed)
+  boss.rate=rate*speedFactor()*(boss.hug>.36?.29:boss.hug>0?1.48:1)
   travel*=boss.rate/(speed*speedFactor())
  }
  const strip=belt(map,dist)
@@ -501,6 +504,15 @@ function step(dt){
  offset=(offset+dt*unit*travel)%120;
  puppet.step(dt,puppet.over?0:roll,lift(),air>duration-.09?13:landing>.08?-10:0,travel,pitch,move);
  for(const cart of carts){
+  if(boss){
+   if(cart.crushed)continue
+   if(dist-cart.d>(.13+.14*boss.gap)*h/unit){
+    cart.crushed=true
+    scatter(map,{...cart,kind:cart.kind==='pal'?'rack':cart.kind},clock)
+    boss.shake=Math.max(.24,boss.shake)
+    continue
+   }
+  }
   eventStep(cart,dist,h/unit,clock,pop)
   if(cart.event==='golden'){
    const p=focus()
@@ -508,7 +520,9 @@ function step(dt){
     cart.hit=clock;cart.source.broken=true;stars+=5;starShield=true;refund();pop('+5 stars & a jump!')
    }
   }else if(id!==22&&bump(cart,puppet,width,dist,air,clock)){
-   lastCart=clock;cart.source.broken=true;scatter(map,cart,clock)
+   lastCart=clock
+   if(boss)boss.gap=Math.max(0,boss.gap-.23)
+   else{cart.source.broken=true;scatter(map,cart,clock)}
    if(cart.kind==='cart'){
     const sign=map.overhead.find(a=>a.kind==='sign'&&Math.abs(a.d-cart.d)<12)
     if(sign)sign.tilt=cart.side*.2
@@ -544,6 +558,15 @@ function step(dt){
  }
  if(boss){
   pursue(boss,clock,dist/map.finish,focus().x,width,dt)
+  const row=Math.floor((dist*unit-.21*h)*400/w/162)
+  if(row>=0&&row!==boss.row){
+   boss.row=row
+   if(row%4===2){
+    const side=row%8===2?-1:1
+    wreck(map,row,side,0,(row+.5)*162*w/400/unit,clock)
+    if(row%12===2)scatter(map,{kind:'balloon',x:.42*side,d:dist-h*.18/unit},clock)
+   }
+  }
   const a=boss.attack
   if(a?.live){a.d=dist-a.y;a.spin=0;saws=[a]}else saws=[]
   if(boss.change===clock)pop(phases[boss.phase]+'!')
@@ -577,7 +600,7 @@ function step(dt){
  if(boss){
   saw.caught=true
   if(saw.kind==='squeeze'||saw.kind==='grab'){
-   boss.hug=.55;puppet.plush.rate+=6
+   boss.hug=1.04;boss.holdX=focus().x;boss.gap=.49;puppet.plush.rate+=6
   }
  }
  if(puppet.solo){fatal();continue}
@@ -659,7 +682,7 @@ function step(dt){
  fx.step(puppet,dt,clock,lift(),travel,land);
  if(shopping)cleaner.tick(clock,dist,width,fx,map,()=>{})
  if(dist>=map.finish&&!puppet.over){
-  if(boss){boss.ending=dt;boss.attack=null;dist=map.finish;until=0;$('jump').hidden=true;$('stats').hidden=true;$('stitch').hidden=true}
+  if(boss){roll=pitch=0;boss.rate=1;air=0;boss.shake=0;boss.hug=0;boss.ending=dt;boss.attack=null;dist=map.finish;until=0;$('jump').hidden=true;$('stats').hidden=true;$('stitch').hidden=true}
   else finish(true)
  }
 }
@@ -679,13 +702,13 @@ function blade(s){
  disc(.341,'#552e30');disc(.29,'#ff6236');disc(.146,'#752f29');disc(.097,'#ffc575');c.restore()
 }
 function paint(){
- wind=Math.max(0,Math.min(1,(speed-1)/3.3))
+ wind=map.chase?.ending?0:Math.max(0,Math.min(1,(speed-1)/3.3))
  deck.style.transform='translate('+wind*Math.sin(clock*31)*1.8+'px,'+wind*Math.cos(clock*38)*2+'px) scale('+(1+.025*wind)+') '+'rotateZ('+roll*5+'deg) rotateX('+(-pitch*8)+'deg)';
  if(map.zones){
   deck.style.transform+=' scale(1.055) rotateX(-7deg)'
   if(map.chase?.shake)deck.style.transform+=' translate('+Math.sin(clock*57)*map.chase.shake*6+'px,'+Math.cos(clock*67)*map.chase.shake*5+'px)'
   aisle(c,map,w,h,cy,dist,unit,clock)
-  aftermath(c,map,w,h,cy,unit,dist,clock)
+  if(!map.chase?.ending)aftermath(c,map,w,h,cy,unit,dist,clock)
   display(map,w,h,cy,dist,unit,clock,roll,Math.max(0,1-(clock-Math.max(lastCart,lastShelf))*2))
   const i=map.zones.findIndex(z=>dist<z.end)
   const status=(practice?'TEST ':'L')+map.level+' · '+(map.chase?phases[map.chase.phase]:(i<0?5:i+1)+'/5')+'  ·  '+stars+' ★'+(starShield&&!puppet.solo?'  ◆':'')+'  ·  '+timeText(clock)
@@ -709,7 +732,7 @@ function paint(){
   }
  }
  $('bar').style.width=Math.min(100,100*dist/map.finish)+'%'
- for(const f of map.blood){
+ if(!map.chase?.ending)for(const f of map.blood){
   if(f.clean)continue
   const y=cy+(f.d-dist)*unit
   if(y<0||y>h)continue
@@ -721,6 +744,7 @@ function paint(){
   let size=(w-20)/18
   for(let n=0;n<36;n++){c.fillStyle=(n+Math.floor(n/18))%2?'#fff5da':'#142133';c.fillRect(10+n%18*size,line+Math.floor(n/18)*size,size+.5,size+.5)}
  }
+ if(!map.chase?.ending){
  fx.draw(c,w,cy,unit,false);
  c.save();c.translate(w/2,cy);c.scale(unit,unit);loot.draw(c,clock);c.restore()
  if(shopping)for(const g of map.gifts){
@@ -730,17 +754,24 @@ function paint(){
  if(!map.chase)for(let s of saws)if(s.y<cy/unit+2&&s.y>-(h-cy)/unit-2)blade(s);
  for(const cart of carts){
   const y=cy+(cart.d-dist)*unit
-  if(cart.hit!=null&&clock-cart.hit>.6)continue
+  if(cart.crushed||(!map.chase&&cart.hit!=null&&clock-cart.hit>.6))continue
   if(cart.event&&y>0&&y<h)weather(c,cart,w/2+cart.x*width*unit,y,unit,clock,w,h)
   if(y>-5*unit&&y<h+5*unit)drawCart(c,w/2+cart.x*width*unit,y,unit,cart,clock)
  }
  if(shopping)sweepArt(c,cleaner.bot,clock,w,cy,width,unit,plushPart)
+ }
  let u=lift();
  c.save()
  if(map.chase?.ending){
-  const progress=Math.min(1,map.chase.ending/1.18)
-  c.translate(w/2,cy);c.scale(1-.87*progress,1-.87*progress);c.translate(-w/2,-cy)
-  c.globalAlpha=1-progress
+  const e=map.chase.ending,p=Math.min(1,e/1.43),f=1-(1-p)**2
+  const x=focus().x*unit
+  c.translate(w/2+x*(1-f),cy+f*h*.123-38*Math.sin(p*Math.PI))
+  c.rotate(f*1.43);c.translate(-w/2-x,-cy)
+ }else if(map.chase?.hug>0){
+  const q=1-map.chase.hug/1.04,s=Math.sin(Math.min(1,q/.66)*Math.PI)
+  const dx=focus().x*unit
+  c.translate(w/2+dx,cy-30*s+Math.sin(Math.max(0,q-.66)*9)*54)
+  c.scale(1-.37*s,1+.12*s);c.translate(-w/2-dx,-cy)
  }
  if(!run&&!$("draft").hidden&&h>470){
   const preview=Math.min(1,h*.027/unit)
@@ -775,8 +806,8 @@ function paint(){
  c.restore()
  if(clock<until&&!puppet.over){c.save();c.fillStyle='#fff2ae';c.font='900 19px system-ui';c.textAlign='center';c.shadowBlur=4;c.shadowColor='#321633';c.fillText(notice,w/2,cy+3.9*unit);c.restore()}
  meter()
- fx.draw(c,w,cy,unit,true);
- if(puppet.solo&&!puppet.over){
+ if(!map.chase?.ending)fx.draw(c,w,cy,unit,true);
+ if(puppet.solo&&!puppet.over&&!map.chase?.ending){
   $('bonus').textContent=survival.multiplier(clock)+'×  ·  '+survival.score(clock)+' fluff'
   c.save()
   const pulse=.30+.14*Math.sin(clock*5.8)

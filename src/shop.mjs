@@ -1,18 +1,20 @@
 import {routes,tips,unlocked} from './store.mjs'
-import {fresh,boxTier,openBox,assemble,price,ids,tiers,tier,labels,medals,odds,starters,present} from './collection.mjs'
+import {bossGift,fresh,boxTier,openBox,assemble,price,ids,tiers,tier,labels,medals,odds,starters,present} from './collection.mjs'
 import {cast} from './plush.mjs'
 import {portrait,skin} from './skins.mjs'
 const key='hugShop18'
 export let save=fresh()
 let safe=true
-try{const saved=JSON.parse(localStorage.getItem(key));if(saved?.parts?.length===15)save=saved}catch{safe=false}
+try{const saved=JSON.parse(localStorage.getItem(key));if(saved?.parts?.length>=15)save=saved}catch{safe=false}
 for(const key of ['records','times'])while(save[key].length<5)save[key].push(0)
-save.boxes=save.boxes.map(b=>({rank:boxTier(b)}))
+if(save.parts.length===15)save.parts.push(Array(6).fill(0))
+save.boxes=save.boxes.map(b=>b.boss===28?b:{rank:boxTier(b)})
 if(!unlocked(save,save.level))save.level=1
 export function persist(){
  try{localStorage.setItem(key,JSON.stringify(save));safe=true}catch{safe=false}
  document.getElementById('menu').textContent=safe?'☰':'!'
 }
+if(bossGift(save))persist()
 const names=['Shop','Animals','Gifts','Team','Medals','Test']
 const D=document.createElement('dialog')
 D.id='shop';document.body.append(D)
@@ -21,7 +23,7 @@ export const paused=()=>D.open
 const btn=(a,label,off=false)=>'<button data-act="'+a+'" '+(off?'disabled':'')+'>'+label+'</button>'
 const image=id=>'<canvas width="300" height="340" data-pet="'+id+'"></canvas>'
 const complete=id=>save.parts[id-13]?.every(v=>v>0)
-const summary=id=>save.owned.includes(id)?'Playable':save.parts[id-13].filter(Boolean).length+'/6 pieces'
+const summary=id=>id===28?(save.owned.includes(id)?"Forever yours":save.boxes.some(b=>b.boss)?"In gift chest":"Boss exclusive"):save.owned.includes(id)?'Playable':save.parts[id-13].filter(Boolean).length+'/6 pieces'
 const card=id=>btn('see'+id,image(id)+'<b>'+cast[id][1]+'</b><small>'+summary(id)+'</small>')
 function draw(){
  const s=save
@@ -33,11 +35,14 @@ function draw(){
  }else if(page===1){
   if(detail==null){
    html='<h2>All stuffed animals</h2><p>Tap any plush to see its model, ability and parts.</p>'
-   for(let k=-1;k<3;k++)html+='<h3>'+(tiers[k]||'Starters')+'</h3><div class="shelf">'+ids.filter(id=>k<0?id<13:tier(id)===k).map(card).join('')+'</div>'
+   for(let k=-1;k<3;k++)html+='<h3>'+(tiers[k]||'Starters')+'</h3><div class="shelf">'+ids.filter(id=>k<0?id<13:id!==28&&tier(id)===k).map(card).join('')+'</div>'
+   html+='<h3>Boss collectibles</h3><div class="shelf">'+card(28)+'</div>'
   }else{
    const id=detail,a=s.parts[id-13],animal=cast[id]
    html='<div class="browse">'+btn('prev','‹')+btn('tab1','All animals')+btn('next','›')+'</div><div class="model">'+image(id)+'</div><h2>'+animal[0]+' · '+animal[1]+'</h2><b>'+(tiers[tier(id)]||'Starter')+' · '+summary(id)+'</b><p>'+animal[2]+'</p>'
-   if(a){
+   if(id===28){
+    html+='<p>One of a kind · Cannot be sold</p>'+(s.owned.includes(id)?btn('tab3','Choose for team'):s.boxes.some(b=>b.boss)?btn('tab2','Open your boss gift'):'<p>Beat One Last Hug in the campaign to earn Poppy.</p>')
+   }else if(a){
     html+='<div class="pieces">'+a.map((v,i)=>'<span class="'+(v?'found':'')+'">'+labels[i]+' ×'+v+'</span>').join('')+'</div>'
     if(!s.owned.includes(id))html+=btn('keep','Stitch & keep',!complete(id))
     else html+=btn('tab3','Choose for team')
@@ -47,8 +52,9 @@ function draw(){
   }
  }else if(page===2){
   html='<h2>Gift chest · '+s.boxes.length+'</h2><div class="shelf">'+tiers.map((name,k)=>'<div><canvas width="110" height="90" data-gift="'+k+'"></canvas><b>'+name+'</b><small>× '+s.boxes.filter(x=>boxTier(x)===k).length+'</small></div>').join('')+'</div>'
+  if(s.boxes.some(b=>b.boss))html+='<h3>★ Poppy’s boss gift is waiting!</h3>'
   html+=btn('open','Choose a present',!s.boxes.length)+btn('all','Unwrap all',!s.boxes.length)+btn('buy','Buy a Level '+s.level+' present · 75 coins',s.coins<75)
-  html+='<p>Each gift contains one matching-rarity piece. Duplicates count toward future sales.</p>'
+  html+='<p>Each regular gift contains one matching-rarity piece. Duplicates count toward future sales.</p>'
  }else if(page===3){
   html='<h2>Choose your three</h2><p>Tap a slot, then choose a plush. Your order applies on the next fresh start.</p><div class="shelf">'+s.team.map((id,i)=>btn('slot'+i,image(id)+'<b>'+(mode===i?'✓ ':'')+(i+1)+' · '+cast[id][0]+'</b>')).join('')+'</div><h3>Playable</h3><div class="shelf">'+s.owned.map(id=>btn('pick'+id,image(id)+cast[id][1])).join('')+'</div>'+btn('play','Start fresh with team')
  }else if(page===5){
@@ -63,7 +69,7 @@ function draw(){
   }
   html+=s.records[4]?'<h3>★ World 1 complete! ★</h3>':'<p>Finish each level to unlock the next. Beat Midnight Mail to face the boss.</p>'
  }
- D.innerHTML='<div class="top"><b>★ '+s.coins+' coins</b><b>'+s.owned.length+'/18</b>'+btn('close','Close ×')+'</div><nav>'+names.map((n,i)=>btn('tab'+i,n+(i===2&&s.boxes.length?' •':''),page===i&&detail==null)).join('')+'</nav><div class="room">'+(!safe?'<p>Storage unavailable. Progress is temporary.</p>':'')+html+'<div class="receipt">'+msg+'</div></div>'
+ D.innerHTML='<div class="top"><b>★ '+s.coins+' coins</b><b>'+s.owned.length+'/19</b>'+btn('close','Close ×')+'</div><nav>'+names.map((n,i)=>btn('tab'+i,n+(i===2&&s.boxes.length?' •':''),page===i&&detail==null)).join('')+'</nav><div class="room">'+(!safe?'<p>Storage unavailable. Progress is temporary.</p>':'')+html+'<div class="receipt">'+msg+'</div></div>'
  for(const c of D.querySelectorAll('[data-pet]'))portrait(c,+c.dataset.pet)
  for(const c of D.querySelectorAll('[data-gift]'))present(c.getContext('2d'),55,46,29,+c.dataset.gift,0)
  const model=D.querySelector('.model canvas')
@@ -107,7 +113,7 @@ export function workshop(start){
    const count=a==='open'?1:s.boxes.length
    for(let i=0;i<count;i++){
     const [id,j]=openBox(s)
-    msg+=btn('see'+id,cast[id][1]+' · '+labels[j]+(complete(id)?' ✓ Ready':''))
+    msg+=btn('see'+id,id===28?'★ Poppy · Forever yours':cast[id][1]+' · '+labels[j]+(complete(id)?' ✓ Ready':''))
    }
   }
   if(a.startsWith('trial')&&n>=1&&n<=5){D.close();start(n);return}

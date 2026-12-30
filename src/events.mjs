@@ -51,10 +51,10 @@ export function wreck(map,i,side,slot,dist,t){
 }
 export function scatter(map,cart,clock){
  const kind=cart.kind
- const count=kind==='fluff'?13:kind==='cart'?5:kind==='rack'?5:kind==='parcel'?6:kind==='balloon'?16:cart.shelf?5:1
+ const count=kind==='fluff'?13:kind==='cart'?5:kind==='rack'?5:kind==='parcel'||kind==='tower'?6:kind==='balloon'?16:cart.shelf?5:1
  for(let i=0;i<count;i++){
   const x=Math.max(-.43,Math.min(.43,cart.x+(cart.shelf||kind==='balloon'?-Math.sign(cart.x)*(.08+Math.random()*.41):(Math.random()-.5)*.72)))
-  const type=kind==='balloon'?'pop':kind==='fluff'?'fluff':kind==='rack'?['cloth','button','ribbon'][i%3]:kind==='parcel'?i?'scrap':'parcel':i?['ribbon','pal','ball','button'][i%4]:kind
+  const type=kind==='balloon'?'pop':kind==='fluff'?'fluff':kind==='rack'?['cloth','button','ribbon'][i%3]:kind==='parcel'||kind==='tower'?i?'scrap':'parcel':i?['ribbon','pal','ball','button'][i%4]:kind
   map.spills.push({kind:type,start:cart.x,x,d:cart.d+Math.random()*4-1.4,born:clock,attempt:map.used.length,angle:Math.random()*5,spin:(Math.random()-.5)*12,height:2+Math.random()*2})
  }
 }

@@ -28,13 +28,17 @@ export function showroom(renderer,deck){
   const base=(cy-dist*u)*400/w,limit=h*400/w
   for(let i=Math.floor(-base/162)-1;i*162+base<limit+80;i++){
    const pos=i*162+base+81
+   const exit=(cy+(map.finish-dist)*u)*400/w-Math.min(1,(map.chase?.ending||0)/1.35)*cy*.46*400/w
+   if(map.chase&&pos+64>exit)continue
    const zone=map.zones.find(z=>z.end>(i+.5)*162*w/400/u)||map.zones.at(-1)
    for(const side of [-1,1]){
     const key=i*side+':'+side,dent=map.dents.get(key)
     const seed=Math.abs(i*7+side*3),col=palette[seed%5],wave=Math.sin(t*3+seed)
     const sway=Math.exp(-Math.abs(pos-cy*400/w)/130)*bump*wave*5
+    const topple=map.chase&&i%4===2&&side===(i%8===2?-1:1)?Math.max(0,Math.min(1,(pos-cy*.79*400/w)/-92)):0
     function put(mesh,x,y,z,a,b,d,color,r=0){
      if(mesh.count>=1800)return
+     x+=topple*(z*.64+17);y+=topple*32;r-=topple*.49;z*=1-.59*topple
      obj.position.set(side*(x+sway)-roll*z*.09,limit/2-pos-y,z)
      obj.scale.set(a,b,d);obj.rotation.set(-.08,side*.07,side*r)
      obj.updateMatrix();mesh.setMatrixAt(mesh.count,obj.matrix)

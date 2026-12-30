@@ -102,7 +102,7 @@ for(const limbs of [[4,5],[4,5,3],[4,5,3,2]]){
 console.log('Speed, jump charges, tricks, landing damage, near misses and crawling passed')
 import {repair,fabrics,cast} from './plush.mjs'
 import {effects} from './effects.mjs'
-assert.equal(cast.filter(Boolean).length,20)
+assert.equal(cast.filter(Boolean).length,21)
 for(let type=1;type<fabrics.length;type++){
  const doll=rig(14),fx=effects([])
  for(const slot of [2,3,4,5])assert(doll.cut(slot))
@@ -478,7 +478,7 @@ import {newChase,pursue} from './chase.mjs'
   const a=b.attack
   if(!a)continue
   seen.add(a.kind)
-  if(t-a.start>.43){
+  if(a.lock){
    if(a.fixed!=null)assert.equal(a.aim,a.fixed)
    a.fixed=a.aim
   }
@@ -488,11 +488,31 @@ import {newChase,pursue} from './chase.mjs'
    assert([-5,5].some(x=>Math.abs(x-a.x)>a.radius+1.7))
   }
  }
- assert.equal(seen.size,5)
+ assert.equal(seen.size,6)
  assert.equal(b.attack,null)
  assert.equal(prizes.finishLevel(s,5,102),3)
  assert.equal(s.records[4],3)
  assert.equal(prizes.rarity(5,false,.079),2)
  assert.equal(prizes.rarity(5,false,.08),1)
  console.log('World 1 gate, boss attacks, dodge lanes and finale rewards passed')
+}
+{
+ const s=prizes.fresh()
+ assert(!prizes.bossGift(s))
+ prizes.finishLevel(s,5,144)
+ assert(prizes.bossGift(s))
+ assert(!prizes.bossGift(s))
+ const reload=JSON.parse(JSON.stringify(s))
+ assert.deepEqual(prizes.openBox(reload,3),[28,6])
+ prizes.finishLevel(reload,5,97)
+ assert(!prizes.bossGift(reload))
+ reload.parts[15].fill(1)
+ assert(!prizes.assemble(reload,28,true)&&!prizes.assemble(reload,28,false))
+ assert.equal(reload.owned.filter(id=>id===28).length,1)
+ const b=newChase();b.rate=.35
+ for(let i=0;i<268;i++)pursue(b,i/120,.13,0,15.54,1/120)
+ assert(b.gap<.04&&b.attack.close)
+ const m=layout(36,undefined,5)
+ assert(m.carts.length>36&&m.finish/36/.34>150&&m.finish/36/.34<180)
+ console.log('Unique boss collectible, sale protection and close pursuit passed')
 }

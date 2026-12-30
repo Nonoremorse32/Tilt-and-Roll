@@ -13,13 +13,14 @@ export const species=[
  ['Prism','Unicorn','#ffe8ee','Earns a shield every three stars.'],
  ['Sol','Phoenix','#ff7954','Survives one fatal hit per run.'],
  ['Bramble','Jackalope','#d6a880','Starts with two more jumps.'],
- ['Nova','Celestial fox','#8c82dd','Doubles legendary odds on picked-up presents.']
+ ['Nova','Celestial fox','#8c82dd','Doubles legendary odds on picked-up presents.'],
+ ['Poppy','Boss doll','#39c8bc','Starts with a star shield and takes half the slowdown from obstacles.']
 ]
 export const starters=[0,1,3],ids=[...starters,...species.map((_,i)=>i+13)]
 export const tiers=['Common','Rare','Legendary'],labels=['Body','Head','Left arm','Right arm','Left leg','Right leg']
 export const medals=['—','Bronze','Silver','Gold'],bonus=[0,1,3,5]
 export const odds=[.0025,.01,.025,.05,.08]
-export const tier=id=>Math.floor((id-13)/5)
+export const tier=id=>id===28?2:Math.floor((id-13)/5)
 export const medal=t=>t<=105?3:t<=165?2:1
 export function rarity(level,fox=false,r=Math.random()){
  const chance=odds[level-1]*(fox?2:1)
@@ -27,6 +28,11 @@ export function rarity(level,fox=false,r=Math.random()){
 }
 export function fresh(){
  return {team:[...starters],owned:[...starters],coins:0,boxes:[],parts:species.map(()=>Array(6).fill(0)),records:[0,0,0,0,0],times:[0,0,0,0,0],level:1}
+}
+export function bossGift(s){
+ if(!s.records[4]||s.owned.includes(28)||s.boxes.some(b=>b.boss===28))return false
+ s.boxes.push({rank:2,boss:28})
+ return true
 }
 export function finishLevel(s,level,t){
  const n=medal(t),i=level-1
@@ -38,14 +44,20 @@ export function finishLevel(s,level,t){
 export const boxTier=box=>box.rank??box
 export function openBox(s,index=0){
  if(!Number.isInteger(index)||index<0||index>=s.boxes.length)return
- const rank=boxTier(s.boxes.splice(index,1)[0]),i=rank*5+Math.floor(Math.random()*5),a=s.parts[i]
+ const gift=s.boxes.splice(index,1)[0]
+ if(gift.boss===28){
+  if(!s.owned.includes(28))s.owned.push(28)
+  return [28,6]
+ }
+ const rank=boxTier(gift),i=rank*5+Math.floor(Math.random()*5),a=s.parts[i]
  const missing=a.flatMap((n,j)=>n?[]:[j])
  const j=missing.length&&Math.random()<.7?missing[Math.floor(Math.random()*missing.length)]:Math.floor(Math.random()*6)
  a[j]++
  return [i+13,j]
 }
-export function price(s,id){return [100,350,1500][tier(id)]*(s.owned.includes(15)?1.2:1)}
+export function price(s,id){if(id===28)return 0;return [100,350,1500][tier(id)]*(s.owned.includes(15)?1.2:1)}
 export function assemble(s,id,sell){
+ if(id===28)return false
  const a=s.parts[id-13]
  if(!a||!a.every(n=>n>0)||(!sell&&s.owned.includes(id)))return false
  for(let j=0;j<6;j++)a[j]--

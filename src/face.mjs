@@ -16,6 +16,7 @@ export function expression(t,hurt,air,speed){
  return t<hurt?'ouch':air>0?'happy':speed>1.55?'fear':'normal'
 }
 export function face(c,mood,blink,look,t,damage=0,down=0,move={},id=0){
+ if(id===28)return // Poppy has sewn button eyes.
  const flinch=move.pose==='flinch',relief=move.pose==='relief'
  const pain=mood==='ouch'||flinch,happy=mood==='happy'||move.pose==='cheer'||move.pose==='wave'||relief,fear=mood==='fear'
  const effort=move.tired||0,spent=effort>.74&&!pain&&!happy
