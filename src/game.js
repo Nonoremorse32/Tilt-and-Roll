@@ -9,7 +9,7 @@ import {janitor,sweepArt} from './cleaner.mjs'
 let cleaner
 import {model} from './models.mjs'
 import {workshop,save,travel,persist,paused} from './shop.mjs'
-import {rarity,bossGift,finishLevel,bonus,medals,tiers,present,hideGifts,odds} from './collection.mjs'
+import {rarity,bossGift,finishLevel,bonus,medals,tiers,present,hideGifts,odds,perk} from './collection.mjs'
 let revive=false,flame=0,regen=30
 function speedFactor(){const x=dragFactor(clock-lastCart);return id===17||id===28?(1+x)/2:x}
 import {layout,routes,unlocked,belt} from './store.mjs'
@@ -124,7 +124,9 @@ function charges(){
  }
  $('jump').classList.toggle('many',move.energy.ready.length>3)
 }
-function jumpCooldown(){return ((powers[3]?8.5:10)-(id===14?2:0))*(linked(powers,0,3)?.5:1)}
+const permanent=i=>shopping&&!practice?perk(save,i):0
+let jumpSpan=duration
+function jumpCooldown(){return ((powers[3]?8.5:10)-(id===14?2:0))*(linked(powers,0,3)?.5:1)*(1-.08*permanent(1))}
 function meter(){
  if(puppet.solo){
   $('jump').disabled=!survival.ready
@@ -140,7 +142,7 @@ function meter(){
 }
 function jump(){
  if(!run||done||map.chase?.ending||puppet.over||air>0||!(puppet.solo?survival.spend():move.takeoff(clock,pitch)))return;
- window.plushAudio.fx('jump');air=duration;landing=0;if(id===23)flame=clock+1;
+ window.plushAudio.fx('jump');jumpSpan=duration*(1+.08*permanent(2));air=jumpSpan;landing=0;if(id===23)flame=clock+1;
 }
 $('jump').onpointerdown=e=>{if(e.button===0){e.preventDefault();jump()}};
 $('jump').onclick=e=>{if(e.detail===0)jump()};
@@ -213,7 +215,7 @@ function select(fresh){
   memories=[];if(shopping){
    const level=practice||save.level
    const {zones,stars,carts,blades,items,finish,bands,gifts}=layout(h/unit,undefined,level)
-   map={...attempts(blades,items,finish,[],[],[...save.team]),zones,carts,stars,bands,level,earned:[],wallet:practice?emptyCollection():save};arrange(map,h/unit);if(gifts)map.gifts=gifts;else hideGifts(map,level)
+   map={...attempts(blades,items,finish,[],[],[...save.team]),zones,carts,stars,bands,level,earned:[],wallet:practice?emptyCollection():save};arrange(map,h/unit);if(gifts)map.gifts=gifts.map(g=>({...g,rank:rarity(level,false,Math.random(),map.wallet)}));else hideGifts(map,level)
   }else map=course(width,h/unit)
   cy=h*(map.level===5?.435:.30)
   window.plushAudio.stage(map.level)
@@ -299,8 +301,9 @@ function reset(){
  survival=lastStitch()
  $('jump').classList.remove('emergency')
  $('incoming').hidden=$('stitch').hidden=true
- move=moves(Math.min(6,2+powers[0]+(id===26?2:0)),jumpCooldown());charges();move.handling=linked(powers,6,13)?1:powers[6]*.25+(id===21?.4:0)
- guard=protection(powers);slow=shield=until=0;nextSew=20;returns=[];spares=[1,3,0,1].slice(0,powers[1])
+ move=moves(Math.min(6,2+powers[0]+permanent(0)+(id===26?2:0)),jumpCooldown());charges();move.handling=linked(powers,6,13)?1:powers[6]*.25+(id===21?.4:0)+.15*permanent(3)
+ if(permanent(7))revive=true;
+ guard=protection(powers);slow=shield=until=0;nextSew=20;returns=[];spares=Array.from({length:Math.min(9,powers[1]+permanent(5))},(_,i)=>[1,3,0,1][i%4])
  puppet=rig(width);air=landing=endTime=clock=dist=acc=offset=0;speed=1;
  done=false;falling=[];sulk=0;patterns.clear();$('bar').style.width='0%'
  lost=found=0;hits=wind=a=b=roll=pitch=0;landingAt=-5;trick=false;style='';patched.clear()
@@ -449,7 +452,7 @@ function drawPiece(i,u){
  }
  c.restore()
 }
-function lift(){return 4*air/duration*(1-air/duration)}
+function lift(){return 4*air/jumpSpan*(1-air/jumpSpan)}
 function enterLast(){
  if(!puppet.releaseHead())return
  window.plushAudio.fx('warn');survival.enter(clock)
@@ -571,7 +574,7 @@ function step(dt){
  }
  if(shopping&&!puppet.over){
   const p=focus()
-  for(const g of map.gifts)if(!g.taken&&Math.hypot(g.x*width-p.x,g.d-dist+p.y)<(id===13?3.6:1.93)*(linked(powers,4,17)?2:1)){
+  for(const g of map.gifts)if(!g.taken&&Math.hypot(g.x*width-p.x,g.d-dist+p.y)<(id===13?3.6:1.93)*(linked(powers,4,17)?2:1)*(1+.15*permanent(10))){
    window.plushAudio.fx('gift');g.taken=true
    if(id===27&&g.rank<2&&Math.random()<odds[map.level-1]/(1-odds[map.level-1]))g.rank=2
    const extra=id===20&&Math.random()<.2
@@ -626,6 +629,7 @@ function step(dt){
  if(touch){
  if(puppet.solo&&rebirth()){saw.spent=true;continue}
  if(starShield&&!puppet.solo){starShield=false;saw.spent=true;pop('Star save!');continue}
+ if(!puppet.solo&&Math.random()<.05*permanent(4)){saw.spent=true;pop('Reinforced stitching!');continue}
  const block=!puppet.solo&&guard.block(puppet.loose.size>=(boss?2:3)?1:touch,clock,shield)
  if(block){saw.spent=true;pop(block);continue}
  }
@@ -651,7 +655,7 @@ function step(dt){
  for(const slot of extra?[hit,extra]:[hit]){
  if(slot>1){
  lost++
- if(powers[12])shield=clock+1.5
+ if(powers[12]||permanent(6))shield=clock+Math.max(powers[12]?1.5:0,.4*permanent(6))
  const quick=linked(powers,1,8)
  if(powers[8]||spares.length)returns.push({slot,elastic:!!powers[8]&&(quick||!spares.length),time:clock+(quick?1:spares.length?.34:3),type:puppet.types[slot],pattern:patterns.has(slot)})
  }
