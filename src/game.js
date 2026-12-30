@@ -1,3 +1,4 @@
+import {contactSlot,secondLimb} from './moves.mjs'
 import {newChase,pursue,phases} from './chase.mjs'
 import {pose,accent,tail} from './antics.mjs'
 import {unwrap} from './unwrap.mjs'
@@ -134,7 +135,7 @@ function meter(){
  }
 }
 function jump(){
- if(!run||done||puppet.over||air>0||!(puppet.solo?survival.spend():move.takeoff(clock,pitch)))return;
+ if(!run||done||map.chase?.ending||puppet.over||air>0||!(puppet.solo?survival.spend():move.takeoff(clock,pitch)))return;
  air=duration;landing=0;if(id===23)flame=clock+1;
 }
 $('jump').onpointerdown=e=>{if(e.button===0){e.preventDefault();jump()}};
@@ -247,18 +248,21 @@ function finish(won){
   }
   $('tally').textContent=practice?'TEST · '+timeText(clock)+' · '+stars+' ★':(won?['','🥉','🥈','🥇'][n]+medals[n]+' · +'+bonus[n]+(n===1?' gift · ':' gifts · '):'')+timeText(clock)+' · '+map.gifts.filter(g=>g.taken).length+'/'+map.gifts.length+' found · '+stars+' ★'
  }
- $('endTitle').textContent=won?(practice?'Test complete!':map.level===5?map.earned.some(g=>g.boss)?'Poppy is yours!':'World 1 complete!':'Course cleared!'):more?'Attempt '+map.used.length+' of 3':'Out of attempts'
+ $('endTitle').textContent=won?(practice?'Test complete!':map.level===5?'World 1 complete!':'Course cleared!'):more?'Attempt '+map.used.length+' of 3':'Out of attempts'
  $('again').textContent=more?'Next up · '+cast[map.available()[0]][0]:won&&practice?'Test again':won?(shopping?(map.level===4?'Boss · One Last Hug':map.level===5?'Replay boss':'Level '+(map.level+1)):'Next course'):'Try again'
  $('change').hidden=!more
  const resume=()=>select(won&&!practice&&map.level!==5?'next':!more)
  const action=$('again').textContent
  const pending=()=>map.earned.filter(box=>map.wallet.boxes.includes(box))
  if(shopping&&!more&&pending().length){
-  $('again').textContent=(practice?'Preview presents':'Open presents')+' · '+pending().length
+  const special=()=>pending().filter(g=>g.boss)
+  const regular=()=>pending().filter(g=>!g.boss)
+  const finale=()=>special().length?unwrap(map.wallet,special(),persist,resume,action,false,true):resume()
+  $('again').textContent=(practice?'Preview presents':'Open presents')+' · '+regular().length+(special().length?' + ★':'')
   $('again').onclick=()=>{
-   const gifts=pending()
-   if(!gifts.length)return resume()
-   unwrap(map.wallet,gifts,practice?()=>{}:persist,resume,action,!!practice)
+   const gifts=regular()
+   if(!gifts.length)return finale()
+   unwrap(map.wallet,gifts,practice?()=>{}:persist,finale,special().length?'Boss present ★':action,!!practice)
   }
  }else $('again').onclick=resume
  if(shopping&&!more&&!won&&!pending().length)$('tally').textContent+=' · No gifts this time'
@@ -414,9 +418,10 @@ function drawPiece(i,u){
  const shock=clock<hurt
  let mood=expression(clock,hurt,air,speed)
  if(id===4&&(shock||speed>1.4||move.pose==='flinch'))mood='happy'
- const love=id===1&&(shock||puppet.solo)&&!puppet.over,angry=id===1&&clock<sulk&&!love
+ const love=id===1&&(shock||puppet.solo||map.chase?.ending)&&!puppet.over,angry=id===1&&clock<sulk&&!love
  if(id===1)mood=love?'happy':angry?'ouch':air||speed>1.4?'happy':'normal'
  if(id===3)mood='normal'
+ if(map.chase?.ending)mood=id===1?'happy':map.chase.ending>4?'ouch':puppet.loose.size?'fear':'happy'
  if(id===2&&mood==='fear')mood='ouch'
  if(puppet.solo&&!puppet.over)mood=id===1?'happy':'fear'
  const sleepy=id===3&&!puppet.solo,joy=(id===4||id===1)&&mood==='happy'
@@ -455,11 +460,15 @@ function step(dt){
  const boss=map.chase
  if(boss?.ending){
   boss.ending+=dt
-  if(boss.ending>=5.35)finish(true)
+  const e=boss.ending
+  roll=boss.roll*Math.max(0,1-e/.8)**2;pitch=boss.pitch*Math.max(0,1-e/.8)**2
+  gaze=Math.sin((e-2)*5)*.93;down=e>2.1&&e<3.85?1:0
+  move.pose=id===1?'cheer':e>4?'flinch':'check'
+  if(boss.ending>=6.25)finish(true)
   return
  }
  clock+=dt
- if(boss&&clock<1.5)pop('Dodge the shadows!')
+ if(boss&&clock<1.5)pop('Brush? Steer to mint!')
  if(clock>1.3)$('incoming').hidden=true
  if(clock>nextBlink+.09)nextBlink=clock+1.45+Math.random()*3.6;
  const land=air>0&&air<=dt;
@@ -568,7 +577,8 @@ function step(dt){
    }
   }
   const a=boss.attack
-  if(a?.live){a.d=dist-a.y;a.spin=0;saws=[a]}else saws=[]
+  saws=[a,a?.other].filter(s=>s?.live)
+  for(const s of saws){s.d=dist-s.y;s.spin=0}
   if(boss.change===clock)pop(phases[boss.phase]+'!')
  }
  for(let saw of saws){
@@ -580,17 +590,17 @@ function step(dt){
   if(!saw.live)continue
  }
  if(air>0&&puppet.contact(saw.x,saw.y,saw.radius*.96))saw.flew=true
- if(!air){
- const touch=puppet.contact(saw.x,saw.y,saw.radius*.96)
+ if(!air||saw.kind==='brush'){
+ const touch=contactSlot(puppet,saw,air)
  if(touch){
  if(puppet.solo&&rebirth()){saw.spent=true;continue}
  if(starShield&&!puppet.solo){starShield=false;saw.spent=true;pop('Star save!');continue}
- const block=!puppet.solo&&guard.block(puppet.loose.size===3?1:touch,clock,shield)
+ const block=!puppet.solo&&guard.block(puppet.loose.size>=(boss?2:3)?1:touch,clock,shield)
  if(block){saw.spent=true;pop(block);continue}
  }
  }
  const hit=strike(puppet,saw,air)
- if(!hit&&!air&&!saw.close&&puppet.contact(saw.x,saw.y,saw.radius*.96+.52))saw.close=true
+ if(!boss&&!hit&&!air&&!saw.close&&puppet.contact(saw.x,saw.y,saw.radius*.96+.52))saw.close=true
  if(!saw.passed&&saw.y>3.65){
    saw.passed=true
    if(!hit&&powers[7]&&saw.close&&!saw.flew){slow=clock+.72;pop('Nap time!')}
@@ -604,17 +614,21 @@ function step(dt){
   }
  }
  if(puppet.solo){fatal();continue}
- if(hit>1){
+ const extra=boss?secondLimb(puppet,hit):0
+ for(const slot of extra?[hit,extra]:[hit]){
+ if(slot>1){
  if(powers[12])shield=clock+1.5
- if(powers[8]||spares.length)returns.push({slot:hit,elastic:!!powers[8]&&!spares.length,time:clock+(spares.length?.34:3),type:puppet.types[hit],pattern:patterns.has(hit)})
+ if(powers[8]||spares.length)returns.push({slot,elastic:!!powers[8]&&!spares.length,time:clock+(spares.length?.34:3),type:puppet.types[slot],pattern:patterns.has(slot)})
  }
- if(hit>1)falling.push({slot:hit,type:puppet.types[hit],pattern:patterns.has(hit),time:clock})
+ if(slot>1)falling.push({slot,type:puppet.types[slot],pattern:patterns.has(slot),time:clock})
+ coat.tear(slot);fx.tear(puppet,slot,clock,lift())
+ }
  if(shopping){
   map.reaction=clock
   if(hit>1)cleaner.call(clock,focus().x/width)
  }
  hits++;damaged=true;move.hurt(clock)
- missing=hit;glance=clock+.91;coat.tear(hit);hurt=clock+.82;fx.tear(puppet,hit,clock,lift());
+ missing=hit;glance=clock+.91;hurt=clock+.82;
  if(puppet.loose.size===4)enterLast()
  }
  }
@@ -682,7 +696,7 @@ function step(dt){
  fx.step(puppet,dt,clock,lift(),travel,land);
  if(shopping)cleaner.tick(clock,dist,width,fx,map,()=>{})
  if(dist>=map.finish&&!puppet.over){
-  if(boss){roll=pitch=0;boss.rate=1;air=0;boss.shake=0;boss.hug=0;boss.ending=dt;boss.attack=null;dist=map.finish;until=0;$('jump').hidden=true;$('stats').hidden=true;$('stitch').hidden=true}
+  if(boss){boss.roll=roll;boss.pitch=pitch;move.angle=0;move.hold=0;boss.rate=1;air=0;boss.shake=0;boss.hug=0;boss.ending=dt;boss.attack=null;dist=map.finish;until=0;$('jump').hidden=true;$('stats').hidden=true;$('stitch').hidden=true}
   else finish(true)
  }
 }
@@ -711,7 +725,7 @@ function paint(){
   if(!map.chase?.ending)aftermath(c,map,w,h,cy,unit,dist,clock)
   display(map,w,h,cy,dist,unit,clock,roll,Math.max(0,1-(clock-Math.max(lastCart,lastShelf))*2))
   const i=map.zones.findIndex(z=>dist<z.end)
-  const status=(practice?'TEST ':'L')+map.level+' · '+(map.chase?phases[map.chase.phase]:(i<0?5:i+1)+'/5')+'  ·  '+stars+' ★'+(starShield&&!puppet.solo?'  ◆':'')+'  ·  '+timeText(clock)
+  const status=(practice?'TEST ':'L')+map.level+' · '+(map.chase?map.chase.rush?'Last chance!':phases[map.chase.phase]:(i<0?5:i+1)+'/5')+'  ·  '+stars+' ★'+(starShield&&!puppet.solo?'  ◆':'')+'  ·  '+timeText(clock)
   if($('stats').textContent!==status)$('stats').textContent=status
  }else{
  let g=c.createLinearGradient(0,0,w,0);for(let [p,col] of [[0,'#103844'],[.09,'#156373'],[.5,'#218292'],[.91,'#156373'],[1,'#103844']])g.addColorStop(p,col);
@@ -763,10 +777,17 @@ function paint(){
  let u=lift();
  c.save()
  if(map.chase?.ending){
-  const e=map.chase.ending,p=Math.min(1,e/1.43),f=1-(1-p)**2
-  const x=focus().x*unit
-  c.translate(w/2+x*(1-f),cy+f*h*.123-38*Math.sin(p*Math.PI))
-  c.rotate(f*1.43);c.translate(-w/2-x,-cy)
+  const e=map.chase.ending,smooth=(start,d)=>.5-.5*Math.cos(Math.PI*Math.max(0,Math.min(1,(e-start)/d)))
+  const f=smooth(0,1.39),rise=smooth(1.56,.76),fall=smooth(3.89,.52)
+  const x=focus().x*unit,y=focus().y*unit
+  const hop=id===1&&e>2.28&&e<4.32?Math.abs(Math.sin((e-2.28)*Math.PI/.51)):0
+  const stand=rise*(1-fall)
+  const Y=cy+f*Math.min(.052*h,unit*2.2)-unit*(1.76*Math.sin(f*Math.PI)+stand*1.46+hop*1.6)
+  const tilt=1.27*(f-rise)+stand*.21*Math.sin(e*6)+fall*(1.49+.16*Math.sin((e-4.41)*15)*Math.exp(-Math.max(0,e-4.41)*6))
+  c.translate(w/2+x*(1-f),Y-y*(1-f))
+  const zoom=1+f*.25
+  c.scale(zoom,zoom);c.rotate(tilt+f*puppet.bodies[puppet.solo?1:0].getAngle())
+  c.translate(-w/2-x,-cy+y)
  }else if(map.chase?.hug>0){
   const q=1-map.chase.hug/1.04,s=Math.sin(Math.min(1,q/.66)*Math.PI)
   const dx=focus().x*unit
@@ -804,7 +825,7 @@ function paint(){
  c.restore()
  for(let i of order)drawPiece(i,u);
  c.restore()
- if(clock<until&&!puppet.over){c.save();c.fillStyle='#fff2ae';c.font='900 19px system-ui';c.textAlign='center';c.shadowBlur=4;c.shadowColor='#321633';c.fillText(notice,w/2,cy+3.9*unit);c.restore()}
+ if(clock<until&&!puppet.over&&!['brush','sweep','stomp'].includes(map.chase?.attack?.kind)){c.save();c.fillStyle='#fff2ae';c.font='900 19px system-ui';c.textAlign='center';c.shadowBlur=4;c.shadowColor='#321633';c.fillText(notice,w/2,cy+3.9*unit);c.restore()}
  meter()
  if(!map.chase?.ending)fx.draw(c,w,cy,unit,true);
  if(puppet.solo&&!puppet.over&&!map.chase?.ending){

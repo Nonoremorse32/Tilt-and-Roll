@@ -6,7 +6,7 @@ function icon(canvas,rank){
  const c=canvas.getContext('2d')
  c.scale(2,2);present(c,50,48,31,rank,0)
 }
-export function unwrap(wallet,batch,persist,proceed,label,practice){
+export function unwrap(wallet,batch,persist,proceed,label,practice,exclusive=false){
  const d=document.createElement('dialog')
  d.id='unwrap';document.body.append(d)
  let busy=false
@@ -15,6 +15,13 @@ export function unwrap(wallet,batch,persist,proceed,label,practice){
  const footer=()=>'<button class="go">'+(batch.length&&!practice&&label!=='Back to chest'?'Save rest · ':'')+label+'</button>'
  const heading=()=>'<small>'+(practice?'PRACTICE · PREVIEW ONLY':'♥  HUG & STITCH  ♥')+'</small>'
  function choose(){
+  if(exclusive){
+   d.className='exclusive tier2'
+   d.innerHTML='<small>★ WORLD 1 COMPLETE ★</small><h2>One last present</h2><p>Legendary · One of a kind</p><button class="prize" data-box="0"><canvas width="200" height="160"></canvas>Tap to unwrap</button>'
+   icon(d.querySelector('canvas'),2)
+   d.querySelector('.prize').onclick=()=>reveal(0)
+   return
+  }
   d.className=''
   d.innerHTML=heading()+'<h2>Pick a present!</h2><p>'+batch.length+' waiting to be unwrapped</p><div class="gifts">'+batch.map((b,i)=>'<button data-box="'+i+'" class="tier'+boxTier(b)+'"><canvas width="200" height="160"></canvas>'+(b.boss?'★ Poppy':tiers[boxTier(b)])+'</button>').join('')+'</div>'+footer()
   d.querySelectorAll('[data-box]').forEach((el,i)=>{

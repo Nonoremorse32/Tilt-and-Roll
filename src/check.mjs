@@ -488,7 +488,7 @@ import {newChase,pursue} from './chase.mjs'
    assert([-5,5].some(x=>Math.abs(x-a.x)>a.radius+1.7))
   }
  }
- assert.equal(seen.size,6)
+ assert.equal(seen.size,9)
  assert.equal(b.attack,null)
  assert.equal(prizes.finishLevel(s,5,102),3)
  assert.equal(s.records[4],3)
@@ -515,4 +515,36 @@ import {newChase,pursue} from './chase.mjs'
  const m=layout(36,undefined,5)
  assert(m.carts.length>36&&m.finish/36/.34>150&&m.finish/36/.34<180)
  console.log('Unique boss collectible, sale protection and close pursuit passed')
+}
+import {contactSlot,secondLimb} from './moves.mjs'
+{
+ const doll=rig(15)
+ const test=(kind,x=0)=>({kind,x,y:0,radius:1.87})
+ for(const kind of ['sweep','stomp','toy','grab'])assert(!strike(doll,test(kind),.31))
+ assert(!strike(doll,test('brush',7),.34))
+ const a=test('brush'),first=strike(doll,a,.45)
+ assert(first&&secondLimb(doll,first)&&doll.loose.size===2)
+ assert(!strike(doll,a,.3))
+ const next=strike(doll,test('stomp',7),0)
+ assert(secondLimb(doll,next)&&doll.loose.size===4&&doll.releaseHead())
+ assert(!doll.over&&strike(doll,test('brush'),.48)===1&&doll.over)
+ const last=rig(15)
+ for(const i of [2,3,4])last.cut(i)
+ assert.equal(strike(last,test('stomp'),0),5)
+ assert(!secondLimb(last,5)&&!last.over)
+ const b=newChase(),jumps=[],types=[]
+ let hands=0
+ for(let i=0;i<19412;i++){
+  const t=i/120
+  pursue(b,t,t/161.765,Math.sin(t*3)*4,15.54,1/120)
+  const a=b.attack
+  if(!a)continue
+  if(a.other?.live){hands++;assert(!a.live&&a.side!==a.other.side)}
+  if(a.start!==t)continue
+  if(['stomp','sweep'].includes(a.kind))jumps.push(t+a.wind)
+  types.push(a.kind)
+ }
+ assert(hands&&types.some((v,i)=>v==='toy'&&types[i+1]==='brush'))
+ for(let i=2;i<jumps.length;i++)assert(jumps[i]-jumps[i-2]>10)
+ console.log('Midair brush, two-limb hits, final head, combos, split hands and stamina passed')
 }

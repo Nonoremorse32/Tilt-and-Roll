@@ -113,8 +113,30 @@ export function poppy(c,b,t,H,cy,u){
    arc(x,y,x+10,y+37,x-7,y+64,2,milk);rim(x,y,14,18,k<0?pink:mint,ink)
   }
  }
+ // The mint lane is the only safe side of the brush. Sky blue always means jump.
+ if(a&&!a.spent&&a.retreat===0&&['sweep','stomp','brush'].includes(a.kind)){
+  const dodge=a.kind==='brush',x=dodge?200-side*110:200
+  const label=dodge?(side===1?'‹ STEER LEFT':'STEER RIGHT ›'):a.windup>.72?'↑ JUMP NOW':'GET READY'
+  const Y=cy+Math.min(88,H*.17)
+  if(dodge){
+   box(x-35,cy-52,70,108,19,'#75ffbb69')
+   for(let n=0;n<3;n++)for(const k of [-1,1])line(x+side*(n-1)*14,cy+9*k,x+side*((n-1)*14-8),cy,3,milk)
+  }
+  box(x-65,Y-15,130,32,14,ink);box(x-63,Y-15,126,28,13,dodge?'#00755f':'#1167ad')
+  c.fillStyle='white';c.font='900 14px system-ui';c.textAlign='center';c.fillText(label,x,Y+4)
+  line(x-50,Y+10,x-50+a.windup*100,Y+10,3,gold)
+ }
+ if(a?.kind==='sweep'&&!a.spent){
+  box(45,cy-24,310,57,24,'#1f619eb5')
+  for(let i=0;i<8;i++){
+   const X=70+i*37,Y=cy+10-8*Math.sin(t*8)
+   for(const k of [-1,1])line(X+9*k,Y,X,Y-11,4,'#9ffaff')
+  }
+ }
  // A shrinking ring freezes on the floor before each impact.
- if(a&&!a.spent){
+ for(const attack of [b.attack,b.attack?.other]){
+  if(!attack||attack.spent||attack.retreat>0||attack.start>t||['stomp','sweep'].includes(attack.kind))continue
+  const a=attack
   const x=200+a.aim*296,y=cy+.44*u,r=a.radius*u
   c.save();c.globalAlpha=.74+.21*Math.sin(t*14)**2
   if(a.kind==='brush'){
@@ -126,8 +148,11 @@ export function poppy(c,b,t,H,cy,u){
    }
   }else{
    oval(x,y,r*1.25,r,'#54173488')
-   c.strokeStyle=a.lock?'#ffcd58':milk;c.lineWidth=3.5
+   c.strokeStyle=a.second?'#ff9cc9':a.lock?'#ffcd58':milk;c.lineWidth=3.5
    c.setLineDash([7,4]);c.beginPath();c.arc(x,y,r+23*(1-a.windup),0,7);c.stroke()
+   if(a.kind==='twin'){
+    oval(x,y-r,12,12,ink);c.fillStyle=milk;c.font='900 15px system-ui';c.textAlign='center';c.fillText(a.second?'2':'1',x,y-r+5)
+   }
    if(a.kind!=='toy'){
     oval(x,y-4,r*.66,r*.6,'#44143283')
     for(let j=-1.5;j<2;j++)oval(x+j*r*.36,y+r*.46,r*.15,r*.31,'#44143283')
@@ -137,9 +162,10 @@ export function poppy(c,b,t,H,cy,u){
  }
  const limb=[]
  for(const k of [-1,1]){
+  const a=b.attack?.other?.side===k?b.attack.other:b.attack
   const readyX=mx+k*102*size,readyY=my+(60+Math.sin(tick*6+k)*6)*size
   let x=readyX,y=readyY,close=.13
-  if(a&&(a.kind==='flop'||a.kind==='squeeze'||k===side)){
+  if(a&&a.kind!=='stomp'&&(a.kind==='flop'||a.kind==='squeeze'||k===a.side)){
    const f=ease((a.windup-.66)/.34)*(1-ease(a.retreat))
    const X=200+a.x*u,Y=cy+.44*u
    if(a.kind==='brush'){
@@ -154,9 +180,10 @@ export function poppy(c,b,t,H,cy,u){
    }else{
     const pinch=a.kind==='flop'?k*48:a.kind==='squeeze'?k*(17+28*(1-f)):0
     x+=f*(X+pinch-x);y+=f*(Y-y)
-    close=a.kind==='slam'?1:a.kind==='flop'?.04:ease(a.strike*2)
+    close=a.kind==='sweep'?.08:a.kind==='slam'?1:a.kind==='flop'?.04:ease(a.strike*2)
    }
   }
+  if(a?.kind==='stomp'){x+=k*20;y-=20*Math.sin(a.windup*Math.PI)}
   if(b.hug>.37){const f=ease((b.hug-.37)/.18);x+=f*(200+b.holdX*u+k*19-x);y+=f*(cy-21-y);close=f}
   if(end){x+=reachOut*(200+k*26-x);y+=reachOut*(cy+H*.036-y);close=ease((end-.84)/.36)*(1-skip)}
   reach(k,x,y,close)
@@ -204,6 +231,10 @@ export function poppy(c,b,t,H,cy,u){
    arc(X-14,Y-4,X,Y-25,X+14,Y-4,3,ink)
   }
   if(!end&&b.progress>.46)oval(X,25,11,3,'#b6f7ffcc')
+  if(b.rush&&!end)for(let j=0;j<3;j++){
+   const q=(tick*1.8+j/3)%1
+   oval(X+k*(16+q*68),20+q*q*61,3,6,'#95edff',-k*.7)
+  }
   if(!end&&b.progress>.57){const f=(tick*1.4+k*.2+1)%1;oval(X+k*8,28+23*f,4,6,'#7ce4ff')}
  }
  oval(0,27,5,3,'#e48a6c')
@@ -217,6 +248,29 @@ export function poppy(c,b,t,H,cy,u){
   box(-7,44-open,14,6,2,'white')
  }
  c.restore()
+ if(a?.kind==='stomp'){
+  const q=ease((a.windup-.4)/.32)*(1-ease(a.retreat))
+  const y=cy-Math.min(87,cy*.26)
+  for(const k of [-1,1]){
+   const X=200+72*k,Y=y-68*(1-q)
+   c.save();c.globalAlpha=ease(a.windup*3)*(1-a.retreat)
+   oval(X,y,42,19,'#51214e66')
+   box(X-22,Y-53,44,66,18,milk)
+   for(let j=0;j<3;j++)box(X-22,Y-50+j*13,44,7,3,mint)
+   rim(X,Y-8,39,32,'#ff739c','#a53260');oval(X,Y+2,31,16,'#ffb3ca')
+   bow(X,Y-19,.65)
+   c.restore()
+  }
+  if(a.windup>.72){
+   const travel=sat((a.windup-.72)/.28)+a.strike*.55+a.retreat
+   c.save();c.globalAlpha=ease(a.windup*3)*(1-a.retreat)
+   for(const k of [0,1]){
+    c.beginPath();c.ellipse(200,y,85+travel*105,5+(cy-y)*travel+k*8,0,0,7)
+    c.strokeStyle=k?milk:'#59eaff';c.lineWidth=k?3:10;c.stroke()
+   }
+   c.restore()
+  }
+ }
  for(const draw of limb)draw()
  if(b.hug>0){
   const q=1-b.hug/1.04
@@ -230,7 +284,7 @@ export function poppy(c,b,t,H,cy,u){
   arc(x,y+23,x-22,y+66,x+6,y+101,2,milk)
   rim(x,y,30,36,'#ff7197','#ba225b');oval(x-11,y-13,5,10,'#ffebda',.45)
   box(x-4,y+32,8,8,3,pink)
-  if(end>2.28&&end<4.26){
+  if(end>2.28&&end<3.91){
    box(84,H*.79+4,232,53,24,ink);box(84,H*.79,232,52,24,milk)
    c.fillStyle='#9a2a58';c.textAlign='center';c.font='900 21px system-ui'
    c.fillText('Ooh! A balloon!',200,H*.79+33)

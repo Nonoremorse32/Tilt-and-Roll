@@ -1,6 +1,6 @@
 import {rarity} from './collection.mjs'
 export const phases=['Found you!','Makeover time','Meltdown']
-const patterns=[['grab','toy','squeeze','grab','toy'],['brush','grab','flop','toy','brush','squeeze'],['slam','brush','toy','squeeze','flop','grab','toy']]
+const patterns=[['grab','toy','brush','stomp','squeeze','grab','sweep'],['brush','grab','flop','toy','brush','sweep','squeeze','toy','brush','stomp'],['slam','sweep','toy','brush','squeeze','flop','stomp','grab','toy','brush']]
 const clamp=x=>Math.max(0,Math.min(1,x))
 export function escapeHall(h){
  const finish=55*h,stars=[],items=[],gifts=[],carts=[]
@@ -24,10 +24,17 @@ export function escapeHall(h){
  return {zones,items,gifts,stars,finish,blades:[],carts,bands:[]}
 }
 export function newChase(){
- return {phase:0,beat:0,next:1.85,attack:null,shake:0,hug:0,ending:0,progress:0,look:0,gap:.63,stun:0,rate:1,throws:0}
+ return {phase:0,beat:0,next:1.85,attack:null,shake:0,hug:0,ending:0,progress:0,look:0,gap:.63,stun:0,rate:1,throws:0,jumpAt:0,lead:0,pace:1}
 }
 export function pursue(b,t,progress,x,width,dt){
- const phase=Math.min(2,Math.floor(progress*3)),rush=progress>.82
+ const phase=Math.min(2,Math.floor(progress*3))
+ b.pace+=(b.rate-b.pace)*dt*1.5
+ if(phase===2&&!b.rush&&(1-progress)*55/.34<=20*b.pace){b.rush=true;b.beat=0;b.next=Math.min(t+.24,b.next)}
+ const rush=b.rush
+ const vx=(x-(b.prevX??x))/width/dt
+ b.prevX=x
+ b.lead+=(Math.max(-1,Math.min(1,vx))-b.lead)*Math.min(1,dt*9)
+ const aim=Math.max(-.38,Math.min(.38,x/width+b.lead*(rush?.21:.14)))
  if(phase!==b.phase){b.phase=phase;b.beat=0;b.change=t}
  b.progress=progress
  b.look+=(x/width-b.look)*Math.min(1,dt*7)
@@ -39,18 +46,28 @@ export function pursue(b,t,progress,x,width,dt){
  if(!b.attack&&b.gap<.04&&!b.stun)b.next=t
  if(!b.attack&&t>=b.next&&progress<.992&&!b.stun){
   const close=b.gap<.04
-  const kind=close?'squeeze':patterns[phase][b.beat%patterns[phase].length]
-  const side=kind==='brush'?(x<0?-1:1):(b.beat%2?1:-1)
+  const list=rush?['twin','toy','brush','stomp','twin','sweep','toy','brush','twin']:patterns[phase]
+  let kind=close?'squeeze':list[b.beat%list.length]
+  if(kind==='sweep'||kind==='stomp'){
+   if(t<b.jumpAt)kind='slam'
+   else b.jumpAt=t+5.7
+  }
+  const side=kind==='brush'?(aim<0?-1:1):(b.beat%2?1:-1)
   b.beat++
-  const wind=close?.93:[1.62,1.47,1.32][phase]+(kind==='brush'?.19:kind==='flop'?.44:0)-(rush?.09:0)
-  const span=kind==='brush'?.49:kind==='toy'?.32:kind==='flop'?.42:.29
-  b.attack={kind,side,start:t,wind,span,aim:x/width,spent:false,angle:0,close,
+  const wind=kind==='twin'?1.06:kind==='stomp'||kind==='sweep'?1.24:close?.93:[1.55,1.37,1.22][phase]+(kind==='brush'?.19:kind==='flop'?.44:0)-(rush?.12:0)
+  const span=kind==='sweep'?.46:kind==='stomp'?.15:kind==='twin'?.21:kind==='brush'?.49:kind==='toy'?.32:kind==='flop'?.42:.29
+  b.attack={kind,side,start:t,wind,span,aim,spent:false,angle:0,close,
    plush:kind==='toy'&&b.throws++%2===0,
-   radius:({grab:1.78,slam:2.04,squeeze:2.14,toy:1.47,brush:1.49,flop:2.9})[kind]}
-  b.next=t+(rush?2.29:[3.61,3.09,2.69][phase])+(kind==='brush'?.28:kind==='flop'?1:0)
+   radius:({grab:1.78,slam:2.04,squeeze:2.14,toy:1.47,brush:1.49,flop:2.9,sweep:1.94,stomp:1.5,twin:1.83})[kind]}
+  if(kind==='twin')b.attack.other={...b.attack,side:-side,start:t+.62,aim:-aim,second:true}
+  b.next=t+(kind==='toy'?wind+.48:rush?1.77:[3.08,2.63,2.38][phase])+(kind==='brush'?.22:kind==='flop'?.95:0)
  }
  const a=b.attack
  if(!a)return
+ if(a.other)advance(a.other)
+ advance(a)
+ if(a.retreat>=1&&(!a.other||a.other.retreat>=1))b.attack=null
+ function advance(a){
  const age=t-a.start
  if(a.plush){
   // Four free-swinging joints respond to release, impact and spin.
@@ -64,21 +81,21 @@ export function pursue(b,t,progress,x,width,dt){
   }
  }
  a.lock=age>=a.wind-(a.close?.68:a.kind==='flop'?1.21:[1.04,.91,.81][phase])
- if(!a.lock)a.aim=Math.max(-.38,Math.min(.38,x/width))
+ if(!a.lock)a.aim=aim
  a.windup=clamp(age/a.wind)
  a.strike=clamp((age-a.wind)/a.span)
  a.retreat=clamp((age-a.wind-a.span)/(a.caught?.83:.54))
  a.live=age>=a.wind&&age<a.wind+a.span
- a.x=width*(a.kind==='brush'?a.side*(.49-.64*a.strike):a.aim)
+ a.x=width*(a.kind==='sweep'?a.side*(.5-a.strike):a.kind==='brush'?a.side*(.49-.64*a.strike):a.aim)
  a.y=a.kind==='toy'?1.9-a.strike*3.8:-.44
  if(a.live&&!a.impact){
   a.impact=true
-  if(a.kind==='slam'||a.kind==='flop'||phase===2)b.shake=a.kind==='slam'||a.kind==='flop'?1:.52
+  if(a.kind==='stomp'||a.kind==='slam'||a.kind==='flop'||phase===2)b.shake=a.kind==='slam'||a.kind==='flop'?1:.52
  }
  if(a.strike===1&&!a.resolved){
   a.resolved=true
   if(a.close)b.gap=.58
   if(a.kind==='flop'&&!a.caught){b.stun=1.68;b.next=t+1.87}
  }
- if(a.retreat>=1)b.attack=null
+ }
 }

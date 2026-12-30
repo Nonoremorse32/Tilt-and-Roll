@@ -256,8 +256,8 @@ export function drawCart(c,x,y,u,cart,clock){
 // The doorway is a threshold across the aisle. Street and sidewalk continue to the bottom edge.
 function storefront(c,gate,H,cy,e,t){
  if(gate>H+170)return
- const {box,dot,line}=kit(c),open=Math.min(1,Math.max(0,(cy+310-gate)/245))
- const y=gate-Math.min(1,e/1.35)*cy*.46
+ const {box,dot,line}=kit(c),open=Math.min(1,Math.max(0,(cy+310-gate)/245))*(1-Math.min(1,Math.max(0,(e-3.2)/1.2)))
+ const y=gate-Math.sin(Math.min(1,e/1.65)*Math.PI/2)*cy*.46
  c.save();c.translate(0,y)
  const cream='#fff4cd',ink='#59364a'
  box(-20,0,440,H+200,0,'#77798c')
@@ -278,6 +278,15 @@ function storefront(c,gate,H,cy,e,t){
   box(x,j*92+1,103,91,4,'#e2bfa7');box(x,j*92+1,102,88,4,j%2?'#ffebc8':'#ffe3ba')
  }
  box(0,273,400,10,2,'#ffbb3e')
+ for(let j=0;j<4;j++){
+  box(158+22*j,251,19,22,2,'#ffba51')
+  for(let k=0;k<4;k++)dot(163+22*j+9*(k%2),257+9*(k>>1),2.5,'#ffe3a2')
+ }
+ box(0,0,400,116,0,shade(c,0,0,0,116,'#60254240','#60254200'))
+ for(let j=0;j<27;j++){
+  const x=(j*97+e*22)%400,Y=(j*79+e*14)%269
+  dot(x,Y,3,j%2?'#ffacaa':'#fffdda',1.7)
+ }
  for(const k of [-1,1]){
   c.save();c.translate(k<0?26:374,0)
   for(let j=0;j<2;j++){

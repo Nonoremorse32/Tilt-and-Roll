@@ -51,7 +51,10 @@ export function wreck(map,i,side,slot,dist,t){
 }
 export function scatter(map,cart,clock){
  const kind=cart.kind
- const count=kind==='fluff'?13:kind==='cart'?5:kind==='rack'?5:kind==='parcel'||kind==='tower'?6:kind==='balloon'?16:cart.shelf?5:1
+ if(map.chase&&kind==='cart'){
+  map.spills.push({kind:'flat',start:cart.x,x:cart.x,d:cart.d,born:clock,attempt:map.used.length,angle:cart.angle,spin:0,height:0})
+ }
+ const count=map.chase&&cart.shelf?11:kind==='fluff'?13:kind==='cart'?5:kind==='rack'?5:kind==='parcel'||kind==='tower'?6:kind==='balloon'?16:cart.shelf?5:1
  for(let i=0;i<count;i++){
   const x=Math.max(-.43,Math.min(.43,cart.x+(cart.shelf||kind==='balloon'?-Math.sign(cart.x)*(.08+Math.random()*.41):(Math.random()-.5)*.72)))
   const type=kind==='balloon'?'pop':kind==='fluff'?'fluff':kind==='rack'?['cloth','button','ribbon'][i%3]:kind==='parcel'||kind==='tower'?i?'scrap':'parcel':i?['ribbon','pal','ball','button'][i%4]:kind
@@ -71,7 +74,10 @@ export function aftermath(c,map,w,h,cy,u,dist,t){
   c.fillStyle='#49293933';c.beginPath();c.ellipse(0,0,u*size,u*size*.46,0,0,7);c.fill()
   c.translate(0,-u*hop*p.height);c.rotate(p.angle+a*p.spin);c.globalAlpha=a===1?.55:1
   const col=['#ff6686','#8264d2','#ffc551','#51d3cc'][Math.floor(p.angle)%4]
-  if(p.kind==='pop'||p.kind==='scrap'||p.kind==='cloth'){
+  if(p.kind==='flat'){
+   c.scale(1+a*.49,1-.81*Math.min(1,a*4))
+   drawCart(c,0,0,u,{kind:'cart',angle:0},0)
+  }else if(p.kind==='pop'||p.kind==='scrap'||p.kind==='cloth'){
    c.fillStyle=p.kind==='scrap'?'#df995e':col
    if(p.kind==='pop'){c.globalAlpha=1-a;c.fillRect(-u*.16,-u*.32,u*.32,u*.64)}
    else c.fillRect(-u*.64,-u*.4,u*1.28,u*.8)

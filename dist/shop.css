@@ -74,3 +74,8 @@
 @keyframes tagPop{from{transform:scale(.7) rotate(-7deg)}70%{transform:scale(1.04) rotate(2deg)}}
 @media(max-height:670px){#unwrap .stage{max-width:240px;margin:auto}#unwrap{padding-block:12px}}
 #shop button[data-act=trial5],#shop button[data-act=level5]{background:linear-gradient(115deg,#aa3265,#822656);border:2px dashed #ffc791}
+#unwrap.exclusive{background:radial-gradient(ellipse at 50% 50%,#fff7ba,#ffce64 55%,#ffae63);border:5px solid #fff7d4;box-shadow:0 0 0 4px #faad39,0 12px 45px #41213c77}
+#unwrap.exclusive .prize{display:block;margin:12px auto 20px;color:#692744;font-size:19px;width:82%;padding:0 7px 12px;background:#ffffff4a;box-shadow:inset 0 0 0 2px #fff7d9}
+#unwrap.exclusive canvas{filter:drop-shadow(0 8px 9px #bd5a29aa)}
+@media(prefers-reduced-motion:no-preference){#unwrap.exclusive canvas{animation:bossBow 1.7s ease-in-out infinite}}
+@keyframes bossBow{50%{transform:translateY(-7px) rotate(-4deg)}}

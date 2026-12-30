@@ -14,9 +14,25 @@ export function stamina(size=2,cooldown=10){
  }}
 }
 // Passing over a saw never deactivates it. Test its current position at touchdown.
+export function contactSlot(r,s,air){
+ if(air&&s.kind!=='brush')return 0
+ if(s.kind==='stomp'||s.kind==='sweep'||s.kind==='brush'){
+  const root=r.bodies[r.solo?1:0].getWorldCenter()
+  const slot=r.contact(s.x,s.y,s.radius*.96)
+  if(slot)return slot
+  if(s.kind!=='stomp'&&Math.abs(root.x-s.x)>s.radius+.58)return 0
+  return r.solo?1:[2,3,4,5].find(i=>!r.loose.has(i))||0
+ }
+ return r.contact(s.x,s.y,s.radius*.96)
+}
+export function secondLimb(r,hit){
+ if(hit<2)return 0
+ for(const i of [hit^1,2,3,4,5])if(!r.loose.has(i)&&r.cut(i))return i
+ return 0
+}
 export function strike(r,s,air){
- if(air>0||s.spent||r.over)return 0
- const hit=r.contact(s.x,s.y,s.radius*.96)
+ if(s.spent||r.over)return 0
+ const hit=contactSlot(r,s,air)
  if(hit&&r.cut(hit)){s.spent=true;return hit}
  return 0
 }
