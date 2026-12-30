@@ -13,9 +13,9 @@ export function travel(hash='',reset=false){
 }
 export function ticket(){
  if(save.ticket)return true
- if(save.coins<15){alert('Mission 1 costs $15. Sell plushies at your register first.');return false}
- if(!confirm('Spend $15 to unlock all five stages of Mission 1? Beat each stage to reach the next.'))return false
- save.coins-=15;save.ticket=true;return true
+ if(save.coins<25){alert('Mission 1 costs $25. Sell plushies at your register first.');return false}
+ if(!confirm('Spend $25 to unlock all five stages of Mission 1? Beat each stage to reach the next.'))return false
+ save.coins-=25;save.ticket=true;return true
 }
 const names=['Shop','Animals','Gifts','Team','Medals','Test']
 const D=document.createElement('dialog')
