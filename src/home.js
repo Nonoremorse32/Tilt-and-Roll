@@ -1,7 +1,7 @@
 import {business,dressShelf} from './business.mjs'
 import * as T from 'three'
 import {workshop,save,persist,paused,travel,ticket} from './shop.mjs'
-import {group,clear,garden,building,furniture,keeper} from './dollhouse.mjs'
+import {group,clear,garden,building,furniture,keeper,ball,box,drum,ring,flower,pack} from './dollhouse.mjs'
 import {available,rotated,N,price,catalog,freshPlan,edge,near,roomAt,placed,snap,dims,canPlace,roomError,changeRoom,blocked,path,cell} from './plan.mjs'
 const $=s=>document.querySelector(s)
 $('main').style.display='none'
@@ -110,11 +110,11 @@ function redraw(){
    }
   }
  }
- store.arrange(build);dirty=true;controls();if(W)camera()
+ window.shiftLife.layout(objects,build);store.arrange(build);dirty=true;controls();if(W)camera()
 }
 function remember(){undoStack.push(JSON.stringify(plan));if(undoStack.length>30)undoStack.shift()}
 function commit(){
- save.floorPlan=plan;persist();money();area='';redraw();stock();instruction()
+ save.floorPlan=plan;persist();money();redraw();stock();instruction()
  if($('#menu').textContent==='!')hint('Storage unavailable · Changes are temporary',7000)
 }
 function controls(){
@@ -155,9 +155,9 @@ function camera(){
   b.style.transform='translate('+Math.round(a.x-17)+'px,'+Math.round(a.y-17)+'px)'
   b.hidden=a.y<75||a.y>2*centerY-93||a.x<14||a.x>W-14
  }
- const X=10*Math.round(focus.x/10),Z=10*Math.round(focus.z/10)
- if(area!==X+','+Z){
-  area=X+','+Z;clear(outdoors);garden(outdoors,plan,X,Z)
+ const X=first().x*N,Z=first().z*N
+ if(area!==JSON.stringify(plan.rooms)){
+  area=JSON.stringify(plan.rooms);clear(outdoors);garden(outdoors,plan,X,Z)
   sun.position.set(X-11,27,Z+11);sun.target.position.set(X,0,Z)
   renderer.shadowMap.needsUpdate=true
  }
@@ -306,6 +306,7 @@ function previewDrag(e){
  $('#guide').textContent=back?'Release to store':d.error||'Release to place'
 }
 canvas.onpointerdown=e=>{
+ if(!build&&!pointers.size&&window.shiftLife.sweepAt(e.clientX,e.clientY,project))return
  pointers.set(e.pointerId,v(e.clientX,e.clientY))
  if(pointers.size===2){
   cancelDrag()
@@ -477,6 +478,7 @@ const store=business({scene,ui,changed:()=>{undoStack=[]},plan:()=>plan,save,hin
  if(g)dressShelf(g,save.rack)
 }})
 store.modal.onclose=()=>{camera();money();if(!build&&!$('#guide').textContent.startsWith('Sale +'))instruction()}
+window.shiftLife.init({scene,save,plan:()=>plan,player:player.g,group,ball,box,drum,ring,flower,pack,clear,path,blocked,placed,portal:portalAt,Mesh:T.Mesh,Material:T.MeshBasicMaterial,Plane:T.PlaneGeometry,Texture:T.CanvasTexture,srgb:T.SRGBColorSpace,DoubleSide:T.DoubleSide})
 spawn();mode(false);money()
 const guide=window.openingDay?.({save,plan:()=>plan,commit,remember,walk,project,placed,launch,atGate:()=>portalAt(player.g.position.x,player.g.position.z)})
 let last=0
@@ -502,6 +504,6 @@ function frame(t){
   const a=placed(plan,i),[w,h]=dims(i)
   marker.visible=true;marker.material.color.set(0x19c99e);marker.position.set(a.x,.09,a.z);marker.scale.set(w+.15,1,h+.15)
  }else if(!drag)marker.visible=false
- renderer.render(scene,cam);dirty=false
+ window.shiftLife.tiles(marker,build);renderer.render(scene,cam);dirty=false
 }
 requestAnimationFrame(frame)

@@ -128,7 +128,7 @@ export function business({scene,ui,plan,save,hint,refresh,project,walk,changed,p
  const ready=()=>queue[0]?.state==='waiting'?queue[0]:null
  const occupied=()=>!!shift
  function sync(){
-  sign.textContent=open?'OPEN':shift?'CLOSING':'CLOSED'
+  window.shiftLife.sign(sign,open,!!shift)
   sign.classList.toggle('on',open);sign.disabled=!!shift&&!open
   sign.ariaLabel=open?'Close shop':'Open shop'
   bell.hidden=!ready();bell.textContent=(ready()?.name||'')+' · Checkout ('+queue.length+')'
@@ -149,6 +149,7 @@ export function business({scene,ui,plan,save,hint,refresh,project,walk,changed,p
  function show(title,body,close='Done'){
   modal.className=screen
   modal.innerHTML='<div class="cap">✦ &nbsp; HUG & STITCH &nbsp; ✦</div><h2>'+title+'</h2>'+body+button('close',close,false,'out')
+  window.shiftLife.receipt()
   if(screen==='bench'||screen==='shelf')modal.querySelector('h2').append(modal.querySelector('.out'))
   for(const c of modal.querySelectorAll('canvas'))portrait(c,+c.dataset.face)
   if(!modal.open)modal.showModal()
@@ -240,7 +241,7 @@ export function business({scene,ui,plan,save,hint,refresh,project,walk,changed,p
   g.traverse(o=>o.castShadow=false)
   g.position.set(door.x+(n%2?4:-4),-.24,7.4)
   const c={...k,n,name:names[n],state:'enter',route:[{x:door.x,z:7.4},door],items:[],hold:group(k.body),delay:0}
-  customers.push(c)
+  customers.push(c);window.shiftLife.greet()
  }
  function browse(c){
   const stocked=shelves.filter(s=>goods(s.item).length)
@@ -274,9 +275,10 @@ export function business({scene,ui,plan,save,hint,refresh,project,walk,changed,p
   }
   if(c.state==='leave'&&c.paid)c.arms[0].rotation.z=-1.9+.34*Math.sin(t*10)
   if(c.state==='waiting'&&c.n===4)c.head.rotation.z=.16*Math.sin(t*7)
+  window.shiftLife.shopper(c,t,moving)
   if(c.delay>0){c.delay-=dt;return}
   if(to){
-   const dx=to.x-p.x,dz=to.z-p.z,f=Math.min(1,dt*[2.95,2.35,2.9,3.25,3.55][c.n]/Math.max(.001,Math.hypot(dx,dz)))
+   const dx=to.x-p.x,dz=to.z-p.z,f=Math.min(1,dt*[4.1,2.35,2.9,4.45,3.55][c.n]/Math.max(.001,Math.hypot(dx,dz)))
    p.x+=dx*f;p.z+=dz*f;p.y=p.z>5?-.24:.04
    c.g.rotation.y=Math.atan2(dx,dz)
    if(f===1)c.route.shift()
@@ -284,7 +286,7 @@ export function business({scene,ui,plan,save,hint,refresh,project,walk,changed,p
   }
   if(c.state==='enter')browse(c)
   else if(c.state==='browse'){
-   faceItem(c,c.shelf.item);c.delay=c.n===1?2:1;c.state='choose'
+   faceItem(c,c.shelf.item);c.delay=[.55,2.4,3.35,.55,1.55][c.n];c.state='choose'
   }else if(c.state==='choose'){
    const i=c.shelf.item,list=goods(i)
    if(!list.length){
@@ -293,7 +295,7 @@ export function business({scene,ui,plan,save,hint,refresh,project,walk,changed,p
    }
    const qty=Math.min(list.length,Math.random()<.44?2:1)
    for(let j=0;j<qty;j++){
-    const id=list.splice(Math.floor(Math.random()*list.length),1)[0];c.items.push(id)
+    const id=window.shiftLife.pick(c,list);c.items.push(id)
     save.rack.find(row=>row.includes(id)).pop()
     toy(c.hold,id,c.n===3?.61+j*.45:(j-(qty-1)/2)*.57,c.n===3?.29:c.n===0?1.09:.9,c.n===3?-.23:.65,1.16)
    }
@@ -320,10 +322,11 @@ export function business({scene,ui,plan,save,hint,refresh,project,walk,changed,p
  sync()
  return {occupied,visit,modal,arrange,hitBox,pick,atTill,customerSpot:i=>i===counter?.item&&queue.length?counter.dest:null,tick(dt,t){
   const r=plan().rooms.find(r=>r.z===0),a=project(r.x*10-2.2,5.45,1.25)
-  sign.style.left=Math.round(a.x-45)+'px'
-  sign.style.top=Math.round(a.y-18)+'px'
+  sign.style.left=Math.round(a.x-48)+'px'
+  sign.style.top=Math.round(a.y-47)+'px'
   sign.hidden=a.y<82||a.y>innerHeight-117||a.x<4||a.x>innerWidth-4
   if(modal.open&&screen!=='counter')return
+  window.shiftLife.tick(dt,atTill()&&ready()?.bagged.size>0)
   if(open&&(next-=dt)<=0&&customers.length<4&&!customers.some(c=>c.n===who%5)){spawn();next=4.8}
   for(const c of [...customers])step(c,dt,t)
   if(!open&&shift&&!customers.length&&!modal.open)receipt()

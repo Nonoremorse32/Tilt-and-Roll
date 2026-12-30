@@ -12,10 +12,10 @@ function shape(g,geo,x,y,z,w,h,d,f){
  const o=new T.Mesh(geo,mats.get(f));o.position.set(x,y,z);o.scale.set(w,h,d);g.add(o);return o
 }
 const rounded=new RoundedBoxGeometry(1,1,1,2,.14)
-function box(g,x,y,z,w,h,d,f,round=false){return shape(g,round?rounded:cube,x,y,z,w,h,d,f)}
-function ball(g,x,y,z,w,h,d,f){return shape(g,ballGeo,x,y,z,w,h,d,f)}
-function drum(g,x,y,z,r,h,f){return shape(g,cyl,x,y,z,r,h,r,f)}
-function ring(g,x,y,z,r,t,f){
+export function box(g,x,y,z,w,h,d,f,round=false){return shape(g,round?rounded:cube,x,y,z,w,h,d,f)}
+export function ball(g,x,y,z,w,h,d,f){return shape(g,ballGeo,x,y,z,w,h,d,f)}
+export function drum(g,x,y,z,r,h,f){return shape(g,cyl,x,y,z,r,h,r,f)}
+export function ring(g,x,y,z,r,t,f){
  const k=r+':'+t
  if(!geom.has(k))geom.set(k,new T.TorusGeometry(r,t,10,40))
  return shape(g,geom.get(k),x,y,z,1,1,1,f)
@@ -67,7 +67,7 @@ function teddy(g,x,y,z,s,f=honey,bunny=false){
  }
  bow(o,0,.415,.26,.46)
 }
-function flower(g,x,y,z,s,f){
+export function flower(g,x,y,z,s,f){
  for(let j=0;j<5;j++)ball(g,x+Math.cos(j*1.257)*s*.63,y+Math.sin(j*1.257)*s*.57,z,.42*s,.42*s,.28*s,f)
  ball(g,x,y,z+.22*s,.36*s,.36*s,.26*s,gold)
 }
@@ -97,29 +97,7 @@ export function garden(root,p,cx,cz){
  for(let j=minX;j<maxX;j+=2.5)box(g,j,-.414,10,1.37,.03,.106,white)
  for(let j=0;j<7;j++)box(g,0,-.41,7.95+j*.666,2.85,.04,.33,0xfff4dc)
  const occupied=(x,z,margin)=>p.rooms.some(r=>Math.abs(r.x*N-x)<5+margin&&Math.abs(r.z*N-z)<5+margin)
- let seed=1778
- const rng=()=>{seed=48271*seed%2147483647;return seed/2147483647}
- for(let x=cx-19;x<=cx+19;x+=4)for(let z=cz-23;z<=cz+23;z+=4){
-  const X=x+rng()*2,Z=z+rng()*2
-  if(Z>5.1&&Z<14.9||occupied(X,Z,.55))continue
-  if(rng()<.16&&!occupied(X,Z,2.9)&&Z<4.5)tree(g,X,Z,.73+rng()*.45)
-  if(Math.hypot(X-cx,Z-cz)>17)continue
-  for(let j=0;j<8;j++){
-   const u=X+rng()*3,v=Z-rng()*2
-   if(j<2)flower(g,u,-.35,v,.13,j?white:0xff99b4)
-   else box(g,u,-.457,v,.24,.03,.089,j%2?0xaede6b:0x82c865).rotation.y=rng()
-  }
- }
- for(let j=-2;j<=2;j++){
-  const x=cx+j*5
-  if(Math.abs(x)>2.5)tree(g,x,16,1.03)
- }
- for(const r of p.rooms){
-  for(const k of [-1,1]){
-   const x=r.x*N+k*6.56,z=r.z*N-2.21
-   if(!occupied(x,z,1.3))tree(g,x,z,.92)
-  }
- }
+ window.shiftLife.garden(p,g,tree,flower,box)
  for(const r of p.rooms)if(r.z===0){
   for(const k of [-1,1])for(let j=0;j<5;j++){
    const x=r.x*N+k*(2.2+j*.59)
@@ -256,9 +234,7 @@ export function furniture(parent,type){
   b(0,1.14,0,2.96,.2,1.48,walnut);b(0,1.24,0,2.96,.14,1.48,cream)
   b(0,.62,.66,2.22,.62,.07,teal);paw(g,0,.62,.73,.53,cream)
   for(const k of [-1,1])star(g,.74*k,.61,.72,.135,gold)
-  b(-.56,1.47,0,1.04,.31,.74,pink);b(-.56,1.72,.14,.88,.45,.37,rose)
-  b(-.56,1.75,-.05,.72,.26,.07,plum)
-  for(let n=0;n<4;n++)b(-.84+n*.18,1.65,-.22,.125,.086,.15,cream)
+  window.shiftLife.register(g,box,ball,drum)
   drum(g,.78,1.36,.18,.26,.09,plum);ball(g,.78,1.43,.18,.23,.16,.23,gold);drum(g,.78,1.61,.18,.069,.09,walnut)
  }else if(type==='shelf'){
   b(0,1.19,-.33,2.86,2.32,.14,0xc88656)
@@ -407,7 +383,7 @@ export function shoppingBag(parent){
   box(g,0,.273,.23*k,.7,.08,.024,pink)
   paw(g,0,-.04,.23*k,.44,teal)
  }
- return pack(g)
+ pack(g);window.shiftLife.bag(g);return g
 }
 export function carton(parent,qty){
  const g=group(parent)

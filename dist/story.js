@@ -214,10 +214,11 @@ window.openingDay = function({save,plan,commit,remember,walk,project,placed,laun
   }
   const badge=$('#home .brand')
   badge.tabIndex=0;badge.role='button';badge.title='Replay story or get help'
-  badge.innerHTML='<small>STORY & HELP</small>Hug & Stitch'
+  window.shiftLife.print()
   badge.onclick=()=>{
-    brief.innerHTML=portrait+'<h2>Mr. Snuggles</h2><button class="go">Replay intro</button><button class="help">'+(active?'End tutorial':'Guide me')+'</button><button class="later">Back</button>'
+    brief.innerHTML=portrait+'<h2>Mr. Snuggles</h2><button class="rename">Name your shop</button><button class="go">Replay intro</button><button class="help">'+(active?'End tutorial':'Guide me')+'</button><button class="later">Back</button>'
     brief.querySelector('.go').onclick=()=>{brief.close();story()}
+    brief.querySelector('.rename').onclick=()=>{brief.close();window.shiftLife.rename()}
     brief.querySelector('.help').onclick=()=>{brief.close();if(active)finish();else{active=true;save.snugglesDone=false;update()}}
     brief.querySelector('.later').onclick=()=>brief.close()
     brief.showModal()
@@ -228,7 +229,7 @@ window.openingDay = function({save,plan,commit,remember,walk,project,placed,laun
   if(!seen)story()
   update()
   setInterval(update,140)
-  return {portal,paused:()=>reading||brief.open}
+  return {portal,paused:()=>reading||brief.open||!!document.querySelector('.shopName[open]')}
 }
 
 // Details shared by the shop, inventory models and build preview.
@@ -237,9 +238,9 @@ window.shopDetails={
     const at=(x,z)=>snap(plan,type,x,z,item?.turn||0,item?.id)
     const first=at(p.x,p.z)
     if(!first||fits(plan,first))return first
-    let best=first,limit=1.02
+    let best=first,limit=1.24
     const center=placed(plan,first)
-    for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){
+    for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
       const q=at(center.x+dx,center.z+dz)
       if(q?.room!==first.room||!fits(plan,q))continue
       const a=placed(plan,q),distance=Math.hypot(a.x-p.x,a.z-p.z)
@@ -270,6 +271,7 @@ window.shopDetails={
     ball(g,0,2.57,1.27,.13,.09,.07,0x7c4939)
   },
   entry(w,ball,box,flower){
+    window.shiftLife.entry(w,ball,box,(g,x,y,z,r,h,c)=>box(g,x,y,z,r*2,h,r*2,c,true))
     for(const k of [-1,1]){
       box(w,k*3.03,.27,-5.37,2.5,.57,.68,0xad6550,true)
       box(w,k*3.03,.57,-5.37,2.68,.16,.76,0xffdb95,true)
@@ -288,7 +290,7 @@ window.shopDetails={
     }
   },
   light(m,i,PointLight){
-    const glow=new PointLight(0xffbd5e,i.off?0:5.6,4.6,1.6)
+    const glow=new PointLight(0xffad50,i.off?0:7.4,5.4,1.6)
     glow.position.set(0,1.85,.35)
     m.add(glow)
     m.userData.glow=glow
@@ -301,12 +303,14 @@ window.shopDetails={
     if(i.type==='lamp'){
       i.off=!i.off
       m.userData.shade.visible=i.off
-      m.userData.glow.intensity=i.off?0:5.6
+      m.userData.glow.intensity=i.off?0:7.4
       return
     }
     if(m.userData.watering)return
     m.userData.watering=true
     i.watered=true
+    i.blooms=Math.min(3,(i.blooms||0)+1)
+    const goal=1+i.blooms*.12
     const {group,ball,drum,ring}=this.tools
     const fx=group(m),can=group(fx,.85,2.05,0)
     drum(can,0,0,0,.26,.47,0x27b4af)
@@ -325,9 +329,9 @@ window.shopDetails={
         d.visible=u>=0&&u<1
         d.position.set(.27-u*.23+.12*Math.sin(j*5),1.76-.78*u*u,.15*Math.cos(j*7))
       })
-      m.scale.y=scale+(1.16-scale)*q+.09*Math.sin(q*4*Math.PI)*Math.sin(q*Math.PI)
+      m.scale.y=scale+(goal-scale)*q+.09*Math.sin(q*4*Math.PI)*Math.sin(q*Math.PI)
       if(q<1&&m.parent)requestAnimationFrame(pour)
-      else{m.remove(fx);m.userData.watering=false;m.scale.y=1.16}
+      else{m.remove(fx);m.userData.watering=false;window.shiftLife.grow(m,i)}
     }
     requestAnimationFrame(pour)
   }

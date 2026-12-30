@@ -77,3 +77,17 @@
 .sealed:disabled em{background:#76717a}
 .sealed:enabled em{background:#b63959}
 .snugBrief .routeNote{margin:18px auto 0;max-width:280px;color:#91415a;font-size:13px}
+#home #placard{width:96px;height:78px;transform-origin:50% 0;animation:bearHang 4.4s ease-in-out infinite alternate;border:0;box-shadow:none;background:none;padding:0;filter:drop-shadow(0 3px 2px #6c414963);z-index:1}
+#home #placard:before{display:none}
+#home #placard svg{width:100%;height:100%;stroke:none;stroke-width:unset;overflow:visible;font-family:ui-rounded,system-ui,sans-serif;letter-spacing:.8px;pointer-events:none}
+#home #placard.snugGlow{outline:none!important;filter:drop-shadow(0 0 5px #fff394) drop-shadow(0 3px 2px #68244675)}
+#home #placard.on{animation-duration:2.7s}
+#home #placard:active{scale:.94}
+@keyframes bearHang{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
+#home .brand span{display:block;max-width:min(37vw,228px);text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+#home .brand{min-width:0;max-width:48vw}
+#home .brand small{white-space:nowrap}
+.shopName input{border-radius:16px;border:2px solid #ebbc91;background:#fffdf4;color:#663746;font:750 18px system-ui;text-align:center;width:100%;padding:12px;user-select:text;-webkit-user-select:text;touch-action:auto}
+.poof{position:fixed;pointer-events:none;z-index:7;color:white;text-shadow:0 2px #965a78,1px 0 3px #733355;font:bold 16px system-ui;animation:fluffAway .78s both}
+@keyframes fluffAway{from{transform:translate(-50%,0) scale(.6)}45%{transform:translate(-50%,-22px) scale(1.16)}to{opacity:0;transform:translate(-50%,-51px)}}
+@media(prefers-reduced-motion:reduce){#home #placard{animation:none}}
