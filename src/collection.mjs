@@ -22,11 +22,11 @@ export const medals=['—','Bronze','Silver','Gold'],bonus=[0,1,3,5]
 export const odds=[.03,.05,.07,.09,.12]
 export const tier=id=>id===28?2:Math.floor((id-13)/5)
 export const medal=t=>t<=105?3:t<=165?2:1
-export const upgradeLevel=(s,level)=>Math.max(0,Math.min(5,s?.lootUpgrades?.[level-1]||0))
+export const upgradeLevel=(s,level)=>Math.max(0,Math.min(5,s?.missionLuck?.[level-1]??(level===1?Math.max(0,...(s?.lootUpgrades||[])):0)))
 export const upgradeCost=(s,level)=>Math.round([100,250,600,1500,3500][upgradeLevel(s,level)]*Math.pow(2,level-1))
-export function buyLootUpgrade(s,level){if(!Number.isInteger(level)||level<1||level>5||upgradeLevel(s,level)>=5||s.coins<upgradeCost(s,level))return false;const cost=upgradeCost(s,level);s.lootUpgrades??=[0,0,0,0,0];s.lootUpgrades[level-1]=upgradeLevel(s,level)+1;s.coins-=cost;return true}
+export function buyLootUpgrade(s,level){if(!Number.isInteger(level)||level<1||level>5||upgradeLevel(s,level)>=5||s.coins<upgradeCost(s,level))return false;const cost=upgradeCost(s,level);const next=upgradeLevel(s,level)+1;s.missionLuck??=[upgradeLevel(s,1),0,0,0,0];s.missionLuck[level-1]=next;s.coins-=cost;return true}
 export function rarity(level,fox=false,r=Math.random(),s){
- const boost=upgradeLevel(s,level),chance=odds[level-1]*(fox?2:1)*(1+boost*.1)
+ const boost=upgradeLevel(s,1),chance=odds[level-1]*(fox?2:1)*(1+boost*.1)
  return r<chance?2:r<chance+[.12,.17,.22,.27,.32][level-1]*(1+boost*.1)?1:0
 }
 export function fresh(){
