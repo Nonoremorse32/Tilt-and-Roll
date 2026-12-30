@@ -26,7 +26,7 @@ window.openingDay = function({save,plan,commit,remember,walk,project,placed,laun
     reading=true
     const sound=window.plushAudio
     sound.story('begin')
-    let waiting=!sound.enabled()
+    let waiting=!sound.enabled()&&!window.frontDoor?.fresh
     let index=0,elapsed=0,prev=0,paused=false
     const durations=[7,6,8,9,8,7,6,9]
     booth.innerHTML='<div class="bookbar"><strong>Hug & Stitch</strong><button class="skipstory">Skip intro</button></div><div class="spread"><div class="print"></div><section aria-live="polite"></section></div><div class="bookbar"><button class="back">Back</button><button class="pause">Pause</button><button class="next">Next ›</button></div><div class="threadline"><i></i></div>'
@@ -249,7 +249,7 @@ window.openingDay = function({save,plan,commit,remember,walk,project,placed,laun
   badge.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')badge.click()}
   let seen=save.floorPlan||save.ticket||save.snugglesDone
   try{seen||=localStorage.getItem('hug.story.1')}catch{}
-  if(!seen)story()
+  if(window.frontDoor?.fresh||(!window.frontDoor&&!seen))story()
   update()
   setInterval(update,140)
   return {portal,paused:()=>reading||brief.open||!!document.querySelector('.shopName[open]')}

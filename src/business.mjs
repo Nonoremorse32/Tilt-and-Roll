@@ -59,6 +59,7 @@ export function business({scene,ui,plan,save,hint,refresh,project,walk,changed,p
  sign.id='placard';bell.id='bell';ui.append(sign,bell)
  let open=false,shift=null,customers=[],queue=[],shelves=[],counter,door,next=0,who=0,screen='',selected=19,fixture,busy=false
  packing(save)
+ window.frontDoor.track(sign,()=>customers)
  const pile=group(scene),hands=group(player,0,.6,.74),carry=document.createElement('div')
  carry.id='carry';ui.append(carry)
  const heldName=()=>save.held?.qty?name(save.held.id)+' × '+save.held.qty:'Empty box'
@@ -324,7 +325,7 @@ export function business({scene,ui,plan,save,hint,refresh,project,walk,changed,p
   const r=plan().rooms.find(r=>r.z===0),a=project(r.x*10-2.2,5.45,1.25)
   sign.style.left=Math.round(a.x-48)+'px'
   sign.style.top=Math.round(a.y-47)+'px'
-  sign.hidden=a.y<82||a.y>innerHeight-117||a.x<4||a.x>innerWidth-4
+  window.frontDoor.position(sign,a)
   if(modal.open&&screen!=='counter')return
   window.shiftLife.tick(dt,atTill()&&ready()?.bagged.size>0)
   if(open&&(next-=dt)<=0&&customers.length<4&&!customers.some(c=>c.n===who%5)){spawn();next=4.8}

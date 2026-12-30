@@ -5,7 +5,8 @@ import {cast} from './plush.mjs'
 import {portrait,skin} from './skins.mjs'
 export const save=history.state?.handoff||starterShop()
 history.replaceState(null,'')
-export function persist(){} // All changes live in memory until scene travel.
+window.frontDoor.bind(save)
+export function persist(){window.frontDoor.write()}
 export function travel(hash='',reset=false){
  history.replaceState(reset?null:{handoff:save},'',location.pathname+location.search+hash)
  location.reload()
@@ -34,7 +35,7 @@ function draw(){
   html+='<div class="shopgrid">'+btn('tab2','<canvas width="110" height="90" data-gift="1"></canvas>Gift chest · '+s.boxes.length)+btn('tab1','<em>✂</em>Animals · '+ids.filter(complete).length+' ready')+'</div>'
   html+=btn('play','Mission 1 · Level '+s.level+' · '+routes[s.level-1])+btn('tab5','Test Levels')+'<p>Find 6–9 ribboned presents in the aisle. Keep them even if all three plushies fall. Mint crosses repair limbs during a run.</p>'
   if(location.hash)html=btn('home','Return to my shop')+html
-  html+=btn('tab6','★ Victory scrapbook')+btn('resetGame','Reset game')
+  html+=btn('tab6','★ Victory scrapbook')+btn('title','Main menu')
  }else if(page===6){
   html='<h2>Victory scrapbook</h2><div class="scraps"></div><p>Photos last until reset or refresh. The world medal matches the lowest medal across all five levels. Replays use your best medals for earlier levels.</p>'
  }else if(page===1){
@@ -71,7 +72,7 @@ function draw(){
    const t=s.times[i],lock=!unlocked(s,i+1)
    html+=btn('level'+(i+1),(i+1)+' · '+routes[i]+' · '+(lock?'Locked':medals[s.records[i]])+(t?' · '+Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'):'')+'<small>'+(Math.round(100*odds[i]))+'% legendary · '+[12,17,22,27,32][i]+'% rare</small>',lock)
   }
-  html+=btn('tab6','★ Victory scrapbook')+btn('resetGame','Reset game')
+  html+=btn('tab6','★ Victory scrapbook')+btn('title','Main menu')
   html+=s.records[4]?'<h3>★ World 1 complete! ★</h3>':'<p>Finish each level to unlock the next. Beat Midnight Mail to face the boss.</p>'
  }
  D.innerHTML='<div class="top"><b>$'+s.coins+'</b><b>'+s.owned.length+'/19</b><button class="mixSettings">Sound</button>'+btn('close','Close ×')+'</div><nav>'+names.map((n,i)=>btn('tab'+i,n+(i===2&&s.boxes.length?' •':''),page===i&&detail==null)).join('')+'</nav><div class="room">'+html+'<div class="receipt">'+msg+'</div></div>'
@@ -104,7 +105,7 @@ export function workshop(start,canTravel=()=>true){
   if(!a)return
   const n=Number(a.match(/\d+$/)?.[0]),s=save
   msg=''
-  if(a==='resetGame'){if(confirm('Reset everything including rooms, money, stock and mission progress?'))travel('',true);return}
+  if(a==='title')return window.frontDoor.menu()
   if(a==='home')return travel()
   if(a==='close'){D.close();return}
   if(a.startsWith('tab')){page=n;detail=null}

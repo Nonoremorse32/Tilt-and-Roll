@@ -1,0 +1,55 @@
+#boutique {
+ position:fixed;inset:0;z-index:100;display:grid;place-items:center;overflow:auto;
+ padding:calc(16px + env(safe-area-inset-top)) 10px calc(22px + env(safe-area-inset-bottom));
+ background:radial-gradient(ellipse at 50% 38%,#fff4d1 0%,#ffe1c4a8 48%,transparent 82%),
+ repeating-linear-gradient(90deg,#fff6db30 0 23px,transparent 23px 46px),
+ repeating-linear-gradient(#fff6db30 0 23px,transparent 23px 46px),#ef9e86;
+ color:#743945;font:900 16px ui-rounded,'Arial Rounded MT Bold',system-ui;text-align:center
+}
+#boutique,#boutique *{touch-action:pan-y}
+#boutique .ticket{
+ position:relative;width:min(94vw,420px,57dvh);min-width:min(300px,93vw);border:6px solid #fff9eb;border-radius:42px;
+ background:radial-gradient(#efb47950 1px,transparent 1.5px) center/12px 12px,#fff2d7;
+ box-shadow:0 0 0 3px #a7584a,0 9px #aa5747,0 23px 40px #94402e59;isolation:isolate
+}
+#boutique .ticket:after{content:'';position:absolute;inset:5px;border:2px dashed #e29c77;border-radius:32px;z-index:-1}
+#boutique .cover{
+ position:relative;overflow:hidden;border-radius:36px 36px 48% 48%/36px 36px 16% 16%;
+ aspect-ratio:1.29;background:url(promise.webp) 50% 97%/300% auto no-repeat;box-shadow:0 5px #e5ab6e
+}
+#boutique .awning{height:17%;background:repeating-linear-gradient(90deg,#e65874 0 10%,#ffedc6 10% 20%);box-shadow:inset 0 -12px 12px #bf383337;mask:radial-gradient(50% 50% at 50% 50%,black 99%,transparent) 0 0/10% 100%,linear-gradient(black 0 50%,transparent 50%)}
+#boutique .twinkles{position:absolute;inset:24% 0 auto 9%;width:10%;font-size:32px;color:#fffbd0;text-shadow:1.6em 1.5em 0 #ffec99,8em -.5em 0 #fffad6,-.4em 3em 0 #ffde73,7em 3.6em 0 #ffda65;animation:shine 2s ease-in-out infinite alternate}
+@keyframes shine{to{opacity:.2;translate:0 -6px}}
+#boutique .logo{position:relative;rotate:-3deg;margin:-13% auto 5%;width:92%;padding:2% 0 3%;border:4px solid #fff2cc;border-radius:32px;background:linear-gradient(#bd4e63,#903852);box-shadow:0 4px 0 #713340,0 8px 11px #76254140;outline:1.5px dashed #ffbf94;outline-offset:-9px}
+#boutique .logo div{font-size:10px;letter-spacing:4px;color:#ffda94;margin-top:3px}
+#boutique h1{font:1000 clamp(29px,min(10vw,5.3dvh),42px)/1.12 ui-rounded,'Arial Rounded MT Bold',system-ui;letter-spacing:-1.5px;color:#fff7db;text-shadow:0 3px #67293e}
+#boutique em{color:#ffcf74;font-family:Georgia}
+#boutique .choices{width:79%;margin:auto;display:grid;gap:clamp(10px,1.85dvh,16px)}
+#boutique .choices button{
+ position:relative;background:linear-gradient(#e95470,#cc375d);border:2px solid #fff8dc;color:white;box-shadow:0 4px #8b3150,0 6px 10px #74394542;
+ padding:0;height:clamp(44px,7dvh,59px);font:900 clamp(17px,2.5dvh,21px) ui-rounded,system-ui;letter-spacing:-.4px
+}
+#boutique .choices button:before{content:'';position:absolute;inset:4px;border-radius:inherit;border:1.5px dashed currentColor;opacity:.45}
+#boutique .choices svg{position:absolute;left:10%;top:50%;translate:0 -50%;width:21px;fill:currentColor}
+#boutique #resume,.ticket~dialog .keep{background:linear-gradient(#249c90,#107771);box-shadow:0 4px #135559;color:white}
+#boutique #resume:disabled{background:#eadccb;box-shadow:0 4px #c69a82;color:#86695e;cursor:default}
+#boutique #prefs{background:#ffdb96;color:#733944;box-shadow:0 4px #cc8250}
+#boutique .choices button:enabled:active{translate:0 3px}
+#boutique .saveInfo{margin:5% 6% 6%;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#home #playbar #shopSwitch{min-width:0;padding:8px 13px;font-size:14px;color:white;background:#ba405b}
+#home #playbar #shopSwitch.on{background:#10776e}
+#home #playbar #shopSwitch[hidden]{display:none}
+#home #placard{z-index:1}
+#home :is(.hud,.tools,#dock,#bell){z-index:2}
+#saveWarning{position:fixed;bottom:0;left:0;right:0;z-index:999;background:#963d57;color:white;text-align:center;font:bold 13px system-ui}
+@media(max-width:455px){
+ #home #playbar:has(#shopSwitch:not([hidden])){gap:6px}
+ #home #playbar:has(#shopSwitch:not([hidden])) button{min-width:0;padding-inline:10px;font-size:14px;gap:4px}
+}
+@media(max-height:535px) and (orientation:landscape){
+ #boutique .ticket{width:min(90vw,650px);padding:18px 0 6px 44%;padding-left:min(38vw,270px)}
+ #boutique .cover{position:absolute;inset:0 auto 0 0;width:43%;aspect-ratio:auto;background-size:auto 300%;border-radius:34px 0 0 34px}
+ #boutique .logo{margin:0 auto 10px}
+ #boutique .saveInfo{margin:10px 8px}
+}
+@media(prefers-reduced-motion:reduce){#boutique .twinkles{animation:none}}
