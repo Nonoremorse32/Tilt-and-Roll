@@ -110,26 +110,26 @@ window.openingDay = function({save,plan,commit,remember,walk,project,placed,laun
       }
       const rows=routes.slice(0,count+1).map((route,j)=>{
         const locked=j>=count
-        const status=!save.ticket?'$15':locked?'Locked':medals[save.records[j]]+' ›'
+        const status=!save.ticket?'$25':locked?'Locked':medals[save.records[j]]+' ›'
         return '<button class="route '+(locked?'sealed':'')+'" data-stage="'+j+'" '+(locked&&save.ticket?'disabled':'')+'><span>0'+(j+1)+'</span><b>'+route+'</b><em>'+status+'</em></button>'
       }).join('')
-      brief.innerHTML=portrait+'<small>MISSION 1 &nbsp; • &nbsp; $'+save.coins+' in your purse</small><h2>The toy shop</h2><p>'+(save.ticket?'“I packed snacks. I also ate them.”':'One $15 ticket covers all five stages. Finish each one to reveal the next.')+'</p>'+rows+'<p class="routeNote" aria-live="polite">'+(!save.ticket?(save.coins<15?'Earn $'+(15-save.coins)+' more at the register.':'Tap Hug & Stitch to buy your ticket.'):count<5?'Finish '+routes[count-1]+' to unlock '+routes[count]+'.':'All five stages unlocked!')+'</p><button class="later">Stay in shop</button>'
+      brief.innerHTML=portrait+'<small>MISSION 1 &nbsp; • &nbsp; $'+save.coins+' in your purse</small><h2>The toy shop</h2><p>'+(save.ticket?'“I packed snacks. I also ate them.”':'One $25 ticket covers all five stages. Finish each one to reveal the next.')+'</p>'+rows+'<p class="routeNote" aria-live="polite">'+(!save.ticket?(save.coins<25?'Earn $'+(25-save.coins)+' more at the register.':'Tap Hug & Stitch to buy your ticket.'):count<5?'Finish '+routes[count-1]+' to unlock '+routes[count]+'.':'All five stages unlocked!')+'</p><button class="later">Stay in shop</button>'
       brief.querySelectorAll('[data-stage]').forEach(button=>button.onclick=()=>{
         const j=Number(button.dataset.stage)
         if(save.ticket&&j>=count)return
-        if(!save.ticket&&save.coins<15){
-          brief.querySelector('.routeNote').textContent='“Short by $'+(15-save.coins)+'! Let’s find another plush a home.”'
+        if(!save.ticket&&save.coins<25){
+          brief.querySelector('.routeNote').textContent='“Short by $'+(25-save.coins)+'! Let’s find another plush a home.”'
           return
         }
         const buy=!save.ticket
-        brief.innerHTML=portrait+'<small>MR. SNUGGLES &nbsp; • &nbsp; STAGE 0'+(j+1)+'</small><h2>'+routes[j]+'</h2><p>'+(j===0?'“I’d go myself, but I’m wider than the door.”':tips[j])+'</p>'+(j===0?'<section><b>01 &nbsp; Pick a power-up</b>Choose a card. Get one of your three pals through Gift Wrap.<b>02 &nbsp; Reach the finish line</b>Tilt left or right, or drag to steer. Tap Jump to clear trouble. Keep a bolt in reserve!<b>03 &nbsp; Bring home presents</b>Hits cost body parts. Grab matching limbs to patch up and collect gifts for the shop.</section>':'')+'<button class="go">'+(buy?'Spend $15 & enter':'Enter stage '+(j+1))+' ›</button><button class="later">Back to portal</button>'
+        brief.innerHTML=portrait+'<small>MR. SNUGGLES &nbsp; • &nbsp; STAGE 0'+(j+1)+'</small><h2>'+routes[j]+'</h2><p>'+(j===0?'“I’d go myself, but I’m wider than the door.”':tips[j])+'</p>'+(j===0?'<section><b>01 &nbsp; Pick a power-up</b>Choose a card. Get one of your three pals through Gift Wrap.<b>02 &nbsp; Reach the finish line</b>Tilt left or right, or drag to steer. Tap Jump to clear trouble. Keep a bolt in reserve!<b>03 &nbsp; Bring home presents</b>Hits cost body parts. Grab matching limbs to patch up and collect gifts for the shop.</section>':'')+'<button class="go">'+(buy?'Spend $25 & enter':'Enter stage '+(j+1))+' ›</button><button class="later">Back to portal</button>'
         brief.querySelector('.later').onclick=map
         brief.querySelector('.go').onclick=e=>{
           if(e.currentTarget.disabled)return
           e.currentTarget.disabled=true
           if(!save.ticket){
-            if(save.coins<15||j!==0)return map()
-            save.coins-=15;save.ticket=true
+            if(save.coins<25||j!==0)return map()
+            save.coins-=25;save.ticket=true
           }
           save.level=j+1
           finish();brief.close();launch()
@@ -195,13 +195,13 @@ window.openingDay = function({save,plan,commit,remember,walk,project,placed,laun
   }
   function update(){
     if(!active||reading||brief.open||shop.open||document.hidden)return clear()
-    const p=plan(), find=t=>p.items.find(i=>i.type===t), stocked=save.rack.some(a=>a.length), enough=save.ticket||save.coins>=15
+    const p=plan(), find=t=>p.items.find(i=>i.type===t), stocked=save.rack.some(a=>a.length), enough=save.ticket||save.coins>=25
     const key=k=>'#till [data-key="'+k+'"]'
     if(till.open){
       if(till.matches('.bench')){
         if($('.sew'))return say('Stitching','One last stitch. Hold still, little toes!')
         if($(key('make')).disabled)return say('Sew','Pick a pal with parts left. One kind per box.')
-        if(!$('.picked [data-face="19"]'))return say('Sew','Tap Sew to box your pick. We need $15 in sales for the portal.',key('make'))
+        if(!$('.picked [data-face="19"]'))return say('Sew','Tap Sew to box your pick. We need $25 in sales for the portal.',key('make'))
         return say('Sew','Petal sells for $16. One little axolotl pays our whole fare! Tap Sew.',key('make'))
       }
       if(till.matches('.shelf')){
@@ -209,7 +209,7 @@ window.openingDay = function({save,plan,commit,remember,walk,project,placed,laun
         if(!$(key('load')+'.pink'))return say('Stock','Choose Add to fill the shelf.',key('load'))
         return say('Stock','Pick a row. I vote for the top. Better view.','#till .rack:enabled')
       }
-      if(till.matches('.receipt'))return say('Closing',enough?'We made our fare! Tap Done to find the portal.':'Tap Done. We need $'+(15-save.coins)+' more for the portal.',key('close'))
+      if(till.matches('.receipt'))return say('Closing',enough?'We made our fare! Tap Done to find the portal.':'Tap Done. We need $'+(25-save.coins)+' more for the portal.',key('close'))
       if($('.parcel:enabled'))return say('Checkout','Tap each plush to tuck it into a bag. Ears first!','.parcel:enabled')
       const pay=$(key('pay'))
       if(!pay)return say('Checkout','Wait for your shopper or leave the register.',key('close'))
@@ -230,7 +230,7 @@ window.openingDay = function({save,plan,commit,remember,walk,project,placed,laun
     if($('#placard').disabled)return say('Closing','We’ll finish serving anyone inside, then count our earnings.')
     if($('#placard').classList.contains('on'))return enough||!stocked?say('Closing','Tap OPEN to close. We’ll still serve everyone inside.','#placard'):say('Welcome','Watch them pick a pal. Checkout lights up when they’re ready.')
     if(enough&&find('portal'))return say('Adventure','Tap Portal, then pick a stage. Tell all your friends we’re open!','',find('portal'))
-    if(layout.some(([t])=>!find(t)))return say('First shift','I’m Mr. Snuggles! Let’s earn $15 for the portal. Tap Build to unpack.','#build')
+    if(layout.some(([t])=>!find(t)))return say('First shift','I’m Mr. Snuggles! Let’s earn $25 for the portal. Tap Build to unpack.','#build')
     if(stocked)return say('Welcome','Tap CLOSED to open. I’ll put on my best smile.','#placard')
     if(save.held?.qty)return say('Delivery','Special delivery! Tap Stock to carry the box to your shelf.','',find('shelf'))
     say('First stitch','Tap Sew to walk to Rebuild. Let’s make someone a friend!','',find('bench'))
