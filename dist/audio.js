@@ -2,13 +2,14 @@
 window.plushAudio=(()=>{
   const $=s=>document.querySelector(s),cache=new Map(),last=new Map()
   let ctx,music,effects,noise,voice,desired='',revision=0,shop='closed',paused=false,storyTime=0
+  let pending='',retryAt=0,attempts=0,unlocked=false,meter,levels
   let prefs={music:46,effects:68,mute:false}
   try{
     const saved=JSON.parse(localStorage.getItem('hug.sound.1'))
-    if(saved&&[saved.music,saved.effects].every(x=>Number.isFinite(x)&&x>=0&&x<=100))prefs=saved
+    if(saved&&[saved.music,saved.effects].every(x=>Number.isFinite(x)&&x>=0&&x<=100))prefs={music:saved.music||46,effects:saved.effects||68,mute:saved.mute===true}
   }catch{}
   const level=()=>prefs.mute?0:prefs.music/100
-  const names={intro:'A Little Dream',closed:'The Last Stitch',open:'Doors Wide Open',run:'Some Assembly Required',boss:'One Last Hug'}
+  const names={title:'Buttons & Bows',intro:'A Little Dream',closed:'The Last Stitch',open:'Doors Wide Open',run:'Some Assembly Required',boss:'One Last Hug'}
   function volumes(){
     if(!ctx)return
     music.gain.setTargetAtTime(paused?0:level(),ctx.currentTime,.025)
@@ -16,22 +17,36 @@ window.plushAudio=(()=>{
   }
   function load(name){
     if(cache.has(name))return cache.get(name)
-    const task=fetch('audio/'+name+'.mp3').then(r=>{
+    const controller=new AbortController()
+    const timeout=setTimeout(()=>controller.abort(),12000)
+    const task=fetch('audio/'+name+'.mp3',{signal:controller.signal}).then(r=>{
       if(!r.ok)throw new Error(name)
       return r.arrayBuffer()
-    }).then(raw=>ctx.decodeAudioData(raw)).catch(()=>{cache.delete(name);return null})
+    }).then(raw=>ctx.decodeAudioData(raw)).catch(()=>{if(cache.get(name)===task)cache.delete(name);return null}).finally(()=>clearTimeout(timeout))
     cache.set(name,task)
     return task
   }
-  function unlock(){
+  function reset(){
+    revision++;pending='';voice=null;last.clear()
+    if(ctx){ctx.onstatechange=null;ctx.close?.().catch(()=>{})}
+    ctx=null;meter=null;unlocked=false;retryAt=0;attempts=0
+  }
+  function unlock(event){
     if(document.hidden)return
+    if(ctx?.state==='closed')reset()
     if(!ctx){
+      try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
       const AC=window.AudioContext||window.webkitAudioContext
       if(!AC)return
       try{ctx=new AC()}catch{return}
       const limiter=ctx.createDynamicsCompressor()
       limiter.threshold.value=-9;limiter.ratio.value=6;limiter.knee.value=7
-      limiter.connect(ctx.destination)
+      if(ctx.createAnalyser){
+        meter=ctx.createAnalyser();meter.fftSize=1024
+        levels=new Uint8Array(meter.fftSize)
+        limiter.connect(meter);meter.connect(ctx.destination)
+      }else limiter.connect(ctx.destination)
+      ctx.onstatechange=()=>{if(ctx?.state==='running')volumes()}
       music=ctx.createGain();effects=ctx.createGain()
       music.gain.value=effects.gain.value=0
       music.connect(limiter);effects.connect(limiter);volumes()
@@ -39,11 +54,15 @@ window.plushAudio=(()=>{
       const d=noise.getChannelData(0)
       for(let j=0;j<d.length;j++)d[j]=Math.random()*2-1
       load('shop')
+    }
+    if(!unlocked&&event?.isTrusted){
+      unlocked=true
       const silent=ctx.createBufferSource()
       silent.buffer=ctx.createBuffer(1,1,ctx.sampleRate);silent.connect(ctx.destination);silent.start()
-      if(desired)play(desired)
+
     }
-    if(ctx.state!=='running')ctx.resume().catch(()=>{})
+    if(ctx.state!=='running')ctx.resume().catch(()=>{unlocked=false})
+    if(desired&&!pending&&!paused&&!prefs.mute&&voice?.name!==desired&&Date.now()>=retryAt)play(desired)
   }
   function retire(seconds){
     if(!voice)return
@@ -56,8 +75,15 @@ window.plushAudio=(()=>{
   }
   async function play(name){
     const n=++revision
+    pending=name
     const buffer=await load(name)
-    if(!buffer||n!==revision||name!==desired)return
+    if(n!==revision||name!==desired)return
+    pending=''
+    if(!buffer){
+      retryAt=Date.now()+Math.min(15000,750*2**attempts++)
+      return
+    }
+    attempts=retryAt=0
     const t=ctx.currentTime,fade=voice?.85:.24
     retire(fade)
     const src=ctx.createBufferSource(),g=ctx.createGain()
@@ -65,7 +91,10 @@ window.plushAudio=(()=>{
     src.connect(g);g.connect(music)
     g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+fade)
     voice={src,g,name}
-    src.onended=()=>{src.disconnect();g.disconnect()}
+    src.onended=()=>{
+      src.disconnect();g.disconnect()
+      if(voice?.src===src&&name!=='intro')voice=null
+    }
     src.start(t,name==='intro'?Math.min(storyTime,buffer.duration-.05):0)
     if(name==='closed')load('open')
     if(name==='intro')load('closed')
@@ -73,8 +102,9 @@ window.plushAudio=(()=>{
   }
   function theme(name,force=false){
     if(name===desired&&!force)return
-    desired=name
+    desired=name;retryAt=attempts=0
     if(ctx)play(name)
+    else unlock()
   }
   function sign(open){
     const next=open?'open':'closed'
@@ -96,7 +126,13 @@ window.plushAudio=(()=>{
     else if(ctx)unlock()
   })
   window.addEventListener('pagehide',()=>ctx?.suspend().catch(()=>{}))
-  window.addEventListener('pageshow',()=>{if(ctx)unlock()})
+  window.addEventListener('pageshow',()=>unlock())
+  window.addEventListener('focus',()=>unlock())
+  window.addEventListener('online',()=>{retryAt=0;unlock()})
+  setInterval(()=>{
+    if(document.hidden||prefs.mute||!desired||paused)return
+    if(!ctx||ctx.state!=='running'||(!pending&&voice?.name!==desired))unlock()
+  },1800)
   function envelope(src,t,d,v,attack=.006){
     const g=ctx.createGain()
     g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+attack)
@@ -192,27 +228,53 @@ window.plushAudio=(()=>{
   }
   const panel=document.createElement('dialog')
   panel.id='mixRoom';panel.className='snugBrief'
-  panel.innerHTML='<i class="snout"></i><h2>Sound</h2><p></p>'+['music','effects'].map(k=>'<label>'+(k==='music'?'Music':'Sound effects')+' <output></output><input type="range" aria-label="'+k+'" min="0" max="100" step="1"></label>').join('')+'<button class="silence"></button><button class="go">Done</button>'
+  panel.innerHTML='<i class="snout"></i><h2>Sound</h2><p></p>'+['music','effects'].map(k=>'<label>'+(k==='music'?'Music':'Sound effects')+' <output></output><input type="range" aria-label="'+k+'" min="0" max="100" step="1"></label>').join('')+'<div class="audioState" role="status"></div><button class="recover">Start / Restart Audio</button><button class="silence"></button><button class="go">Done</button>'
   document.body.append(panel)
   const sliders=panel.querySelectorAll('input'),mute=panel.querySelector('.silence')
+  const status=panel.querySelector('.audioState')
+  function report(){
+    const playing=ctx?.state==='running'&&voice?.name===desired
+    if(playing&&meter)meter.getByteTimeDomainData(levels)
+    const signal=playing&&levels?.some(v=>Math.abs(v-128)>1)
+    const label=prefs.mute?'Sound muted':!ctx||ctx.state!=='running'?'Tap Start to enable audio':
+      !prefs.music?'Music volume is zero':paused?'Paused':pending?'Loading music…':retryAt?'Retrying music…':
+      signal?'♫ Playing · '+names[desired]:playing?'Checking sound…':'Ready'
+    if(status.textContent!==label)status.textContent=label
+  }
+  setInterval(()=>{if(panel.open)report()},350)
   function showPrefs(){
     for(const input of sliders){
-      input.value=prefs[input.ariaLabel];input.previousElementSibling.textContent=input.value+'%'
+      input.value=prefs[input.getAttribute?.("aria-label")||input.ariaLabel];input.previousElementSibling.textContent=input.value+'%'
     }
     mute.textContent=prefs.mute?'Turn sound on':'Mute all'
-    panel.querySelector('p').textContent=(prefs.mute?'Muted · ':'')+(names[desired]||'Hug & Stitch')
+    panel.querySelector('p').textContent='If it’s quiet, restart audio to hear a test chime.'
+    report()
   }
   function save(){
     showPrefs();volumes()
     try{localStorage.setItem('hug.sound.1',JSON.stringify(prefs))}catch{}
   }
   for(const input of sliders){
-    input.oninput=()=>{prefs[input.ariaLabel]=Number(input.value);prefs.mute=false;save()}
+    input.oninput=()=>{prefs[input.getAttribute?.("aria-label")||input.ariaLabel]=Number(input.value);save();unlock()}
     input.onchange=()=>{if(input.ariaLabel==='effects')fx('gift')}
   }
-  mute.onclick=()=>{prefs.mute=!prefs.mute;save();fx('tap')}
+  function enable(event){
+    prefs.mute=false
+    prefs.music||=46;prefs.effects||=68
+    save();unlock(event);volumes()
+    chimeTest()
+  }
+  function chimeTest(){if(ctx)chime([523,659,784],.085,.16)}
+  mute.onclick=e=>{
+    if(prefs.mute)return enable(e)
+    prefs.mute=true;save()
+  }
+  panel.querySelector('.recover').onclick=e=>{
+    if(pending||retryAt)cache.delete(desired)
+    reset();enable(e)
+  }
   panel.querySelector('.go').onclick=()=>panel.close()
-  function settings(){showPrefs();panel.showModal()}
+  function settings(){unlock();showPrefs();panel.showModal()}
   document.addEventListener('click',e=>{
     const b=e.target.closest('button')
     if(!b||b.disabled||b.closest('#mixRoom'))return
@@ -231,5 +293,5 @@ window.plushAudio=(()=>{
     if(/save|shield|block|guard|refill/i.test(msg))fx('shield')
     if(/regrown|reborn|snap back|fitted|new!|kiss it/i.test(msg))fx('repair')
   }
-  return {notice,unlock,fx,sign,stage,result,story,settings,enabled:()=>!!ctx&&ctx.state==='running'}
+  return {needsTap:()=>!prefs.mute&&!!prefs.music&&ctx?.state!=='running',title:()=>theme('title'),notice,unlock,fx,sign,stage,result,story,settings,enabled:()=>!!ctx&&ctx.state==='running'}
 })()

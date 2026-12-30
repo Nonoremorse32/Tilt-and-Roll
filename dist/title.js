@@ -67,6 +67,7 @@ window.frontDoor=(()=>{
  }
  function start(launch){
   if(history.state?.handoff)return launch()
+  window.plushAudio.title()
   const saved=read()
   history.replaceState(null,'',location.pathname+location.search)
   const main=document.querySelector('main')
@@ -86,7 +87,13 @@ window.frontDoor=(()=>{
   document.body.append(title)
   const $=q=>title.querySelector(q)
   const ask=$('dialog')
-  $('.saveInfo').textContent=saved?((saved.shopName||'Hug & Stitch')+'  ·  $'+saved.coins+'  ·  Level '+saved.level):'Your first shop is waiting ♥'
+  const hint=$('.saveInfo')
+  const ready=setInterval(()=>{
+   if(!title.isConnected)return clearInterval(ready)
+   if(window.plushAudio.needsTap())hint.textContent='♫ Tap anywhere for music'
+   else hint.textContent=summary
+  },400)
+  const summary=hint.textContent=saved?((saved.shopName||'Hug & Stitch')+'  ·  $'+saved.coins+'  ·  Level '+saved.level):'Your first shop is waiting ♥'
   $('#resume').disabled=!saved
   $('#prefs').onclick=()=>window.plushAudio.settings()
   function enter(fresh){

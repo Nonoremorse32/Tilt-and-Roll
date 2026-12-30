@@ -53,3 +53,7 @@
  #boutique .saveInfo{margin:10px 8px}
 }
 @media(prefers-reduced-motion:reduce){#boutique .twinkles{animation:none}}
+#mixRoom .audioState{font-size:14px;color:#13685f;background:#e1f2da;padding:8px;border-radius:14px}
+#mixRoom .recover{background:#11786e;color:white;box-shadow:0 3px #07534c}
+#mixRoom .snout{width:clamp(35px,9dvh,70px)}
+#mixRoom label{margin:8px}
