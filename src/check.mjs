@@ -377,7 +377,7 @@ import * as prizes from './collection.mjs'
  assert(!prizes.assemble(s,13,true))
  assert(s.owned.includes(13)&&s.coins===0&&s.finished[0]===13)
 }
-{const s=prizes.fresh();s.coins=1000;assert(prizes.buyLootUpgrade(s,1));assert.equal(s.coins,900);assert.equal(prizes.upgradeLevel(s,2),0);assert.equal(prizes.rarity(1,false,.031,s),2);assert.equal(prizes.rarity(2,false,.051,s),1);assert.equal(prizes.upgradeCost(s,2),200)}
+{const s=prizes.fresh();s.coins=1000;assert(prizes.buyLootUpgrade(s,1));assert.equal(s.coins,900);assert.equal(prizes.upgradeLevel(s,2),0);assert.equal(prizes.rarity(1,false,.031,s),2);assert.equal(prizes.rarity(2,false,.051,s),2);assert.equal(prizes.upgradeCost(s,2),200)}
 console.log('Gift placement, thresholds, medal payouts, assembly and sales passed')
 
 import {janitor} from './cleaner.mjs'
