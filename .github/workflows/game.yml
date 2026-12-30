@@ -31,7 +31,7 @@ jobs:
           node --input-type=module --check < dist/game.js
       - name: Refresh asset URLs on each release
         run: |
-          sed -Ei "s/(game\.js|cards\.css)\?v=[^\"]+/\1?v=$GITHUB_SHA/g" dist/index.html
+          sed -Ei "s/([a-zA-Z0-9_-]+\.(js|css))\?v=[^\"]+/\1?v=$GITHUB_SHA/g" dist/index.html
           echo "$GITHUB_SHA" > dist/revision.txt
       - name: Save the tested game
         uses: actions/upload-artifact@v7
