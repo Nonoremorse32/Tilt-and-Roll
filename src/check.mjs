@@ -102,7 +102,7 @@ for(const limbs of [[4,5],[4,5,3],[4,5,3,2]]){
 console.log('Speed, jump charges, tricks, landing damage, near misses and crawling passed')
 import {repair,fabrics,cast} from './plush.mjs'
 import {effects} from './effects.mjs'
-assert.equal(cast.length,5)
+assert.equal(cast.filter(Boolean).length,20)
 for(let type=1;type<fabrics.length;type++){
  const doll=rig(14),fx=effects([])
  for(const slot of [2,3,4,5])assert(doll.cut(slot))
@@ -120,7 +120,7 @@ for(let type=1;type<fabrics.length;type++){
  assert(doll.cut(slot)&&doll.cut(1))
  assert(!repair(doll,fx,{slot,type}))
 }
-console.log('All twelve limb materials, needle seals, moving joints and final head protection passed')
+console.log('All limb materials, needle seals, moving joints and final head protection passed')
 import {course,slotFor} from './course.mjs'
 import {salvage} from './plush.mjs'
 const map=course(14,25),clean=map.startBlades(14)
@@ -340,3 +340,41 @@ for(const kind of ['needle','snip','press']){
  pull(nozzle,p,.01,0);assert(p.bodies[0].getLinearVelocity().x>0)
 }
 console.log('Store events, spills, signs, hazard timing and vacuum passed')
+
+import * as prizes from './collection.mjs'
+{
+ const s=prizes.fresh()
+ for(const [time,rank,count] of [[165.01,1,1],[165,2,3],[105.01,2,3],[105,3,5],[220,1,1]]){
+  s.boxes=[]
+  assert.equal(prizes.finishLevel(s,1,time),rank)
+  assert.equal(s.boxes.length,count)
+ }
+ assert.equal(s.records[0],3)
+ assert.equal(s.times[0],105)
+ assert.deepEqual(prizes.odds,[.0025,.01,.025,.05])
+ for(let k=1;k<=4;k++){
+  const threshold=prizes.odds[k-1]
+  assert.equal(prizes.rarity(k,false,threshold-.00001),2)
+  assert.equal(prizes.rarity(k,false,threshold),1)
+  for(let j=0;j<50;j++){
+   const m=layout(36,undefined,k)
+   prizes.hideGifts(m,k)
+   assert(m.gifts.length>=6&&m.gifts.length<=9)
+   assert.equal(new Set(m.gifts.map(g=>g.d)).size,m.gifts.length)
+   for(const g of m.gifts)assert(m.blades.every(b=>b.d!==g.d||Math.abs(b.x-g.x)-b.drift>.245))
+  }
+ }
+ s.boxes=[0,1,2]
+ for(const rank of [0,1,2]){
+  const [id,j]=prizes.openBox(s)
+  assert.equal(prizes.tier(id),rank)
+  assert.equal(s.parts[id-13][j],1)
+ }
+ s.parts[0].fill(2)
+ assert(prizes.assemble(s,13,false))
+ assert(!prizes.assemble(s,13,false))
+ assert(prizes.assemble(s,13,true))
+ assert(!prizes.assemble(s,13,true))
+ assert(s.owned.includes(13)&&s.coins===100)
+}
+console.log('Gift placement, thresholds, medal payouts, assembly and sales passed')

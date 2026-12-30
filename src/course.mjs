@@ -15,8 +15,8 @@ export function course(width,height){
  }
  return attempts(blades,items,d+3,blood,used)
 }
-export function attempts(blades,items,finish,blood=[],used=[]){
- function available(){return roster.filter(i=>!used.includes(i))}
+export function attempts(blades,items,finish,blood=[],used=[],team=roster){
+ function available(){return team.filter(i=>!used.includes(i))}
  function begin(i){
   if(!available().includes(i))return false
   used.push(i);return true

@@ -19,21 +19,32 @@ export function tool(c,s,x,y,r){
  const ink='#502840',cream='#fff4cf',red='#ff4161',blue='#83e1f1',gold='#ffca50'
  const steel=c.createLinearGradient(-20,-17,21,12)
  ;['#45627c','#ffffff','#78b6d0','#efffff','#42637a'].forEach((v,i)=>steel.addColorStop(i/4,v))
- function box(x,y,w,h,f,k=5){c.fillStyle=f;c.beginPath();c.roundRect(x,y,w,h,k);c.fill()}
- function dot(x,y,r,f){c.fillStyle=f;c.beginPath();c.arc(x,y,r,0,7);c.fill()}
+ function box(x,y,w,h,f,k=5){
+  const g=c.createLinearGradient(x,y,x,y+h)
+  if(typeof f==='string'){
+   g.addColorStop(0,'#ffeece');g.addColorStop(.2,f);g.addColorStop(.7,f);g.addColorStop(1,'#523048')
+  }
+  c.fillStyle='#49273dcc';c.beginPath();c.roundRect(x+1,y+3,w,h,k);c.fill()
+  c.fillStyle=typeof f==='string'?g:f;c.beginPath();c.roundRect(x,y,w,h,k);c.fill()
+ }
+ function dot(x,y,r,f){
+  const g=c.createRadialGradient(x-r*.36,y-r*.46,0,x,y,r)
+  if(typeof f==='string'){g.addColorStop(0,'#fffbd9');g.addColorStop(.37,f);g.addColorStop(.78,f);g.addColorStop(1,ink)}
+  c.fillStyle=typeof f==='string'&&f!==ink?g:f;c.beginPath();c.arc(x,y,r,0,7);c.fill()
+ }
  function path(f,...a){c.beginPath();for(let i=0;i<a.length;i+=2)c.lineTo(a[i],a[i+1]);c.fillStyle=f;c.fill()}
  const p=s.phase||0,down=Math.max(0,Math.min(1,(p-.46)/.06,(.99-p)/.08))
  if(s.spent)c.globalAlpha=.27
- box(-26,-18,54,48,'#45204455',14)
- if(s.warning||s.live){
-  c.save();c.globalAlpha*=s.warning?.75:.32
-  box(-31,-30,62,60,s.warning?gold:red,14);c.restore()
- }
+ c.save();c.scale(1,.52)
+ const shadow=c.createRadialGradient(4,25,2,4,25,35)
+ shadow.addColorStop(0,'#37182eaa');shadow.addColorStop(1,'#37182e00')
+ c.fillStyle=shadow;c.fillRect(-32,-10,74,72);c.restore()
+ c.transform(1,.055,-.11,.96,0,-2)
  if(s.kind==='snip'){
   for(let side of [-1,1]){
    c.save();c.rotate(side*(.19+(1-down)*.47))
    path(ink,-5,8,-7,-22,0,-36,6,4);path(steel,-3,6,-5,-21,0,-33,4,4)
-   box(-4,1,8,21,red);dot(0,21,11,ink);dot(0,21,9,side>0?gold:red);dot(0,21,5,ink);c.restore()
+   box(-4,1,8,21,red);dot(0,21,11,ink);dot(0,21,9,side>0?gold:red);dot(0,21,5,ink);dot(0,21,4,steel);c.restore()
   }
   dot(0,0,7,ink);dot(0,0,4,cream)
  }else if(s.kind==='vacuum'){
@@ -49,14 +60,14 @@ export function tool(c,s,x,y,r){
  }else if(s.kind==='needle'||s.kind==='press'){
   box(-28,9,56,18,ink);box(-25,8,50,13,steel)
   box(12,-25,15,44,ink);box(15,-23,10,40,blue)
-  const h=down?15:-6
+  const h=-6+21*down
   box(-10,-20,6,h+21,steel)
   if(s.kind==='needle')path(ink,-11,h,-3,h,-7,h+10)
   else {box(-25,h-9,38,12,ink);box(-24,h-10,36,8,gold)}
   box(-25,-31,53,19,ink);box(-23,-29,49,14,s.kind==='press'?red:blue)
   for(let i=0;i<3;i++)dot(5+7*i,-22,2,cream)
  }else if(s.kind==='rollers'){
-  box(-29,-25,58,54,ink);box(-27,-24,54,47,red)
+  for(let k of [-1,1])box(k*24-5,-22,10,46,red)
   for(let k of [-1,1]){
    box(-22,k*10-8,44,16,steel)
    for(let i=0;i<5;i++){const a=-21+((i*9+p*45)%45);path(ink,a,k*10,a+5,k*10,a+2,0)}
@@ -78,6 +89,6 @@ export function tool(c,s,x,y,r){
   for(let a of [-4,4])for(let b of [-4,4])dot(a,b,2,ink)
   c.restore()
  }
- if(s.warning){dot(20,-26,11,ink);dot(20,-26,9,gold);box(18,-33,4,9,ink);dot(20,-20,2,ink)}
+
  c.restore()
 }

@@ -1,6 +1,9 @@
 import {slotFor} from './course.mjs'
 export const cast=[['Biscuit','Bear','Always hopeful'],['Pip','Bunny','Loves pain. Hates repairs.'],['Rex','Dino','Picks fights with saws'],['Mochi','Sloth','Could sleep through anything'],['Skipper','Penguin','Loves getting hurt']]
 export const fabrics=[['Bear','#bf773d',1,.24],['Bunny','#ff89bb',.68,.78],['Dino','#48c784',1.23,.17],['Sloth','#b39b83',1.15,.07],['Penguin','#374568',.83,.46],['Tiger','#ff872d',1.12,.34],['Zebra','#fff4de',.94,.39],['Giraffe','#ffce56',1.31,.19],['Snow leopard','#99e3ff',.82,.55],['Gorilla','#9164d5',1.65,.09],['Frog','#b3e644',.61,.87],['Star bunny','#fb4f90',.72,.74],['Panda','#403d58',1.38,.14]]
+import {species} from './collection.mjs'
+for(const [name,animal,color,power] of species){cast.push([name,animal,power]);fabrics.push([animal,color,1,.24])}
+cast.splice(5,0,...Array(8).fill(null))
 export function repair(r,fx,d){
  const i=d.slot
  if(r.over||i<2||i>5)return false
@@ -194,11 +197,7 @@ export function salvage(tile,cells,map,powers=[]){
    c.lineWidth=.07;c.strokeStyle=d.kind==='limb'?'#8affdd':'#ffde79';c.stroke()
    c.setLineDash([.11,.12]);c.beginPath();c.arc(0,0,.9,0,7);c.lineWidth=.028;c.stroke();c.setLineDash([])
    if(d.kind==='gift'){
-    c.fillStyle='#ea4170';c.fillRect(-.62,-.41,1.24,1.03)
-    c.fillStyle='#ff94a9';c.fillRect(-.69,-.5,1.38,.28)
-    c.fillStyle='#fff294';c.fillRect(-.115,-.48,.23,1.10)
-    for(let s of [-1,1])oval(c,s*.23,-.59,.26,.125,'#ffcf47',s*-.43)
-    c.fillStyle='#502643';c.font='900 .74px system-ui';c.textAlign='center';c.fillText('?',0,.44)
+    c.fillStyle='#72eac6';c.fillRect(-.58,-.18,1.16,.36);c.fillRect(-.18,-.58,.36,1.16)
    }else if(d.kind==='limb'){
     let cell=cells.find(j=>j.idx===d.slot)
     c.scale(1.08,1.08);c.drawImage(tile(d.slot,d.type,d.pattern),-1.6,-1.6,3.2,3.2)

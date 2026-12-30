@@ -1,0 +1,76 @@
+export const species=[
+ ['Maple','Puppy','#d59459','Presents pull in from farther away.'],
+ ['Miso','Kitten','#e6aa79','Jumps recharge two seconds faster.'],
+ ['Peaches','Piglet','#ff9eb5','Keep Peaches to earn 20% more on sales.'],
+ ['Sprout','Frog','#95d965','Jumps travel 25% farther.'],
+ ['Clover','Cow','#f3e9d6','Shrugs off half of each slowdown.'],
+ ['Cider','Red panda','#db703f','Starts with a star shield.'],
+ ['Petal','Axolotl','#ffbfd5','Repairs a lost limb every 30 seconds.'],
+ ['Bandit','Raccoon','#9997ae','20% chance to double a present pickup.'],
+ ['Puddle','Otter','#a36d51','Extra steering control after losing limbs.'],
+ ['Skipper','Penguin','#435275','Slides past harmless obstacles.'],
+ ['Ember','Baby dragon','#69c3ae','Burns through hazards for 1 second after jumping.'],
+ ['Prism','Unicorn','#ffe8ee','Earns a shield every three stars.'],
+ ['Sol','Phoenix','#ff7954','Survives one fatal hit per run.'],
+ ['Bramble','Jackalope','#d6a880','Starts with two more jumps.'],
+ ['Nova','Celestial fox','#8c82dd','Doubles legendary odds on picked-up presents.']
+]
+export const starters=[0,1,3],ids=[...starters,...species.map((_,i)=>i+13)]
+export const tiers=['Common','Rare','Legendary'],labels=['Body','Head','Left arm','Right arm','Left leg','Right leg']
+export const medals=['—','Bronze','Silver','Gold'],bonus=[0,1,3,5]
+export const odds=[.0025,.01,.025,.05]
+export const tier=id=>Math.floor((id-13)/5)
+export const medal=t=>t<=105?3:t<=165?2:1
+export function rarity(level,fox=false,r=Math.random()){
+ const chance=odds[level-1]*(fox?2:1)
+ return r<chance?2:r<chance+[.12,.17,.22,.27][level-1]?1:0
+}
+export function fresh(){
+ return {team:[...starters],owned:[...starters],coins:0,boxes:[],parts:species.map(()=>Array(6).fill(0)),records:[0,0,0,0],times:[0,0,0,0],level:1}
+}
+export function finishLevel(s,level,t){
+ const n=medal(t),i=level-1
+ s.records[i]=Math.max(s.records[i],n)
+ s.times[i]=Math.min(s.times[i]||Infinity,t)
+ for(let k=0;k<bonus[n];k++)s.boxes.push(rarity(level))
+ return n
+}
+export function openBox(s){
+ if(!s.boxes.length)return
+ const rank=s.boxes.shift(),i=rank*5+Math.floor(Math.random()*5),a=s.parts[i]
+ const missing=a.flatMap((n,j)=>n?[]:[j])
+ const j=missing.length&&Math.random()<.7?missing[Math.floor(Math.random()*missing.length)]:Math.floor(Math.random()*6)
+ a[j]++
+ return [i+13,j]
+}
+export function price(s,id){return [100,350,1500][tier(id)]*(s.owned.includes(15)?1.2:1)}
+export function assemble(s,id,sell){
+ const a=s.parts[id-13]
+ if(!a||!a.every(n=>n>0)||(!sell&&s.owned.includes(id)))return false
+ for(let j=0;j<6;j++)a[j]--
+ if(sell)s.coins+=price(s,id)
+ else s.owned.push(id)
+ return true
+}
+export function hideGifts(map,level){
+ const n=6+Math.floor(Math.random()*4)
+ const rows=map.blades.filter((b,i)=>(!i||map.blades[i-1].d!==b.d)&&!map.stars.some(a=>a.d===b.d))
+ map.gifts=Array.from({length:n},(_,i)=>{
+  const row=rows[Math.floor((i+.15+.7*Math.random())*rows.length/n)]
+  const spaces=[-.394,-.21,0,.21,.394].filter(x=>map.blades.every(b=>b.d!==row.d||Math.abs(b.x-x)-b.drift>.245)&&map.stars.every(a=>a.d!==row.d||Math.abs(a.x-x)>.13))
+  return {d:row.d,x:spaces[Math.floor(Math.random()*spaces.length)]??0,rank:rarity(level)}
+ })
+}
+export function present(c,x,y,u,r,t){
+ c.save();c.translate(x,y+Math.sin(t*3)*u*.1);c.scale(u/20,u/20);c.rotate(.065*Math.sin(t*3))
+ const [a,b,l]=[['#4ad5d3','#208cbb','#fff8db'],['#cc85fc','#6a3ab7','#e4edff'],['#ffdf50','#da7617','#fff2ba']][r]
+ const g=c.createLinearGradient(-18,-12,13,16);g.addColorStop(0,a);g.addColorStop(1,b)
+ const box=(x,y,w,h,f)=>{c.fillStyle=f;c.beginPath();c.roundRect(x,y,w,h,3);c.fill()}
+ c.shadowColor=r?a:'#53264f88';c.shadowBlur=r?13:4
+ box(-17,-11,34,30,g);c.shadowBlur=0;box(-18,-12,36,11,b);box(-20,-14,40,10,a);box(-4,-15,8,34,l)
+ c.strokeStyle=l;c.lineWidth=4
+ for(let k of [-1,1]){c.beginPath();c.ellipse(k*7,-19,8,4,k*-.58,0,7);c.stroke()}
+ c.font='900 11px system-ui';c.textAlign='center';c.fillStyle=b;c.fillText('?',0,11)
+ if(r)for(let i=0;i<r*3;i++){c.fillStyle=l;c.fillText('✦',23*Math.cos(t+i*4),23*Math.sin(t+i*4))}
+ c.restore()
+}
