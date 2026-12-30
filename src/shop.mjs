@@ -1,4 +1,4 @@
-import {catalog,furniturePrices,buyFurniture,appeal} from './plan.mjs'
+import {catalog,furniturePrices,buyFurniture,appeal,freshPlan,price as roomPrice} from './plan.mjs'
 import {browse} from './scrapbook.mjs'
 import {routes,tips,unlocked} from './store.mjs'
 import {bossGift,starterShop,boxTier,openBox,assemble,price,ids,tiers,tier,labels,medals,odds,starters,present} from './collection.mjs'
@@ -21,7 +21,8 @@ export function ticket(){
 const names=['Shop','Animals','Gifts','Team','Medals','Test','Scrapbook','Upgrades','Furniture']
 const D=document.createElement('dialog')
 D.id='shop';document.body.append(D)
-let page=0,msg='',mode=0,detail=null
+let page=0,msg='',mode=0,detail=null,computer=false
+export function openComputer(){computer=true;page=8;detail=null;msg='';draw();if(!D.open)D.showModal()}
 export const paused=()=>D.open
 const btn=(a,label,off=false)=>'<button data-act="'+a+'" '+(off?'disabled':'')+'>'+label+'</button>'
 const image=id=>'<canvas width="300" height="340" data-pet="'+id+'"></canvas>'
@@ -37,6 +38,10 @@ function draw(){
   html+=btn('play','Mission 1 · Level '+s.level+' · '+routes[s.level-1])+btn('tab5','Test Levels')+'<p>Find 6–9 ribboned presents in the aisle. Keep them even if all three plushies fall. Mint crosses repair limbs during a run.</p>'
   if(location.hash)html=btn('home','Return to my shop')+html
   html+=btn('tab6','★ Victory scrapbook')+btn('title','Main menu')
+ }else if(page===9){
+  html='<h2>Renovations</h2><p>Expand your workshop with a 10 × 10 room. Place purchased rooms in Build mode.</p><p>Stored rooms: '+(s.floorPlan?.stock||0)+'</p>'+btn('renovate','Buy expansion · $'+roomPrice,s.coins<roomPrice)
+ }else if(page===10){
+  html='<h2>Gift shop</h2><p>Each mystery gift contains three matching-rarity parts.</p>'+btn('buy','Buy a Level '+s.level+' present · $75',s.coins<75)
  }else if(page===8){
   html='<h2>Furniture boutique</h2><p>Shop appeal: '+(appeal(s.floorPlan)*100).toFixed(2)+'% · Purchased furniture earns tips only while placed.</p>'
   for(const [key,cost] of Object.entries(furniturePrices))html+='<h3>'+catalog[key][0]+'</h3><p>'+catalog[key][1]+' × '+catalog[key][2]+' · +'+(cost*.01).toFixed(2)+'% appeal</p>'+btn('furn_'+key,'Buy · $'+cost,s.coins<cost)
@@ -82,7 +87,7 @@ function draw(){
   html+=btn('tab6','★ Victory scrapbook')+btn('title','Main menu')
   html+=s.records[4]?'<h3>★ World 1 complete! ★</h3>':'<p>Finish each level to unlock the next. Beat Midnight Mail to face the boss.</p>'
  }
- D.innerHTML='<div class="top"><b>$'+s.coins+'</b><b>'+s.owned.length+'/19</b><button class="mixSettings">Sound</button>'+btn('close','Close ×')+'</div><nav>'+names.map((n,i)=>btn('tab'+i,n+(i===2&&s.boxes.length?' •':''),page===i&&detail==null)).join('')+'</nav><div class="room">'+html+'<div class="receipt">'+msg+'</div></div>'
+ D.innerHTML='<div class="top"><b>$'+s.coins+'</b><b>'+s.owned.length+'/19</b><button class="mixSettings">Sound</button>'+btn('close','Close ×')+'</div><nav>'+(computer?[[8,'Shop'],[9,'Renovations'],[7,'Upgrades'],[10,'Gifts']]:names.slice(0,7).map((n,i)=>[i,n])).map(([i,n])=>btn('tab'+i,n+(i===2&&s.boxes.length?' •':''),page===i&&detail==null)).join('')+'</nav><div class="room">'+html+'<div class="receipt">'+msg+'</div></div>'
  if(page===6)browse(D.querySelector('.scraps'),save.photos)
  for(const c of D.querySelectorAll('[data-pet]'))portrait(c,+c.dataset.pet)
  for(const c of D.querySelectorAll('[data-gift]'))present(c.getContext('2d'),55,46,29,+c.dataset.gift,0)
@@ -102,7 +107,7 @@ import {unwrap} from './unwrap.mjs'
 import {rarity,perk,perkCost,buyPerk,upgradeCatalog} from './collection.mjs'
 export function workshop(start,canTravel=()=>true){
  const menu=document.getElementById('menu')
- menu.onclick=()=>{page=0;detail=null;msg='';draw();D.showModal()}
+ menu.onclick=()=>{computer=false;page=0;detail=null;msg='';draw();D.showModal()}
  D.onclick=e=>{
   if(e.target.closest('[data-act=play],[data-act^=level],[data-act^=trial],a')&&!canTravel()){
    e.preventDefault();alert('Close the shop and finish serving customers before leaving.');return
@@ -124,6 +129,7 @@ export function workshop(start,canTravel=()=>true){
    if(i>=0)s.team[i]=s.team[mode]
    s.team[mode]=n;mode=(mode+1)%3
   }
+  if(a==='renovate'&&computer&&s.coins>=roomPrice){s.coins-=roomPrice;const p=s.floorPlan??=freshPlan();p.stock++;msg='Room purchased! Place it in Build mode.'}
   if(a.startsWith('furn_')&&buyFurniture(s,a.slice(5)))msg='Purchased! Find it in Build mode.'
   if(a.startsWith('perk')&&(n>=12||s.ticket)&&buyPerk(s,n))msg='Permanent upgrade purchased!'
   if(a==='keep'&&assemble(s,detail))msg='Unlocked! Choose this plush in Team.'

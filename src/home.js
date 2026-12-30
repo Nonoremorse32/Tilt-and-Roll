@@ -1,6 +1,6 @@
 import {business,dressShelf} from './business.mjs'
 import * as T from 'three'
-import {workshop,save,persist,paused,travel,ticket} from './shop.mjs'
+import {workshop,save,persist,paused,travel,ticket,openComputer} from './shop.mjs'
 import {group,clear,garden,building,furniture,keeper,ball,box,drum,ring,flower,pack} from './dollhouse.mjs'
 import {available,rotated,N,price,catalog,freshPlan,edge,near,roomAt,placed,snap,dims,canPlace,roomError,changeRoom,blocked,path,cell,bounds,inMap,outside,appeal,starterFurniture,furniturePrices} from './plan.mjs'
 const $=s=>document.querySelector(s)
@@ -437,7 +437,7 @@ function arrive(){
  }
  
  if(['counter','shelf','bench'].includes(item?.type)){keys.clear();store.visit(item)}
- else if(item?.type==='desk')menu(7)
+ else if(item?.type==='desk'){undoStack=[];openComputer()}
 }
 function advance(dt){
  const pos=player.g.position
