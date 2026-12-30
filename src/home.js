@@ -2,7 +2,7 @@ import {business,dressShelf} from './business.mjs'
 import * as T from 'three'
 import {workshop,save,persist,paused,travel,ticket} from './shop.mjs'
 import {group,clear,garden,building,furniture,keeper,ball,box,drum,ring,flower,pack} from './dollhouse.mjs'
-import {available,rotated,N,price,catalog,freshPlan,edge,near,roomAt,placed,snap,dims,canPlace,roomError,changeRoom,blocked,path,cell} from './plan.mjs'
+import {available,rotated,N,price,catalog,freshPlan,edge,near,roomAt,placed,snap,dims,canPlace,roomError,changeRoom,blocked,path,cell,bounds,inMap,outside} from './plan.mjs'
 const $=s=>document.querySelector(s)
 $('main').style.display='none'
 const ui=document.createElement('div');ui.id='home';document.body.append(ui)
@@ -71,7 +71,7 @@ function hint(msg,ms=2600){
 }
 function instruction(){
  const el=$('#guide')
- el.textContent=build?(selected?'Drag to move · Drop on the bar to store':tab===0?'Drag a handle · Tap walls to change them':tab===1?'Drag furniture onto the grid':tab===3?'Drag statue onto the front garden':'Drag decor onto the grid'):!['bench','shelf','counter'].every(t=>plan.items.some(i=>i.type===t))?'Build · Place a rebuild station, shelf and cashier':save.held?.qty?'Tap a shelf to stock your plushies':save.ticket?'Walk into your portal for Mission 1':'Stitch → Stock → Open · Mission 1 costs $25'
+ el.textContent=build?(selected?'Drag to move · Drop on the bar to store':tab===0?'Drag a handle · Tap walls to change them':tab===1?'Drag furniture onto the grid':tab===3?'Drag statue onto the grass grid':'Drag decor onto the grid'):!['bench','shelf','counter'].every(t=>plan.items.some(i=>i.type===t))?'Build · Place a rebuild station, shelf and cashier':save.held?.qty?'Tap a shelf to stock your plushies':save.ticket?'Walk into your portal for Mission 1':'Stitch → Stock → Open · Mission 1 costs $25'
 }
 function toggleWall(key){
  remember();selected=null
@@ -85,6 +85,7 @@ function toggleWall(key){
 function redraw(){
  clear(world);clear(items);renderer.shadowMap.needsUpdate=true
  building(world,plan,build)
+ if(build&&tab===3){const b=bounds(plan);const grid=group(world);for(let x=b.minX;x<b.maxX;x++)for(let z=b.minZ;z<5;z++){if(roomAt(plan,x+.5,z+.5))continue;box(grid,x+.5,-.465,z,.96,.015,.96,(x+z)%2?0xaddb92:0x8fc77d)}pack(grid)}
  objects=plan.items.map(i=>{
   const m=furniture(items,i.type),a=placed(plan,i)
   m.position.set(a.x,i.type==='statue'?-.39:0,a.z);m.rotation.y=i.turn*Math.PI/2;m.userData.item=i
@@ -191,7 +192,7 @@ function mode(flag){
  ui.classList.toggle('editing',build);player.g.visible=blob.visible=!build
  if(!build){
   const p=player.g.position
-  if(blocked(plan,p.x,p.z)||portalAt(p.x,p.z))spawn()
+  if(blocked(plan,p.x,p.z,true)||portalAt(p.x,p.z))spawn()
  }
  redraw();stock();resize();home();instruction()
 }
@@ -224,7 +225,7 @@ function preview(type){
 }
 function stock(){
  if(!build)return
- $('#tabs').querySelectorAll('button').forEach((b,j)=>{if(j===4)return;b.classList.toggle('active',j===tab);b.onclick=()=>{tab=j;selected=null;stock();redraw();if(j===0){frameBuilding();magnify(.7)}if(j===3){focus=v(first().x*N,5.5);zoom=1;camera()}instruction()}})
+ $('#tabs').querySelectorAll('button').forEach((b,j)=>{if(j===4)return;b.classList.toggle('active',j===tab);b.onclick=()=>{tab=j;selected=null;stock();redraw();if(j===0){frameBuilding();magnify(.7)}if(j===3){const b=bounds(plan);focus=v((b.minX+b.maxX)/2,(b.minZ+5)/2);span=Math.max(b.maxX-b.minX+2,(5-b.minZ+2)*W/Math.max(160,2*centerY-160));zoom=1;camera()}instruction()}})
  const bar=$('#stock');bar.replaceChildren()
  for(const type of groups[tab]){
   if(!available(plan,type))continue
@@ -295,15 +296,15 @@ function previewDrag(e){
   const type=d.type||d.item.type
   const i=type==='statue'?snap(plan,type,p.x,p.z,d.item?.turn||0,d.item?.id||0):window.shopDetails.snapNear(plan,type,p,d.item,snap,fits,placed)
   d.candidate=i
-  d.error=fits(plan,i)?'':type==='statue'?'Place on the front garden, clear of doors and road':i?'Keep doors, boxes and furniture clear':'Place inside a room'
+  d.error=fits(plan,i)?'':type==='statue'?'Place on an empty green grid square':i?'Keep doors, boxes and furniture clear':'Place inside a room'
   const a=i?placed(plan,i):p;X=a.x;Z=a.z;[w,h]=dims(i||{type:d.type||d.item.type})
   if(!d.model){
    d.model=furniture(ghost,d.type||d.item.type)
    d.model.rotation.y=(d.item?.turn||0)*Math.PI/2
   }
-  d.model.position.set(X,.18,Z);d.model.visible=!back
+  d.model.position.set(X,(d.type||d.item?.type)==='statue'?-.25:.18,Z);d.model.visible=!back
  }
- marker.visible=!back;marker.position.set(X,.09,Z);marker.scale.set(w,1,h)
+ marker.visible=!back;marker.position.set(X,(d.type||d.item?.type)==='statue'?-.43:.09,Z);marker.scale.set(w,1,h)
  marker.material.color.set(d.error?0xff3355:0x19c99e);dirty=true
  $('#guide').textContent=back?'Release to store':d.error||'Release to place'
 }
@@ -342,7 +343,7 @@ window.addEventListener('pointermove',e=>{
   const p=floorPoint(e);focus.x+=d.origin.x-p.x;focus.z+=d.origin.z-p.z;clampView();camera()
  }else if(d.walk){
   const p=floorPoint(e)
-  if(roomAt(plan,p.x,p.z))walk(p)
+  if(inMap(plan,p.x,p.z))walk(p)
  }else previewDrag(e)
 })
 function endPointer(e){
@@ -354,10 +355,11 @@ function endPointer(e){
  cancelDrag()
  if(e.type==='pointercancel'||d.scrolling)return instruction()
  if(d.walk){
-  if(!d.started)walk(floorPoint(e),d.item)
+  if(!d.started)walk(floorPoint(e),d.item?.type==='statue'?null:d.item)
   return
  }
  if(!d.started){
+  if(d.new&&d.type==='statue'){selected=null;hint('Drag statue onto the green grass grid');return}
   if(d.pan){
    const {x,z}=d.origin
    const join=handles.find(h=>h.key&&Math.abs(x-h.x)<(h.vertical?.39:4.76)&&Math.abs(z-h.z)<(h.vertical?4.76:.39))
@@ -400,7 +402,7 @@ function walk(p,item){
  let routes=[]
  if(item?.type==="portal"&&portalAt(start.x,start.z)===item&&!store.occupied()){guide?.portal();return}
  if(item?.crate){
-  const route=path(plan,start,placed(plan,item))
+  const route=path(plan,start,placed(plan,item),true)
   if(route)routes.push(route)
  }else if(item){
   const a=placed(plan,item),[w,h]=dims(item),gate=item.type==='portal'||item.type==='rug'
@@ -409,12 +411,12 @@ function walk(p,item){
    for(const [dx,dz] of gate?[[0,0]]:[[1,0],[-1,0],[0,-1],[0,1]]){
     const t=v(a.x+x+dx,a.z+z+dz)
     if(!blocked(plan,t.x,t.z)&&roomAt(plan,t.x,t.z)?.id===item.room){
-     const route=path(plan,start,t);if(route)routes.push(route)
+     const route=path(plan,start,t,true);if(route)routes.push(route)
     }
    }
   }
  }else{
-  const route=path(plan,start,p);if(route)routes.push(route)
+  const route=path(plan,start,p,true);if(route)routes.push(route)
  }
  if(!routes.length){steps=[];target=null;return hint('No path · Check walls and furniture')}
  const spot=item&&store.customerSpot(item)
@@ -443,7 +445,7 @@ function advance(dt){
   const x=Number(keys.has('d')||keys.has('arrowright'))-Number(keys.has('a')||keys.has('arrowleft'))
   const z=Number(keys.has('s')||keys.has('arrowdown'))-Number(keys.has('w')||keys.has('arrowup'))
   const dest=v(cell(pos.x)+x,cell(pos.z)+z)
-  const route=path(plan,pos,dest)
+  const route=path(plan,pos,dest,true)
   if(route?.length&&route.length<=2)steps=route
  }
  const next=steps[0]
@@ -470,7 +472,8 @@ function advance(dt){
  }
  if(next)window.plushAudio.fx('step')
  player.animate(performance.now()*.001,!!next)
- blob.position.set(pos.x,.086,pos.z)
+ pos.y=roomAt(plan,pos.x,pos.z)?0:pos.z>=5?-.28:-.46
+ blob.position.set(pos.x,pos.y+.086,pos.z)
 }
 window.onkeydown=e=>{if(!build&&!paused()&&!guide?.paused()&&!store.modal.open)keys.add(e.key.toLowerCase())}
 window.onkeyup=e=>keys.delete(e.key.toLowerCase())
@@ -506,7 +509,7 @@ function frame(t){
  const i=plan.items.find(o=>o.id===selected)
  if(build&&!drag&&i){
   const a=placed(plan,i),[w,h]=dims(i)
-  marker.visible=true;marker.material.color.set(0x19c99e);marker.position.set(a.x,.09,a.z);marker.scale.set(w+.15,1,h+.15)
+  marker.visible=true;marker.material.color.set(0x19c99e);marker.position.set(a.x,outside(i)?-.43:.09,a.z);marker.scale.set(w+.15,1,h+.15)
  }else if(!drag)marker.visible=false
  if(!build){for(const [j,o] of ambient.entries()){o.position.y=1.3+.4*Math.sin(t*.002+j);o.position.x=first().x*N+3.5*Math.sin(t*.0007+j*2);o.position.z=5.6+.6*Math.cos(t*.001+j);o.rotation.y=t*.003+j;o.scale.y=.65+.35*Math.sin(t*.018+j)}}
  window.shiftLife.tiles(marker,build);renderer.render(scene,cam);guide?.position?.();dirty=false
