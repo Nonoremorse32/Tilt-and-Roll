@@ -1,3 +1,7 @@
+import {pose,accent,tail} from './antics.mjs'
+import {announce,expire,silence} from './pa.mjs'
+import {janitor,sweepArt} from './cleaner.mjs'
+let cleaner,zone=1,welcomed=false
 import {model} from './models.mjs'
 import {workshop,save,persist,paused} from './shop.mjs'
 import {finishLevel,bonus,medals,tiers,present,hideGifts,odds} from './collection.mjs'
@@ -212,7 +216,7 @@ function select(fresh){
 }
 function finish(won){
  if(done)return
- done=true
+ done=true;silence()
  if(won)capture('FINISH LINE');else memories.push(photos.death())
  $('jump').hidden=true;$('reset').hidden=true;$('restart').hidden=true
  const more=!won&&map.available().length
@@ -248,6 +252,7 @@ function finish(won){
 $('change').onclick=()=>select(true)
 $('restart').onclick=()=>select(true)
 function reset(){
+ silence();cleaner=janitor();zone=1;welcomed=false;map.reaction=-10
  lastShelf=-10;stars=0;starShield=id===18;revive=id===25;flame=0;regen=30;for(const s of map.stars||[])s.taken=false
  carts=(map.carts||[]).filter(cart=>!cart.broken).map(cart=>({...cart,source:cart}));lastCart=-10
  survival=lastStitch()
@@ -331,6 +336,7 @@ function drawPiece(i,u){
  const damage=Math.min(4,hits),type=puppet.types[i],impact=Math.max(0,1-(clock-landingAt)/.32)
  const flop=!free&&impact>0&&style==='face'&&i===1
  const custom=skin.naturalWidth&&cos>=0&&!flop
+ if(!free&&!puppet.solo&&custom&&!puppet.over&&clock>=hurt)pose(c,id,i,clock,speed,air)
  if(i===1&&!custom&&id<13)earsExtra(c,id,clock,wind,puppet.plush.ears,damage,cos<0)
  // A short fur overlap under the pivot closes the seam even at extreme angles.
  if(!free&&i&&!puppet.solo){
@@ -379,6 +385,7 @@ function drawPiece(i,u){
  if(puppet.solo&&!puppet.over)mood=id===1?'happy':'fear'
  const sleepy=id===3&&!puppet.solo,joy=(id===4||id===1)&&mood==='happy'
  face(c,mood,sleepy?Math.max(.69,blink):blink,gaze+(id===1?.14*Math.sin(clock*39):0),clock,sleepy||joy||id===1?0:Math.min(puppet.loose.size,4),down,sleepy?{pose:'',tired:0}:joy?{pose:'cheer',tired:0}:move,id)
+ if(!shock&&!puppet.over&&!puppet.solo&&damage<3)accent(c,id,clock,air)
  details(c,id,clock,wind,damage,shock,puppet.over)
  if(id===1)pip(c,clock,love,angry,custom)
  }
@@ -410,6 +417,11 @@ function fatal(){
 }
 function step(dt){
  clock+=dt
+ if(shopping){
+  expire(clock)
+  if(!welcomed&&clock>1.55){welcomed=true;announce('welcome',clock)}
+  if(zone<5&&dist>=map.zones[zone-1].end)announce('zone',clock,++zone)
+ }
  if(clock>1.3)$('incoming').hidden=true
  if(clock>nextBlink+.09)nextBlink=clock+1.45+Math.random()*3.6;
  const land=air>0&&air<=dt;
@@ -450,6 +462,7 @@ function step(dt){
     cart.hit=clock;cart.source.broken=true;stars+=5;starShield=true;refund();pop('+5 stars & a jump!')
    }
   }else if(id!==22&&bump(cart,puppet,width,dist,air,clock)){
+   if(shopping)announce("cart",clock)
    lastCart=clock;cart.source.broken=true;scatter(map,cart,clock)
   }
  }
@@ -460,7 +473,7 @@ function step(dt){
    if(id===27&&g.rank<2&&Math.random()<odds[map.level-1]/(1-odds[map.level-1]))g.rank=2
    const extra=id===20&&Math.random()<.2
    save.boxes.push(g.rank);if(extra)save.boxes.push(g.rank)
-   persist();pop(tiers[g.rank]+(extra?' ×2!':' present!'))
+   persist();if(Math.random()<.35)announce('gift',clock);pop(tiers[g.rank]+(extra?' ×2!':' present!'))
   }
   if(Math.abs(p.x)>width/2-1.8&&clock-lastShelf>.7){
    lastShelf=clock
@@ -511,6 +524,11 @@ function step(dt){
  if(powers[8]||spares.length)returns.push({slot:hit,elastic:!!powers[8]&&!spares.length,time:clock+(spares.length?.34:3),type:puppet.types[hit],pattern:patterns.has(hit)})
  }
  if(hit>1)falling.push({slot:hit,type:puppet.types[hit],pattern:patterns.has(hit),time:clock})
+ if(shopping){
+  map.reaction=clock
+  if(hit>1)cleaner.call(clock,focus().x/width)
+  announce(puppet.loose.size===4?'last':'tear',clock,zone)
+ }
  hits++;damaged=true;move.hurt(clock)
  missing=hit;glance=clock+.91;coat.tear(hit);hurt=clock+.82;fx.tear(puppet,hit,clock,lift());
  if(puppet.loose.size===4)enterLast()
@@ -521,6 +539,7 @@ function step(dt){
   const body=puppet.bodies[f.slot],p=body.getWorldCenter()
   if(clock-f.time<.23&&body.isActive()&&p.y<cy/unit-1)return true
   const drop=map.drop(f.slot,f.type,p.x/width,dist-p.y,f.pattern);const ret=returns.find(q=>q.slot===f.slot);if(ret)ret.drop=drop
+  if(shopping)cleaner.drop(drop,!!ret)
   body.setActive(false)
   return false
  })
@@ -552,6 +571,7 @@ function step(dt){
  const before=new Set(puppet.loose)
  loot.position(dist,width,h/unit)
  if(!puppet.solo)loot.tick(puppet,clock,dt,travel,air,move,fx,d=>{
+   if(shopping&&before.size)announce('repair',clock)
    survival.collect()
    missing=[...puppet.loose].at(-1)||0
    if(d.kind!=='needle'){
@@ -577,6 +597,7 @@ function step(dt){
  gaze+=(aim-gaze)*dt*14
  down+=((behind?-1:checking||peeking?1:0)-down)*dt*14
  fx.step(puppet,dt,clock,lift(),travel,land);
+ if(shopping)cleaner.tick(clock,dist,width,fx,map,()=>announce("steal",clock))
  if(dist>=map.finish&&!puppet.over)finish(true)
 }
 function disc(radius,color){c.fillStyle=color;c.beginPath();c.arc(0,0,radius,0,Math.PI*2);c.fill()}
@@ -625,6 +646,7 @@ function paint(){
  }
  $('bar').style.width=Math.min(100,100*dist/map.finish)+'%'
  for(const f of map.blood){
+  if(f.clean)continue
   const y=cy+(f.d-dist)*unit
   if(y<0||y>h)continue
   c.beginPath();c.ellipse(w/2+f.x*width*unit,y,f.length*unit,f.r*unit,-f.a,0,7)
@@ -648,6 +670,7 @@ function paint(){
   if(cart.event&&y>0&&y<h)weather(c,cart,w/2+cart.x*width*unit,y,unit,clock,w,h)
   if(y>-5*unit&&y<h+5*unit)drawCart(c,w/2+cart.x*width*unit,y,unit,cart,clock)
  }
+ if(shopping)sweepArt(c,cleaner.bot,clock,w,cy,width,unit,plushPart)
  let u=lift();
  c.save()
  if(!run&&!$("draft").hidden&&h>470){
@@ -665,6 +688,7 @@ function paint(){
  const body=puppet.bodies[0],p=body.getPosition()
  c.save();c.translate(w/2+p.x*unit,cy-(p.y*(1+.23*u)+2.05*u)*unit);c.scale(unit*(1+.23*u),unit*(1+.23*u));c.scale(...landingScale(style,clock-landingAt,puppet.plush.squash));c.rotate(move.angle-body.getAngle())
  if(!puppet.solo&&!puppet.over){
+ tail(c,id,clock)
  if(id>=13)model(c,6,id)
  quiver(c,spares.length,clock)
  if(guard.bubble||clock<shield){

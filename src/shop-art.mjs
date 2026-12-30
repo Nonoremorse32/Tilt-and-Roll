@@ -27,6 +27,14 @@ function runner(color){
  }
  box(76,0,248,360,0,'#753944');box(78,0,244,360,0,gold)
  box(82,0,236,360,0,shade(c,82,0,318,0,color,color,color,color,color))
+ for(let k of [-1,1]){
+  c.save();c.translate(200,0);c.scale(k,1)
+  box(50,0,68,360,0,shade(c,50,0,118,0,'#49274b00','#49274b10','#49274b42'))
+  for(let y=18;y<360;y+=45){
+   dot(101,y,2,'#fff8cc8a');dot(101,y+4,1,'#fff8cc61')
+  }
+  c.restore()
+ }
  for(let x of [88,312])for(let y=1;y<360;y+=10)line(x,y,x,y+5,1.5,'#ffdfacbd')
  for(let y=0;y<360;y+=4)line(83,y,317,y,.6,'#fff1')
  for(let i=0;i<4;i++){
@@ -44,7 +52,7 @@ function runner(color){
 }
 export function aisle(c,map,w,h,cy,dist,u,t){
  const y=d=>cy+(d-dist)*u
- const {box,dot}=kit(c)
+ const {box,dot,line}=kit(c)
  c.save();c.scale(w/400,w/400)
  const base=y(0)*400/w,limit=h*400/w
  for(const z of map.zones){
@@ -76,7 +84,10 @@ export function aisle(c,map,w,h,cy,dist,u,t){
   dot(0,3,15,'#83562144');c.beginPath()
   for(let j=0;j<10;j++){const r=j%2?8:16;c.lineTo(Math.sin(j*.6283)*r,-Math.cos(j*.6283)*r)}
   c.closePath();c.fillStyle='#ffcf38';c.fill();c.strokeStyle='#fff9c6';c.lineWidth=2;c.stroke()
-  for(let k of [-3,3])dot(k,-1,1.3,ink,2)
+  for(let k of [-3,3]){dot(k,-1,1.3,ink,2);dot(k*1.8,2,1.7,'#f68563',1)}
+  c.beginPath();c.arc(0,1,1.9,.12,3.02);c.lineWidth=1;c.strokeStyle=ink;c.stroke()
+  const blink=Math.max(0,Math.sin(t*4+star.d))
+  if(blink>.05){line(13, -11-blink*5,13,-11+blink*5,1.7,cream);line(13-blink*3,-11,13+blink*3,-11,1.7,cream)}
   c.restore()
  }
  const gate=y(map.finish)*400/w,open=Math.min(1,Math.max(0,(dist-map.finish+10)/7))

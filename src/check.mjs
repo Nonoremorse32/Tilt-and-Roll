@@ -378,3 +378,23 @@ import * as prizes from './collection.mjs'
  assert(s.owned.includes(13)&&s.coins===100)
 }
 console.log('Gift placement, thresholds, medal payouts, assembly and sales passed')
+
+import {janitor} from './cleaner.mjs'
+{
+ for(const reserved of [true,false]){
+  const crew=janitor(),drop={d:10,x:0},floor={blood:[{d:10,x:0},{d:42,x:.4}]}
+  let reports=0,passes=0
+  const fx={sweep(){passes++}}
+  crew.call(3,0)
+  crew.drop(drop,reserved)
+  crew.bot.grab=true
+  for(let i=0;i<360;i++)crew.tick(3+i/120,10,15,fx,floor,()=>reports++)
+  assert.equal(reports,reserved?0:1)
+  assert.equal(!!drop.taken,!reserved)
+  assert(floor.blood[0].clean&&!floor.blood[1].clean&&passes)
+  assert.equal(crew.bot,null)
+  crew.call(7,0);assert.equal(crew.bot,null)
+  crew.call(22,0);assert(crew.bot)
+ }
+}
+console.log('Cleanup passes, saved stains, limb pickup and repair protection passed')

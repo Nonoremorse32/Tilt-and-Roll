@@ -1,3 +1,4 @@
+import {pose,accent,tail} from './antics.mjs'
 export const skin=new Image()
 skin.src='plush.webp'
 const rows={
@@ -57,16 +58,18 @@ export function quiver(c,count,t){
 
 import {model} from './models.mjs'
 import {face} from './face.mjs'
-export function portrait(canvas,id){
+export function portrait(canvas,id,t=null){
  const c=canvas.getContext('2d')
  function paint(){
   c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,canvas.width,canvas.height)
   const scale=canvas.height/(id===1?7.25:6.65);c.setTransform(scale,0,0,scale,canvas.width/2,canvas.height*(id===1?.642:.575))
+  if(t!=null)tail(c,id,t)
   if(id>=13)model(c,6,id)
   const pos=[[0,0],[0,-.38],[-.7,-.27],[.7,-.27],[-.4,.75],[.4,.75]]
   for(let j of [4,5,2,3,0,1]){
-   c.save();c.translate(...pos[j]);plushPart(c,j,id)
-   if(j===1)face(c,'normal',0,0,0,0,0,{},id)
+   c.save();c.translate(...pos[j]);if(t!=null)pose(c,id,j,t);plushPart(c,j,id)
+   if(j===1)face(c,'normal',t==null?0:Math.max(0,1-Math.abs(t%3-2.5)*9),0,t||0,0,0,{},id)
+   if(j===1&&t!=null)accent(c,id,t)
    c.restore()
   }
  }

@@ -37,3 +37,8 @@
  #shop .model canvas{animation:welcomePlush .32s ease-out}
  @keyframes welcomePlush{from{transform:translateY(8px) scale(.94)}70%{transform:translateY(-3px) scale(1.02)}}
 }
+#pa{position:absolute;z-index:3;pointer-events:none;top:44px;left:50%;transform:translateX(-50%);width:max-content;max-width:84%;padding:6px 12px 7px 8px;border-radius:16px;color:#49273d;background:#fff4d9f5;box-shadow:0 3px #a05155,0 6px 12px #35124033;font:800 13px/1.25 system-ui}
+#pa:not([hidden]){display:flex;align-items:center;gap:8px}
+#pa b{padding:5px;border-radius:9px;color:#fff;background:#a63955;font-size:11px}
+section:has(#stitch:not([hidden])) #pa{top:76px}
+@media(max-height:540px){#pa{top:3px;font-size:11px}section:has(#pa:not([hidden])) #stats{visibility:hidden}}

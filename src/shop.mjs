@@ -1,6 +1,7 @@
+import {toggleVoice,canSpeak,voiced,hush} from './pa.mjs'
 import {fresh,openBox,assemble,price,ids,tiers,tier,labels,medals,odds,starters,present} from './collection.mjs'
 import {cast} from './plush.mjs'
-import {portrait} from './skins.mjs'
+import {portrait,skin} from './skins.mjs'
 const key='hugShop18'
 export let save=fresh()
 let safe=true
@@ -26,6 +27,7 @@ function draw(){
   html='<div class="window"><div class="valance"></div><h2>Hug & Stitch</h2><small>PLUSH TOY WORKSHOP</small><div class="shelf">'+s.team.map(card).join('')+'</div></div>'
   html+='<div class="shopgrid">'+btn('tab2','<canvas width="110" height="90" data-gift="1"></canvas>Gift chest · '+s.boxes.length)+btn('tab1','<em>✂</em>Workbench · '+ids.filter(complete).length+' ready')+'</div>'
   html+=btn('play','Start fresh · Level '+s.level)+'<p>Find 6–9 ribboned presents in the aisle. Keep them even if all three plushies fall. Mint crosses repair limbs during a run.</p>'
+  if(canSpeak())html+=btn('voice','Store announcements · '+(voiced()?'Voice + captions':'Captions only'))
  }else if(page===1){
   if(detail==null){
    html='<h2>All stuffed animals</h2><p>Tap any plush to see its model, ability and parts.</p>'
@@ -58,17 +60,28 @@ function draw(){
  D.innerHTML='<div class="top"><b>★ '+s.coins+' coins</b><b>'+s.owned.length+'/18</b>'+btn('close','Close ×')+'</div><nav>'+names.map((n,i)=>btn('tab'+i,n+(i===2&&s.boxes.length?' •':''),page===i&&detail==null)).join('')+'</nav><div class="room">'+(!safe?'<p>Storage unavailable. Progress is temporary.</p>':'')+html+'<div class="receipt">'+msg+'</div></div>'
  for(const c of D.querySelectorAll('[data-pet]'))portrait(c,+c.dataset.pet)
  for(const c of D.querySelectorAll('[data-gift]'))present(c.getContext('2d'),55,46,29,+c.dataset.gift,0)
+ const model=D.querySelector('.model canvas')
+ if(model&&skin.complete){
+  let last=-100
+  function animate(t){
+   if(!D.open||!model.isConnected)return
+   if(t-last>45){portrait(model,+model.dataset.pet,t/1000);last=t}
+   requestAnimationFrame(animate)
+  }
+  requestAnimationFrame(animate)
+ }
  D.scrollTop=0
 }
 import {rarity} from './collection.mjs'
 export function workshop(start){
  const menu=document.getElementById('menu')
- menu.onclick=()=>{page=0;detail=null;msg='';draw();D.showModal()}
+ menu.onclick=()=>{hush();page=0;detail=null;msg='';draw();D.showModal()}
  D.onclick=e=>{
   const a=e.target.closest('button')?.dataset.act
   if(!a)return
   const n=Number(a.match(/\d+$/)?.[0]),s=save
   msg=''
+  if(a==='voice'){toggleVoice();e.target.textContent='Store announcements · '+(voiced()?'Voice + captions':'Captions only');return}
   if(a==='close'){D.close();return}
   if(a.startsWith('tab')){page=n;detail=null}
   if(a.startsWith('see')){page=1;detail=n}

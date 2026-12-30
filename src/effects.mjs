@@ -81,7 +81,10 @@ export function effects(cells,record=()=>{}){
   }
   c.restore()
  }
- return {step,tear,draw,close,final(r){
+ return {step,tear,draw,close,sweep(x,y){
+  marks=marks.filter(f=>Math.hypot(f.x-x,f.y-y)>1.38)
+  spray=spray.filter(f=>!f.cotton||Math.hypot(f.x-x,f.y-y-f.z*.42)>1.58)
+ },final(r){
   const p=r.bodies[1].getWorldCenter()
   burst(p,40,38,1.25);stain(p.x,p.y,.46,0,.67)
  }}

@@ -41,15 +41,26 @@ export function showroom(renderer,deck){
     }
     const box=(...args)=>put(bricks,...args)
     const ball=(x,y,z,a,b,color,d=a)=>put(balls,x,y,z,a,b,d,color)
-    function face(x,y,z,size,f,bunny=false){
+    function face(x,y,z,size,f,bunny=false,mood=0){
+     const look=Math.max(-1,Math.min(1,(cy*400/w-pos-y)/105))
+     const shock=mood===2
+
      for(let k of [-1,1])ball(x+k*size*.35,y-size*.37,z,size*.36,size*(bunny?.8:.36),f)
      ball(x,y,z,size,size*.9,f)
      ball(x,y+size*.16,z+size*.4,size*.48,size*.34,milk,size*.22)
      for(let k of [-1,1]){
-      ball(x+k*size*.2,y,z+size*.45,size*.115,size*(wave>.97?.035:.14),dark,size*.1)
+      const eye=x+k*size*.2-1.25,ey=y+look*2
+      if(shock)ball(eye,ey,z+size*.44,6,7,milk,4)
+      ball(eye,ey,z+size*.49,size*.125,size*(!mood&&wave>.97?.035:.16),dark,size*.11)
+      ball(eye-.6,ey-.88,z+size*.546,1.2,1.2,0xffffff)
       ball(x+k*size*.32,y+size*.1,z+size*.36,size*.15,size*.09,0xf68384,size*.1)
      }
      ball(x,y+size*.11,z+size*.53,size*.13,size*.09,dark,size*.08)
+     if(shock)ball(x,y+size*.26,z+size*.53,6,8,dark,4)
+     if(mood===3){
+      ball(x,y+size*.24,z+size*.53,7,4,dark,4)
+      ball(x,y+size*.27,z+size*.6,4,2,0xff8296)
+     }
     }
     // Little breaks in the shelves for wandering customers.
     if(seed%9===3){
@@ -74,11 +85,26 @@ export function showroom(renderer,deck){
     for(let j=-1;j<=1;j++){
      const y=46*j,f=palette[(seed+2+j)%5]
      box(176,y+19,14,48,5,9,wood);box(176,y+17,19,46,3,3,0xffda90)
-     if(zone.stock==='bear'){
-      if(seed%5===2&&j===0)continue
-      ball(170,y+6,17,24,23,f)
-      face(170,y-5,26,28,f,seed%3===1)
-      for(let k of [-1,1])ball(170+k*12,y+7+(k>0?wave*4:0),26,9,12,f)
+     if(zone.stock==='bear'||j===-1&&seed%2===0||j===1&&seed%2===1){
+      const elapsed=t-map.reaction
+      const startled=elapsed>=0&&elapsed<2.65
+      const clap=(i%4+4)%4===1&&side===1&&j===(seed%2?1:-1)
+      const mood=startled?(clap?3:(seed+j)%2?1:2):0
+      const v=mood?Math.sin(elapsed*19+seed):0
+      const Y=y-(mood?3+Math.abs(v)*3:0)
+      const fur=clap?0xdb9350:f
+      ball(170,Y+6,17,24,23,fur)
+      face(170,Y-5,26,30,fur,!clap&&seed%3===1,mood)
+      for(let k of [-1,1]){
+       if(mood===1)ball(169+k*6,Y-5,45,13,15,fur)
+       else if(mood===2)ball(170+k*14,Y-1+v*3,36,8,11,fur)
+       else if(mood===3)ball(170+k*(7+3*v),Y+9,43,10,11,fur)
+       else ball(170+k*12,Y+7+(k>0?wave*4:0),26,9,12,fur)
+      }
+      if(mood===2){
+       box(156,Y-20,43,3,7,3,0xffda46,.36)
+       ball(158,Y-14,43,3,3,0xffda46)
+      }
      }else if(zone.stock==='tank'){
       box(171,y,16,35,40,12,0x56b8db)
       ball(170,y,23,32,33,0xa5f3ff,14)
@@ -109,7 +135,7 @@ export function showroom(renderer,deck){
       box(x,-43,31,1,36,1,milk);ball(x,-55-k%2*12,43,19,25,palette[(seed+k)%5])
      }
     }
-    if(seed%6===0)face(164,0,48,42,0xf2bb84)
+    
    }
   }
   for(let batch of [bricks,balls]){
