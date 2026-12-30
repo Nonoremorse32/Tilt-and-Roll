@@ -15,9 +15,11 @@ export function placed(p,i){
 }
 export function snap(p,type,x,z,turn=0,id=0){
  if(type==='statue'){
-  const r=p.rooms.find(r=>r.z===0&&Math.abs(x-r.x*N)<5)
-  if(!r||z<5||z>7)return null
-  return {id,type,turn,room:r.id,x:x-r.x*N<0?-3.5:3.5,z:6.5}
+  const r=p.rooms.filter(r=>r.z===0).sort((a,b)=>Math.abs(x-a.x*N)-Math.abs(x-b.x*N))[0]
+  if(!r)return null
+  const [w,h]=dims({type,turn})
+  const X=Math.round(x-w/2)+w/2,Z=Math.round(z-h/2)+h/2
+  return {id,type,turn,room:r.id,x:X-r.x*N,z:Z}
  }
  const r=roomAt(p,x,z)
  if(!r)return null
@@ -28,7 +30,10 @@ export function snap(p,type,x,z,turn=0,id=0){
 export function canPlace(p,i){
  if(!i)return false
  const [w,h]=dims(i)
- if(i.type==='statue')return p.rooms.some(r=>r.id===i.room&&r.z===0)&&Math.abs(i.x)===3.5&&i.z===6.5&&!p.items.some(j=>j.id!==i.id&&j.type==='statue'&&j.room===i.room&&j.x===i.x)
+ if(i.type==='statue'){
+  const r=p.rooms.find(r=>r.id===i.room);if(!r)return false
+  const a=placed(p,i);return a.z-h/2>=5&&a.z+h/2<=7.5&&Math.abs(i.x)+w/2<=8&&!p.rooms.some(o=>o.z===0&&Math.abs(a.x-o.x*N)<1.8+w/2)&&!p.items.some(j=>{if(j.id===i.id||j.type!=='statue')return false;const b=placed(p,j),[u,v]=dims(j);return Math.abs(a.x-b.x)<(w+u)/2&&Math.abs(a.z-b.z)<(h+v)/2})
+ }
  if(Math.abs(i.x)+w/2>5||Math.abs(i.z)+h/2>5)return false
  const r=p.rooms.find(o=>o.id===i.room)
  if(!r)return false
