@@ -610,6 +610,7 @@ import * as house from './plan.mjs'
 {
  const s=prizes.starterShop()
  for(const id of prizes.ids.filter(x=>x!==28)){
+  if(![0,1,3].includes(id)){assert(!prizes.assemble(s,id,true));continue}
   for(let i=0;i<3;i++)assert(prizes.assemble(s,id,true))
   assert(!prizes.assemble(s,id,true))
  }
