@@ -66,3 +66,4 @@
 .snugPoint:active{transform:translate(-50%,-50%) scale(.97)}
 .storybook .print{isolation:isolate}
 @media(max-height:680px) and (orientation:portrait){.storybook .print{width:36dvh}.storybook aside{padding:4px 8px}}
+.storybook.paused aside{animation:none;opacity:1}
