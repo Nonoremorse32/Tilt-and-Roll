@@ -107,3 +107,5 @@
 .storybook button[hidden]{display:none}
 
 #home #placard,.snugPoint{animation:none!important;transition:none!important;will-change:left,top}
+
+#till.bench{overflow-anchor:none} #till.bench .choices button{transition:none!important} #till.bench .snugGlow{animation:none!important}
