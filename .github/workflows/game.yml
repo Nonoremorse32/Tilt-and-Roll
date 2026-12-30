@@ -1,4 +1,4 @@
-name: Build and test Tilt and Roll
+name: Build, test and publish Tilt and Roll
 on:
   push:
     branches: [main]
@@ -29,6 +29,10 @@ jobs:
             test -s "$file" || { echo "Missing $file"; exit 1; }
           done
           node --input-type=module --check < dist/game.js
+      - name: Refresh asset URLs on each release
+        run: |
+          sed -Ei "s/(game\.js|cards\.css)\?v=[^\"]+/\1?v=$GITHUB_SHA/g" dist/index.html
+          echo "$GITHUB_SHA" > dist/revision.txt
       - name: Save the tested game
         uses: actions/upload-artifact@v7
         with:
@@ -36,3 +40,26 @@ jobs:
           path: dist/
           if-no-files-found: error
           retention-days: 30
+      - name: Package the tested site
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+
+  publish:
+    needs: game
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    steps:
+      - name: Publish to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
