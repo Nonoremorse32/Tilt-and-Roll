@@ -199,6 +199,7 @@ export function business({scene,ui,plan,save,hint,refresh,project,walk,changed,p
     if(!c.isConnected||!modal.open)return
     const u=(t-start)/1500
     portrait(c,id,null,Math.min(1,u*1.9))
+    const ctx=c.getContext('2d');ctx.save();for(let j=0;j<12;j++){const a=j*Math.PI/6;const r=30+Math.min(1,u)*90;ctx.fillStyle=j%2?'#fff1c4':'#ff9ec6';ctx.globalAlpha=Math.max(0,Math.sin(Math.PI*u));ctx.beginPath();ctx.arc(c.width/2+Math.cos(a)*r,c.height/2+Math.sin(a)*r,3+2*Math.sin(j),0,Math.PI*2);ctx.fill()}ctx.restore()
     if(u<1)requestAnimationFrame(animate)
     else{busy=false;modal.close();hint(heldName()+' · Tap shelf or set down')}
    }
@@ -276,6 +277,7 @@ export function business({scene,ui,plan,save,hint,refresh,project,walk,changed,p
   }
   if(c.state==='leave'&&c.paid)c.arms[0].rotation.z=-1.9+.34*Math.sin(t*10)
   if(c.state==='waiting'&&c.n===4)c.head.rotation.z=.16*Math.sin(t*7)
+  if(c.delight>0){c.delight-=dt;c.head.rotation.z=.12*Math.sin(t*6);c.hold.position.y=.12+.12*Math.sin(t*5);c.arms[0].rotation.x=c.arms[1].rotation.x=-1.35}else c.hold.position.y=0
   window.shiftLife.shopper(c,t,moving)
   if(c.delay>0){c.delay-=dt;return}
   if(to){
@@ -304,7 +306,7 @@ export function business({scene,ui,plan,save,hint,refresh,project,walk,changed,p
    c.total=c.items.reduce((a,id)=>a+price(save,id),0)
    const options=bills.filter(v=>v>=c.total)
    c.tender=options[Math.floor(Math.random()*Math.min(2,options.length))]
-   c.counts=bills.map(()=>0);c.bagged=new Set();c.delay=.85
+   c.counts=bills.map(()=>0);c.bagged=new Set();c.delay=[1.6,1.9,.85,1.1,1.35][c.n];c.delight=c.delay
    queue.push(c);line();sync()
   }else if(c.state==='queue'){
    faceItem(c,counter.item);c.g.rotation.y+=.48;c.state='waiting';sync()
