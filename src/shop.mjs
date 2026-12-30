@@ -6,6 +6,7 @@ const key='hugShop18'
 export let save=fresh()
 let safe=true
 try{const saved=JSON.parse(localStorage.getItem(key));if(saved?.parts?.length===15)save=saved}catch{safe=false}
+for(const key of ['records','times'])while(save[key].length<5)save[key].push(0)
 save.boxes=save.boxes.map(b=>({rank:boxTier(b)}))
 if(!unlocked(save,save.level))save.level=1
 export function persist(){
@@ -52,15 +53,15 @@ function draw(){
   html='<h2>Choose your three</h2><p>Tap a slot, then choose a plush. Your order applies on the next fresh start.</p><div class="shelf">'+s.team.map((id,i)=>btn('slot'+i,image(id)+'<b>'+(mode===i?'✓ ':'')+(i+1)+' · '+cast[id][0]+'</b>')).join('')+'</div><h3>Playable</h3><div class="shelf">'+s.owned.map(id=>btn('pick'+id,image(id)+cast[id][1])).join('')+'</div>'+btn('play','Start fresh with team')
  }else if(page===5){
   html='<h2>Test Levels</h2><p>Practice any level with your team. Gifts, records and unlocks stay in the main game.</p>'
-  for(let j=0;j<4;j++)html+=btn('trial'+(j+1),(j+1)+' · '+routes[j]+'<small>'+tips[j]+'</small>')
+  for(let j=0;j<5;j++)html+=btn('trial'+(j+1),(j+1)+' · '+routes[j]+'<small>'+tips[j]+'</small>')
   html+=btn('play','Return to campaign · Level '+s.level)+'<p>Starting a level replaces this run.</p><a href="#test">Original saw course</a>'
  }else{
   html='<h2>Trophy cabinet</h2><p>Finish for bronze (+1 gift), beat or match 2:45 for silver (+3) or 1:45 for gold (+5). Only the highest reward pays out.</p>'
-  for(let i=0;i<4;i++){
+  for(let i=0;i<5;i++){
    const t=s.times[i],lock=!unlocked(s,i+1)
-   html+=btn('level'+(i+1),(i+1)+' · '+routes[i]+' · '+(lock?'Locked':medals[s.records[i]])+(t?' · '+Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'):'')+'<small>'+(100*odds[i])+'% legendary · '+[12,17,22,27][i]+'% rare</small>',lock)
+   html+=btn('level'+(i+1),(i+1)+' · '+routes[i]+' · '+(lock?'Locked':medals[s.records[i]])+(t?' · '+Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'):'')+'<small>'+(100*odds[i])+'% legendary · '+[12,17,22,27,32][i]+'% rare</small>',lock)
   }
-  html+='<p>Finish each store route to unlock the next. Pick an unlocked level to start a new run.</p>'
+  html+=s.records[4]?'<h3>★ World 1 complete! ★</h3>':'<p>Finish each level to unlock the next. Beat Midnight Mail to face the boss.</p>'
  }
  D.innerHTML='<div class="top"><b>★ '+s.coins+' coins</b><b>'+s.owned.length+'/18</b>'+btn('close','Close ×')+'</div><nav>'+names.map((n,i)=>btn('tab'+i,n+(i===2&&s.boxes.length?' •':''),page===i&&detail==null)).join('')+'</nav><div class="room">'+(!safe?'<p>Storage unavailable. Progress is temporary.</p>':'')+html+'<div class="receipt">'+msg+'</div></div>'
  for(const c of D.querySelectorAll('[data-pet]'))portrait(c,+c.dataset.pet)
@@ -109,7 +110,7 @@ export function workshop(start){
     msg+=btn('see'+id,cast[id][1]+' · '+labels[j]+(complete(id)?' ✓ Ready':''))
    }
   }
-  if(a.startsWith('trial')&&n>=1&&n<=4){D.close();start(n);return}
+  if(a.startsWith('trial')&&n>=1&&n<=5){D.close();start(n);return}
   if(a==='play'||a.startsWith('level')){
    if(n&&!unlocked(s,n))return
    if(n)s.level=n

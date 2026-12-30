@@ -351,7 +351,7 @@ import * as prizes from './collection.mjs'
  }
  assert.equal(s.records[0],3)
  assert.equal(s.times[0],105)
- assert.deepEqual(prizes.odds,[.0025,.01,.025,.05])
+ assert.deepEqual(prizes.odds,[.0025,.01,.025,.05,.08])
  for(let k=1;k<=4;k++){
   const threshold=prizes.odds[k-1]
   assert.equal(prizes.rarity(k,false,threshold-.00001),2)
@@ -459,3 +459,40 @@ import {wreck} from './events.mjs'
  }
 }
 console.log('Selected gifts, hazard totals and persistent shelf damage passed')
+
+import {newChase,pursue} from './chase.mjs'
+{
+ const s=prizes.fresh()
+ for(let n=1;n<=4;n++){
+  assert(!unlocked(s,5))
+  prizes.finishLevel(s,n,173)
+ }
+ assert(unlocked(s,5)&&!unlocked(s,6))
+ const m=layout(36,undefined,5)
+ m.level=5;arrange(m,36)
+ assert(m.gifts.length>=6&&m.gifts.length<=9&&m.zones.length===3)
+ const b=newChase(),seen=new Set()
+ for(let i=0;i<=21600;i++){
+  const t=i/120
+  pursue(b,t,t/180,4*Math.sin(t*4),15.54,1/120)
+  const a=b.attack
+  if(!a)continue
+  seen.add(a.kind)
+  if(t-a.start>.43){
+   if(a.fixed!=null)assert.equal(a.aim,a.fixed)
+   a.fixed=a.aim
+  }
+  if(a.live){
+   assert(a.windup===1)
+   assert(Math.abs(a.x)<8&&Math.abs(a.y)<2)
+   assert([-5,5].some(x=>Math.abs(x-a.x)>a.radius+1.7))
+  }
+ }
+ assert.equal(seen.size,5)
+ assert.equal(b.attack,null)
+ assert.equal(prizes.finishLevel(s,5,102),3)
+ assert.equal(s.records[4],3)
+ assert.equal(prizes.rarity(5,false,.079),2)
+ assert.equal(prizes.rarity(5,false,.08),1)
+ console.log('World 1 gate, boss attacks, dodge lanes and finale rewards passed')
+}

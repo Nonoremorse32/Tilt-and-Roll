@@ -1,6 +1,7 @@
 import {drawCart} from './shop-art.mjs'
 export function arrange(map,height){
  map.overhead=[];map.spills=[];map.pops=new Set();map.dents=new Map()
+ if(map.level===5)return
  const decorations=[['lamps','fan','mascot'],['fan','cloud','cloud'],['chandelier','lamps','chandelier'],['scan','lamps','scan']][(map.level||1)-1]
  for(const [i,z] of map.zones.entries()){
   map.overhead.push({kind:'sign',i,name:z.name,d:z.start+height*(i?0:.26)})

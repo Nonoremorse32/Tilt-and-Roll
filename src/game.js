@@ -1,3 +1,4 @@
+import {newChase,pursue,phases} from './chase.mjs'
 import {pose,accent,tail} from './antics.mjs'
 import {unwrap} from './unwrap.mjs'
 import {fresh as emptyCollection} from './collection.mjs'
@@ -36,7 +37,7 @@ function refund(){
  ready[ready.indexOf(Math.max(...ready))]=clock
 }
 function prepare(){
- if(powers[4])map.items.push({kind:'gift',x:0,d:map.blades[13].d+2,type:1+Math.floor(Math.random()*12)})
+ if(powers[4])map.items.push({kind:'gift',x:0,d:(map.blades[13]?.d??map.finish*.11)+2,type:1+Math.floor(Math.random()*12)})
  if(powers[11])for(const d of map.items)if(d.kind==='gift'){
   const other=1+Math.floor(Math.random()*12)
   if(fabrics[other][3]>fabrics[d.type][3])d.type=other
@@ -160,7 +161,7 @@ function resize(){
  w=board.clientWidth;h=board.clientHeight;
  let d=Math.min(devicePixelRatio,1.75);
  board.width=w*d;board.height=h*d;c.setTransform(d,0,0,d,0,0);
- unit=Math.min((w-22)/14,h/19);width=(w-20)/unit;if(shopping){unit=Math.min(w/21,h/20);width=w*.74/unit}cy=h*.30;
+ unit=Math.min((w-22)/14,h/19);width=(w-20)/unit;if(shopping){unit=Math.min(w/21,h/20);width=w*.74/unit}cy=h*(map?.level===5?.435:.30);
  if(puppet&&Math.abs(width-oldWidth)>.05){
  let old=puppet;puppet=rig(width);
  for(let i=2;i<6;i++)puppet.material(i,old.types[i],...fabrics[old.types[i]].slice(2))
@@ -202,15 +203,17 @@ function select(fresh){
  $('restart').hidden=$('intro').hidden=$('end').hidden=$('reset').hidden=true
  $('end').classList.remove('album')
  if(fresh){
-  if(fresh==='next'&&!practice){stage++;if(shopping&&save.level<4&&unlocked(save,save.level+1)){save.level++;persist()}}
+  if(fresh==='next'&&!practice){stage++;if(shopping&&save.level<5&&unlocked(save,save.level+1)){save.level++;persist()}}
   else{stage=1;powers.fill(0);bank=0}
   memories=[];if(shopping){
    const level=practice||save.level
-   const {zones,stars,carts,blades,items,finish,bands}=layout(h/unit,undefined,level)
-   map={...attempts(blades,items,finish,[],[],[...save.team]),zones,carts,stars,bands,level,earned:[],wallet:practice?emptyCollection():save};arrange(map,h/unit);hideGifts(map,level)
+   const {zones,stars,carts,blades,items,finish,bands,gifts}=layout(h/unit,undefined,level)
+   map={...attempts(blades,items,finish,[],[],[...save.team]),zones,carts,stars,bands,level,earned:[],wallet:practice?emptyCollection():save};arrange(map,h/unit);if(gifts)map.gifts=gifts;else hideGifts(map,level)
   }else map=course(width,h/unit)
+  cy=h*(map.level===5?.435:.30)
   readyPlush()
   $('lineup').textContent=shopping?(practice?'TEST ':'L')+map.level+' · '+routes[map.level-1]+' · '+map.gifts.length+' gifts':'TEST COURSE  ·  PICK ONE'
+  if(map.level===5)$('lineup').textContent=(practice?'TEST · ':'')+'BOSS · One Last Hug'
   $('stats').hidden=true
   draft(powers,()=>{prepare();start()});paint()
  }else{
@@ -241,10 +244,10 @@ function finish(won){
   if(won&&!practice)persist()
   $('tally').textContent=practice?'TEST · '+timeText(clock)+' · '+stars+' ★':(won?['','🥉','🥈','🥇'][n]+medals[n]+' · +'+bonus[n]+(n===1?' gift · ':' gifts · '):'')+timeText(clock)+' · '+map.gifts.filter(g=>g.taken).length+'/'+map.gifts.length+' found · '+stars+' ★'
  }
- $('endTitle').textContent=won?(practice?'Test complete!':'Course cleared!'):more?'Attempt '+map.used.length+' of 3':'Out of attempts'
- $('again').textContent=more?'Next up · '+cast[map.available()[0]][0]:won&&practice?'Test again':won?(shopping?(map.level<4?'Level '+(map.level+1):'Another lap'):'Next course'):'Try again'
+ $('endTitle').textContent=won?(practice?'Test complete!':map.level===5?'World 1 complete!':'Course cleared!'):more?'Attempt '+map.used.length+' of 3':'Out of attempts'
+ $('again').textContent=more?'Next up · '+cast[map.available()[0]][0]:won&&practice?'Test again':won?(shopping?(map.level===4?'Boss · One Last Hug':map.level===5?'Replay boss':'Level '+(map.level+1)):'Next course'):'Try again'
  $('change').hidden=!more
- const resume=()=>select(won&&!practice?'next':!more)
+ const resume=()=>select(won&&!practice&&map.level!==5?'next':!more)
  const action=$('again').textContent
  const pending=()=>map.earned.filter(box=>map.wallet.boxes.includes(box))
  if(shopping&&!more&&pending().length){
@@ -269,6 +272,7 @@ $('change').onclick=()=>select(true)
 $('restart').onclick=()=>select(true)
 function reset(){
  cleaner=janitor();map.reaction=-10
+ map.chase=map.level===5?newChase():null
  lastShelf=-10;stars=0;starShield=id===18;revive=id===25;flame=0;regen=30;for(const s of map.stars||[])s.taken=false
  carts=(map.carts||[]).filter(cart=>!cart.broken).map(cart=>({...cart,source:cart}));lastCart=-10
  survival=lastStitch()
@@ -445,7 +449,14 @@ function fatal(){
  fx.final(puppet);capture('LAST STITCH  '+survival.multiplier(clock)+'×')
 }
 function step(dt){
+ const boss=map.chase
+ if(boss?.ending){
+  boss.ending+=dt
+  if(boss.ending>=3.15)finish(true)
+  return
+ }
  clock+=dt
+ if(boss&&clock<1.5)pop('Dodge the shadows · Reach the doors!')
  if(clock>1.3)$('incoming').hidden=true
  if(clock>nextBlink+.09)nextBlink=clock+1.45+Math.random()*3.6;
  const land=air>0&&air<=dt;
@@ -470,6 +481,11 @@ function step(dt){
  if(id===3&&move.pose==='wave')move.pose=''
  speed+=(targetSpeed(pitch)*(1-move.brake)-speed)*(1-Math.exp(-dt*4));
  let travel=h*.34*speed*speedFactor()/unit*(1+.1*powers[13]*puppet.loose.size)*(air&&powers[16]?1.15:1)*(air&&id===16?1.25:1)
+ if(boss){
+  const rate=Math.min(2.3,.78+.22*speed+.67*Math.max(0,speed-1))
+  boss.rate=rate*speedFactor()*(boss.hug>0?.52:1)
+  travel*=boss.rate/(speed*speedFactor())
+ }
  const strip=belt(map,dist)
  if(strip&&map.level===4&&!air)travel*=1.38
  if(strip&&map.level===2&&!air&&!puppet.over){
@@ -526,8 +542,14 @@ function step(dt){
  if(collision(puppet,map.items,dist,width,map.used.length,air)&&!rebirth()){
   puppet.cut(1);fatal()
  }
+ if(boss){
+  pursue(boss,clock,dist/map.finish,focus().x,width,dt)
+  const a=boss.attack
+  if(a?.live){a.d=dist-a.y;a.spin=0;saws=[a]}else saws=[]
+  if(boss.change===clock)pop(phases[boss.phase]+'!')
+ }
  for(let saw of saws){
- saw.y=dist-saw.d;if(saw.kind&&Math.abs(saw.y)<h/unit+6)animate(saw,clock,width);saw.angle+=saw.spin*dt;
+ saw.y=dist-saw.d;if(!boss&&saw.kind&&Math.abs(saw.y)<h/unit+6)animate(saw,clock,width);saw.angle+=saw.spin*dt;
  if(!saw.spent&&!puppet.over&&Math.abs(saw.y)<5){
  if(saw.kind){
   if(clock<flame&&Math.abs(saw.x-focus().x)<3&&Math.abs(saw.y)<3){saw.spent=true;continue}
@@ -552,6 +574,12 @@ function step(dt){
    if(!hit)move.pass(clock,saw,puppet.bodies[0].getPosition().x)
  }
  if(hit){
+ if(boss){
+  saw.caught=true
+  if(saw.kind==='squeeze'||saw.kind==='grab'){
+   boss.hug=.55;puppet.plush.rate+=6
+  }
+ }
  if(puppet.solo){fatal();continue}
  if(hit>1){
  if(powers[12])shield=clock+1.5
@@ -630,7 +658,10 @@ function step(dt){
  down+=((behind?-1:checking||peeking?1:0)-down)*dt*14
  fx.step(puppet,dt,clock,lift(),travel,land);
  if(shopping)cleaner.tick(clock,dist,width,fx,map,()=>{})
- if(dist>=map.finish&&!puppet.over)finish(true)
+ if(dist>=map.finish&&!puppet.over){
+  if(boss){boss.ending=dt;boss.attack=null;dist=map.finish;until=0;$('jump').hidden=true;$('stats').hidden=true;$('stitch').hidden=true}
+  else finish(true)
+ }
 }
 function disc(radius,color){c.fillStyle=color;c.beginPath();c.arc(0,0,radius,0,Math.PI*2);c.fill()}
 function blade(s){
@@ -652,11 +683,12 @@ function paint(){
  deck.style.transform='translate('+wind*Math.sin(clock*31)*1.8+'px,'+wind*Math.cos(clock*38)*2+'px) scale('+(1+.025*wind)+') '+'rotateZ('+roll*5+'deg) rotateX('+(-pitch*8)+'deg)';
  if(map.zones){
   deck.style.transform+=' scale(1.055) rotateX(-7deg)'
+  if(map.chase?.shake)deck.style.transform+=' translate('+Math.sin(clock*57)*map.chase.shake*6+'px,'+Math.cos(clock*67)*map.chase.shake*5+'px)'
   aisle(c,map,w,h,cy,dist,unit,clock)
   aftermath(c,map,w,h,cy,unit,dist,clock)
   display(map,w,h,cy,dist,unit,clock,roll,Math.max(0,1-(clock-Math.max(lastCart,lastShelf))*2))
   const i=map.zones.findIndex(z=>dist<z.end)
-  const status=(practice?'TEST ':'L')+map.level+' · '+(i<0?5:i+1)+'/5  ·  '+stars+' ★'+(starShield&&!puppet.solo?'  ◆':'')+'  ·  '+timeText(clock)
+  const status=(practice?'TEST ':'L')+map.level+' · '+(map.chase?phases[map.chase.phase]:(i<0?5:i+1)+'/5')+'  ·  '+stars+' ★'+(starShield&&!puppet.solo?'  ◆':'')+'  ·  '+timeText(clock)
   if($('stats').textContent!==status)$('stats').textContent=status
  }else{
  let g=c.createLinearGradient(0,0,w,0);for(let [p,col] of [[0,'#103844'],[.09,'#156373'],[.5,'#218292'],[.91,'#156373'],[1,'#103844']])g.addColorStop(p,col);
@@ -695,7 +727,7 @@ function paint(){
   const y=cy+(g.d-dist)*unit
   if(!g.taken&&y>-2*unit&&y<h+2*unit)present(c,w/2+g.x*width*unit,y,unit,g.rank,clock)
  }
- for(let s of saws)if(s.y<cy/unit+2&&s.y>-(h-cy)/unit-2)blade(s);
+ if(!map.chase)for(let s of saws)if(s.y<cy/unit+2&&s.y>-(h-cy)/unit-2)blade(s);
  for(const cart of carts){
   const y=cy+(cart.d-dist)*unit
   if(cart.hit!=null&&clock-cart.hit>.6)continue
@@ -705,6 +737,11 @@ function paint(){
  if(shopping)sweepArt(c,cleaner.bot,clock,w,cy,width,unit,plushPart)
  let u=lift();
  c.save()
+ if(map.chase?.ending){
+  const progress=Math.min(1,map.chase.ending/1.18)
+  c.translate(w/2,cy);c.scale(1-.87*progress,1-.87*progress);c.translate(-w/2,-cy)
+  c.globalAlpha=1-progress
+ }
  if(!run&&!$("draft").hidden&&h>470){
   const preview=Math.min(1,h*.027/unit)
   c.translate(w/2,h*.197);c.scale(preview,preview);c.translate(-w/2,-cy)
@@ -751,14 +788,14 @@ function paint(){
   c.restore()
  }
  if(shopping)overhead(c,map,w,h,cy,unit,dist,clock,saws)
- $('speed').textContent=(speed*speedFactor()*(map.level===4&&!air&&belt(map,dist)?1.38:1)).toFixed(2)+'×'
+ $('speed').textContent=(map.chase?.rate??speed*speedFactor()*(map.level===4&&!air&&belt(map,dist)?1.38:1)).toFixed(2)+'×'
 }
 workshop((test=0)=>{
  if(!shopping){location.hash=test?'trial'+test:'store';return}
  practice=test
  if(parts.length)select(true)
 })
-if(/^#trial[1-4]$/.test(location.hash))practice=+location.hash.at(-1)
+if(/^#trial[1-5]$/.test(location.hash))practice=+location.hash.at(-1)
 function frame(now){
  requestAnimationFrame(frame);let dt=Math.min(.085,(now-last)/1000);last=now;
  if(!parts.length||paused())return;

@@ -1,3 +1,4 @@
+import {poppy} from './poppy.mjs'
 // A separate foreground plane moves above the plush and the WebGL furniture.
 export function ceiling(deck){
  const pane=document.createElement('canvas'),c=pane.getContext('2d')
@@ -57,6 +58,7 @@ export function ceiling(deck){
   const scale=w/400,H=h/scale
   if(pane.width!==Math.ceil(w*1.4)||pane.height!==Math.ceil(h*1.4)){pane.width=Math.ceil(w*1.4);pane.height=Math.ceil(h*1.4)}
   c.setTransform(pane.width/400,0,0,pane.height/H,0,0);c.clearRect(0,0,400,H)
+  if(map.chase){poppy(c,map.chase,t,H,cy/scale,u/scale);return}
   for(const a of map.overhead){
    const d=(a.d-dist)*u/scale,y=cy/scale+d*1.12
    if(y<-130||y>H+130)continue

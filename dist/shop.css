@@ -73,3 +73,4 @@
 #unwrap.ready .tag{animation:tagPop .3s ease-out}
 @keyframes tagPop{from{transform:scale(.7) rotate(-7deg)}70%{transform:scale(1.04) rotate(2deg)}}
 @media(max-height:670px){#unwrap .stage{max-width:240px;margin:auto}#unwrap{padding-block:12px}}
+#shop button[data-act=trial5],#shop button[data-act=level5]{background:linear-gradient(115deg,#aa3265,#822656);border:2px dashed #ffc791}

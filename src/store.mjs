@@ -1,7 +1,8 @@
+import {escapeHall} from './chase.mjs'
 import {machines} from './machines.mjs'
-export const routes=['Hug & Stitch','Cloud Works','Velvet Parade','Midnight Mail']
-export const tips=['Steer through the shifting gaps.','Watch the windsocks. Fans push sideways.','Follow the lights past swinging jewels.','Ride the express belts and dodge the sorters.']
-export const unlocked=(s,n)=>Number.isInteger(n)&&n>=1&&n<=4&&s.records.slice(0,n-1).every(v=>v>0)
+export const routes=['Hug & Stitch','Cloud Works','Velvet Parade','Midnight Mail','One Last Hug']
+export const tips=['Steer through the shifting gaps.','Watch the windsocks. Fans push sideways.','Follow the lights past swinging jewels.','Ride the express belts and dodge the sorters.','Boss · Escape the grabs, brush and flying toys.']
+export const unlocked=(s,n)=>Number.isInteger(n)&&n>=1&&n<=5&&s.records.length>=n-1&&s.records.slice(0,n-1).every(v=>v>0)
 export const shop=[
  ['Pick a pal','#36aa9c','bear'],['Fluff station','#66a7dd','tank'],['Stitch studio','#a88bdc','thread'],['Dress up','#eb8eae','dress'],['Gift wrap','#ec9973','box']
 ]
@@ -15,6 +16,7 @@ const plans=[shop,[
 const tools=[null,['turbine','vacuum','comber','rollers','turbine','comber'],['pendant','snip','pinwheel','spool','pendant','pinwheel'],['sorter','rollers','stamp','ribbon','sorter','stamp']]
 const pick=a=>a[Math.floor(Math.random()*a.length)]
 export function layout(height,plan,level=1){
+ if(level===5)return escapeHall(height)
  plan??=plans[level-1]
  const carts=[],blades=[],items=[],zones=[],stars=[],bands=[]
  let d=0,side=pick([-1,1])

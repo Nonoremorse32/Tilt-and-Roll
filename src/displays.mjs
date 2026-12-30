@@ -81,7 +81,7 @@ export function showroom(renderer,deck){
      continue
     }
     const l=map.level||1
-    const rail=[0,wood,0x50bacf,0xefad5b,0x3f4e7b][l]
+    const rail=[0,wood,0x50bacf,0xefad5b,0x3f4e7b,0xda6d6e][l]
     if(l===2){
      box(176,0,4,49,164,10,0x3683bb)
      for(let x of [154,194])box(x,0,14,10,166,12,0xa2edf2)
@@ -191,7 +191,7 @@ export function showroom(renderer,deck){
       box(172,y,31,5,32,3,milk);box(172,y,31,31,5,3,milk)
      }
     }
-    if(l===1&&seed%4===1&&!map.pops.has(key)){
+    if((l===1||l===5)&&seed%4===1&&!map.pops.has(key)){
      for(let k=0;k<3;k++){
       const x=153+k*10+wave*4
       box(x,-43,31,1,36,1,milk);ball(x,-55-k%2*12,43,19,25,palette[(seed+k)%5])

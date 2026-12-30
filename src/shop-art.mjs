@@ -180,6 +180,20 @@ export function aisle(c,map,w,h,cy,dist,u,t){
  const gate=y(map.finish)*400/w,open=Math.min(1,Math.max(0,(dist-map.finish+10)/7))
  if(gate<limit+100){
   box(50,gate-60,300,120,10,'#fff5c9')
+  if(map.chase){
+   c.save();c.translate(200,gate)
+   box(-145,-48,290,96,7,shade(c,0,-48,0,48,'#80dcff','#fff2cb','#ffc486'))
+   dot(-86,-21,16,'#fff7b4')
+   for(const side of [-1,1]){
+    for(let j=0;j<5;j++)dot(side*(48+j*19),17,23,j%2?'#87d493':'#ade49b',17+j*3)
+    dot(side*101,31,42,'#66c489',15)
+    for(let j=0;j<7;j++)dot(side*(71+j*10),26+7*Math.sin(j*4),3,j%2?cream:'#ff94ba')
+   }
+   c.beginPath();c.moveTo(-31,4);c.lineTo(31,4);c.lineTo(84,48);c.lineTo(-84,48);c.fillStyle=cream;c.fill()
+   box(-55,-80,110,33,10,ink);box(-52,-78,104,28,8,'#168578')
+   c.fillStyle='white';c.textAlign='center';c.textBaseline='middle';c.font='bold 18px sans-serif';c.fillText('EXIT  ↑',0,-63)
+   c.restore()
+  }
   for(let k of [-1,1]){
    const x=200+k*(75+150*open)-75
    box(x,gate-48,150,96,5,'#58bacd');box(x+6,gate-42,138,84,4,'#c6f4fa')
@@ -187,6 +201,7 @@ export function aisle(c,map,w,h,cy,dist,u,t){
   }
 
  }
+ t+=map.chase?.ending||0
  if(map.finish-dist<5)for(let j=0;j<72;j++){
   box((j*157+10*Math.sin(t*5+j))%400,(j*76+t*195)%limit,5,9,1,[gold,cream,'#fd6699','#71e6da'][j%4])
  }
