@@ -446,7 +446,7 @@ function advance(dt){
  if(portalAt(pos.x,pos.z)&&!lockPortal&&(!steps.length&&!store.modal.open)){
   lockPortal=true;steps=[];keys.clear()
   if(store.occupied())return hint('Close up and finish serving first')
-  if(!ticket())return
+  if(guide?.portal()||!ticket())return
   hint('Mission 1 · Hug & Stitch')
   ui.classList.add('travel')
   setTimeout(()=>launch(),480)
@@ -458,7 +458,7 @@ function advance(dt){
  player.animate(performance.now()*.001,!!next)
  blob.position.set(pos.x,.086,pos.z)
 }
-window.onkeydown=e=>{if(!build&&!paused()&&!store.modal.open)keys.add(e.key.toLowerCase())}
+window.onkeydown=e=>{if(!build&&!paused()&&!guide?.paused()&&!store.modal.open)keys.add(e.key.toLowerCase())}
 window.onkeyup=e=>keys.delete(e.key.toLowerCase())
 window.onblur=()=>{keys.clear();pointers.clear();pinch=null;cancelDrag()}
 window.addEventListener('resize',resize)
@@ -468,10 +468,11 @@ const store=business({scene,ui,changed:()=>{undoStack=[]},plan:()=>plan,save,hin
 }})
 store.modal.onclose=()=>{camera();money();if(!build&&!$('#guide').textContent.startsWith('Sale +'))instruction()}
 spawn();mode(false);money()
+const guide=window.openingDay?.({save,plan:()=>plan,commit,remember,walk,project,placed,launch,atGate:()=>portalAt(player.g.position.x,player.g.position.z)})
 let last=0
 function frame(t){
  requestAnimationFrame(frame)
- if(document.hidden||paused()){last=t;return}
+ if(document.hidden||paused()||guide?.paused()){last=t;return}
  if(!build&&t-last<(steps.length||keys.size?16:42))return
  if(!build){
   const dt=Math.min(.15,(t-last)/1000)

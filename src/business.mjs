@@ -57,7 +57,7 @@ export function business({scene,ui,plan,save,hint,refresh,project,walk,changed,p
  const modal=document.createElement('dialog');modal.id='till';document.body.append(modal)
  const sign=document.createElement('button'),bell=document.createElement('button')
  sign.id='placard';bell.id='bell';ui.append(sign,bell)
- let open=false,shift=null,customers=[],queue=[],shelves=[],counter,door,next=0,who=0,screen='',selected=13,fixture,busy=false
+ let open=false,shift=null,customers=[],queue=[],shelves=[],counter,door,next=0,who=0,screen='',selected=19,fixture,busy=false
  packing(save)
  const pile=group(scene),hands=group(player,0,.6,.74),carry=document.createElement('div')
  carry.id='carry';ui.append(carry)
