@@ -96,3 +96,12 @@
 @media(max-width:560px){
  #home #placard{width:76px;height:62px;translate:-22% 14%}
 }
+#mixRoom{max-width:min(94vw,350px)}
+#mixRoom label{display:block;text-align:left;font-size:16px;margin:18px 8px 12px}
+#mixRoom output{float:right;color:#0b7469}
+#mixRoom input[type=range]{display:block;width:100%;margin:3px 0 0;accent-color:#c23961;height:36px;touch-action:none;cursor:pointer}
+#mixRoom p{color:#ac3b5b;margin:4px}
+#mixRoom .silence{background:#ffdea8}
+#shop .top .mixSettings{background:#12776f;box-shadow:0 3px #0d544b}
+#shop .top{flex-wrap:wrap}
+.storybook button[hidden]{display:none}

@@ -74,7 +74,7 @@ function draw(){
   html+=btn('tab6','★ Victory scrapbook')+btn('resetGame','Reset game')
   html+=s.records[4]?'<h3>★ World 1 complete! ★</h3>':'<p>Finish each level to unlock the next. Beat Midnight Mail to face the boss.</p>'
  }
- D.innerHTML='<div class="top"><b>$'+s.coins+'</b><b>'+s.owned.length+'/19</b>'+btn('close','Close ×')+'</div><nav>'+names.map((n,i)=>btn('tab'+i,n+(i===2&&s.boxes.length?' •':''),page===i&&detail==null)).join('')+'</nav><div class="room">'+html+'<div class="receipt">'+msg+'</div></div>'
+ D.innerHTML='<div class="top"><b>$'+s.coins+'</b><b>'+s.owned.length+'/19</b><button class="mixSettings">Sound</button>'+btn('close','Close ×')+'</div><nav>'+names.map((n,i)=>btn('tab'+i,n+(i===2&&s.boxes.length?' •':''),page===i&&detail==null)).join('')+'</nav><div class="room">'+html+'<div class="receipt">'+msg+'</div></div>'
  if(page===6)browse(D.querySelector('.scraps'),save.photos)
  for(const c of D.querySelectorAll('[data-pet]'))portrait(c,+c.dataset.pet)
  for(const c of D.querySelectorAll('[data-gift]'))present(c.getContext('2d'),55,46,29,+c.dataset.gift,0)

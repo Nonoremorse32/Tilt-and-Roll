@@ -34,7 +34,7 @@ import {lastStitch,collision} from './last.mjs'
 let survival,advance,bank=0
 function focus(){return puppet.solo?puppet.bodies[1].getWorldCenter():puppet.bodies[0].getPosition()}
 let powers=Array(20).fill(0),memories=[],stage=1,guard,shield=0,slow=0,nextSew=20,spares=[],returns=[],notice='',until=0
-function pop(msg){notice=msg;until=clock+1.15}
+function pop(msg){window.plushAudio.notice(msg);notice=msg;until=clock+1.15}
 function refund(){
  const ready=move.energy.ready
  ready[ready.indexOf(Math.max(...ready))]=clock
@@ -140,7 +140,7 @@ function meter(){
 }
 function jump(){
  if(!run||done||map.chase?.ending||puppet.over||air>0||!(puppet.solo?survival.spend():move.takeoff(clock,pitch)))return;
- air=duration;landing=0;if(id===23)flame=clock+1;
+ window.plushAudio.fx('jump');air=duration;landing=0;if(id===23)flame=clock+1;
 }
 $('jump').onpointerdown=e=>{if(e.button===0){e.preventDefault();jump()}};
 $('jump').onclick=e=>{if(e.detail===0)jump()};
@@ -216,11 +216,12 @@ function select(fresh){
    map={...attempts(blades,items,finish,[],[],[...save.team]),zones,carts,stars,bands,level,earned:[],wallet:practice?emptyCollection():save};arrange(map,h/unit);if(gifts)map.gifts=gifts;else hideGifts(map,level)
   }else map=course(width,h/unit)
   cy=h*(map.level===5?.435:.30)
+  window.plushAudio.stage(map.level)
   readyPlush()
   $('lineup').textContent=shopping?(practice?'TEST ':'M1 · L')+map.level+' · '+routes[map.level-1]+' · '+map.gifts.length+' gifts':'TEST COURSE  ·  PICK ONE'
   if(map.level===5)$('lineup').textContent=(practice?'TEST · ':'')+'M1 · BOSS · One Last Hug'
   $('stats').hidden=true
-  draft(powers,()=>{prepare();start()});paint()
+  draft(powers,()=>{window.plushAudio.fx('card');prepare();start()});paint()
  }else{
   readyPlush();start(true)
  }
@@ -231,6 +232,7 @@ function finish(won){
  if(won)capture('FINISH LINE');else{capture(character(id)[6]);memories.push(photos.death())}
  $('jump').hidden=true;$('reset').hidden=true;$('restart').hidden=true
  const more=!won&&map.available().length
+ window.plushAudio.result(won,more)
  bank+=survival.score(clock)
  $('tally').hidden=false
  $('tally').textContent=bank+' fluff points  ·  '+survival.multiplier(clock)+'× this attempt'
@@ -450,7 +452,7 @@ function drawPiece(i,u){
 function lift(){return 4*air/duration*(1-air/duration)}
 function enterLast(){
  if(!puppet.releaseHead())return
- survival.enter(clock)
+ window.plushAudio.fx('warn');survival.enter(clock)
  returns=[];spares=[];shield=until=0;missing=0
  move.angle=0;move.pose='';move.hold=0
  $('jump').classList.add('emergency')
@@ -468,6 +470,7 @@ function rebirth(){
  pop('Reborn!');return true
 }
 function fatal(){
+ window.plushAudio.fx('hurt')
  $('jump').hidden=$('stitch').hidden=true
  if(map.chase){map.chase.attack=null;map.chase.hug=0}
  fx.final(puppet);capture('LAST STITCH  '+survival.multiplier(clock)+'×')
@@ -494,7 +497,7 @@ function step(dt){
  roll+=(a-roll)*k;pitch+=(b-pitch)*k;
  if(air&&move.angle)trick=true
  if(land){
-  landingAt=clock
+  window.plushAudio.fx('land');landingAt=clock
   style=trick?'triumph':Math.abs(roll)>.57?'face':pitch>.25?'belly':'sit'
   trick=false
   if(!puppet.solo&&style==='sit')puppet.bodies[0].applyLinearImpulse({x:0,y:9},puppet.bodies[0].getWorldCenter())
@@ -543,7 +546,7 @@ function step(dt){
   if(cart.secret){
    const p=focus()
    if(cart.hit==null&&!puppet.over&&Math.hypot(cart.x*width-p.x,dist-cart.d-p.y)<(cart.event==='giant'?3.1:2.3)){
-    cart.hit=clock;cart.source.broken=true
+    window.plushAudio.fx('gift');cart.hit=clock;cart.source.broken=true
     if(cart.event==='giant'){
      const box={rank:Math.max(1,rarity(map.level,id===27))}
      map.wallet.boxes.push(box);map.earned.push(box);found++
@@ -557,7 +560,7 @@ function step(dt){
     }else{stars+=5;starShield=true;refund();pop('+5 stars & a jump!')}
    }
   }else if(id!==22&&bump(cart,puppet,width,dist,air,clock)){
-   lastCart=clock
+   window.plushAudio.fx('crash');lastCart=clock
    if(boss)boss.gap=Math.max(0,boss.gap-.23)
    else{cart.source.broken=true;scatter(map,cart,clock)}
    if(cart.kind==='cart'){
@@ -569,7 +572,7 @@ function step(dt){
  if(shopping&&!puppet.over){
   const p=focus()
   for(const g of map.gifts)if(!g.taken&&Math.hypot(g.x*width-p.x,g.d-dist+p.y)<(id===13?3.6:1.93)*(linked(powers,4,17)?2:1)){
-   g.taken=true
+   window.plushAudio.fx('gift');g.taken=true
    if(id===27&&g.rank<2&&Math.random()<odds[map.level-1]/(1-odds[map.level-1]))g.rank=2
    const extra=id===20&&Math.random()<.2
    for(let j=0;j<(extra?2:1);j++){
@@ -585,7 +588,7 @@ function step(dt){
    if(map.level!==1||Math.abs(i*7+side*3)%9!==3)wreck(map,i,side,slot,dist-p.y,clock)
   }
   for(const s of map.stars)if(!s.taken&&Math.hypot(s.d-dist+p.y,s.x*width-p.x)<1.85){
-   s.taken=true;stars++
+   window.plushAudio.fx('star');s.taken=true;stars++
    if(stars%(id===24?3:5)===0&&!puppet.solo){if(starShield){refund();pop('Jump refill!')}else{starShield=true;pop('Star shield!')}}
   }
  }
@@ -607,7 +610,7 @@ function step(dt){
   const a=boss.attack
   saws=[a,a?.other].filter(s=>s?.live)
   for(const s of saws){s.d=dist-s.y;s.spin=0}
-  if(boss.change===clock)pop(phases[boss.phase]+'!')
+  if(boss.change===clock){window.plushAudio.fx('warn');pop(phases[boss.phase]+'!')}
  }
  for(let saw of saws){
  saw.y=dist-saw.d;if(!boss&&saw.kind&&Math.abs(saw.y)<h/unit+6)animate(saw,clock,width);saw.angle+=saw.spin*dt;
@@ -631,10 +634,12 @@ function step(dt){
  if(!boss&&!hit&&!air&&!saw.close&&puppet.contact(saw.x,saw.y,saw.radius*.96+.52))saw.close=true
  if(!saw.passed&&saw.y>3.65){
    saw.passed=true
+   if(!hit&&(saw.close||saw.flew))window.plushAudio.fx('pass')
    if(!hit&&powers[7]&&saw.close&&!saw.flew){slow=clock+.72;pop('Nap time!')}
    if(!hit)move.pass(clock,saw,puppet.bodies[0].getPosition().x)
  }
  if(hit){
+ window.plushAudio.fx('hurt',saw.kind)
  if(boss){
   saw.caught=true
   if(saw.kind==='squeeze'||saw.kind==='grab'){
@@ -699,7 +704,7 @@ function step(dt){
  const before=new Set(puppet.loose)
  loot.position(dist,width,h/unit)
  if(!puppet.solo)loot.tick(puppet,clock,dt,travel,air,move,fx,d=>{
-   survival.collect()
+   window.plushAudio.fx('repair');survival.collect()
    missing=[...puppet.loose].at(-1)||0
    if(d.kind!=='needle'){
     returns=returns.filter(q=>q.slot!==d.slot)

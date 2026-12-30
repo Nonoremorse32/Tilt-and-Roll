@@ -24,6 +24,9 @@ window.openingDay = function({save,plan,commit,remember,walk,project,placed,laun
   photo.src='promise.webp'
   function story(){
     reading=true
+    const sound=window.plushAudio
+    sound.story('begin')
+    let waiting=!sound.enabled()
     let index=0,elapsed=0,prev=0,paused=false
     const durations=[7,6,8,9,8,7,6,9]
     booth.innerHTML='<div class="bookbar"><strong>Hug & Stitch</strong><button class="skipstory">Skip intro</button></div><div class="spread"><div class="print"></div><section aria-live="polite"></section></div><div class="bookbar"><button class="back">Back</button><button class="pause">Pause</button><button class="next">Next ›</button></div><div class="threadline"><i></i></div>'
@@ -33,30 +36,49 @@ window.openingDay = function({save,plan,commit,remember,walk,project,placed,laun
       index=Math.max(0,n);elapsed=0
       const [title,line,reply]=pages[index]
       booth.dataset.scene=index
+      if(n>0)sound.fx('paper')
       art.innerHTML='<div class="memory" style="background-position:'+index%3*50+'% '+Math.floor(index/3)*50+'%"></div>'+['✦','♥','♥','❀','❀','✦','✧','★'].map((v,j)=>'<i style="--j:'+j+';left:'+((j*43+6)%90)+'%">'+(index===3||index===4?'❀':index===6?'☁':v)+'</i>').join('')
       words.innerHTML='<small>A LITTLE DREAM &nbsp; · &nbsp; 0'+(index+1)+' / 08</small><h2>'+title+'</h2><div>'+line+'</div>'+reply.split('|').map(x=>'<aside>'+x+'</aside>').join('')
       booth.querySelector('.back').disabled=!index
       booth.querySelector('.next').textContent=index===7?'Open shop ›':'Next ›'
     }
     booth.onclose=()=>{
-      reading=false
+      sound.story('end');reading=false
       try{localStorage.setItem('hug.story.1','read')}catch{}
       booth.replaceChildren()
       update()
     }
     booth.querySelector('.skipstory').onclick=()=>booth.close()
-    booth.querySelector('.next').onclick=()=>turn(index+1)
-    booth.querySelector('.back').onclick=()=>turn(index-1)
+    function skipTo(n){
+      if(n>=pages.length)return booth.close()
+      turn(n)
+      sound.story('seek',durations.slice(0,index).reduce((a,b)=>a+b,0))
+    }
+    booth.querySelector('.next').onclick=()=>skipTo(index+1)
+    booth.querySelector('.back').onclick=()=>skipTo(index-1)
     booth.querySelector('.pause').onclick=e=>{
-      paused=!paused;e.target.textContent=paused?'Play':'Pause'
+      sound.story('pause');paused=!paused;e.target.textContent=paused?'Play':'Pause'
       booth.classList.toggle('paused',paused)
     }
     booth.classList.remove('paused')
     turn(0);booth.showModal()
+    if(waiting){
+      const btn=booth.querySelector('.next')
+      btn.textContent='▶ Play with sound'
+      booth.querySelector('.pause').hidden=true
+      btn.onclick=()=>{
+        waiting=false
+        sound.unlock()
+        btn.textContent='Next ›'
+        booth.querySelector('.pause').hidden=false
+        btn.onclick=()=>skipTo(index+1)
+      }
+    }
     function clock(t){
       if(!booth.open)return
-      if(!paused&&!document.hidden&&photo.complete)elapsed+=Math.min(.2,(t-(prev||t))/1000)
+      if(!waiting&&!paused&&!document.hidden&&photo.complete)elapsed+=Math.min(.2,(t-(prev||t))/1000)
       prev=t
+      sound.story('clock',durations.slice(0,index).reduce((a,b)=>a+b,0)+elapsed)
       booth.querySelector('.threadline i').style.width=(durations.slice(0,index).reduce((a,b)=>a+b,0)+elapsed)*100/60+'%'
       if(elapsed>=durations[index])turn(index+1)
       requestAnimationFrame(clock)
@@ -117,6 +139,7 @@ window.openingDay = function({save,plan,commit,remember,walk,project,placed,laun
       brief.scrollTop=0
     }
     map()
+    window.plushAudio?.fx('portal')
     brief.showModal()
     return true
   }
@@ -216,7 +239,7 @@ window.openingDay = function({save,plan,commit,remember,walk,project,placed,laun
   badge.tabIndex=0;badge.role='button';badge.title='Replay story or get help'
   window.shiftLife.print()
   badge.onclick=()=>{
-    brief.innerHTML=portrait+'<h2>Mr. Snuggles</h2><button class="rename">Name your shop</button><button class="go">Replay intro</button><button class="help">'+(active?'End tutorial':'Guide me')+'</button><button class="later">Back</button>'
+    brief.innerHTML=portrait+'<h2>Mr. Snuggles</h2><button class="rename">Name your shop</button><button class="mixSettings">Sound</button><button class="go">Replay intro</button><button class="help">'+(active?'End tutorial':'Guide me')+'</button><button class="later">Back</button>'
     brief.querySelector('.go').onclick=()=>{brief.close();story()}
     brief.querySelector('.rename').onclick=()=>{brief.close();window.shiftLife.rename()}
     brief.querySelector('.help').onclick=()=>{brief.close();if(active)finish();else{active=true;save.snugglesDone=false;update()}}
@@ -302,12 +325,14 @@ window.shopDetails={
   use(m,i){
     if(i.type==='lamp'){
       i.off=!i.off
+      window.plushAudio?.fx('lamp',i.off)
       m.userData.shade.visible=i.off
       m.userData.glow.intensity=i.off?0:7.4
       return
     }
     if(m.userData.watering)return
     m.userData.watering=true
+    window.plushAudio?.fx('water')
     i.watered=true
     i.blooms=Math.min(3,(i.blooms||0)+1)
     const goal=1+i.blooms*.12

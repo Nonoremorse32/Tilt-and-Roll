@@ -33,6 +33,7 @@ window.shiftLife={
     for(const x of streets)if(x)tree(g,x,16,1.03)
   },
   sign(button,open,closing){
+    window.plushAudio?.sign(open)
     const state=open?'OPEN':closing?'CLOSING':'CLOSED'
     button.innerHTML='<svg aria-hidden="true" viewBox="0 0 148 120">'+
       '<g fill="none" stroke="#714033" stroke-width="4"><path d="M32 0v33M116 0v33"/></g>'+
@@ -251,7 +252,7 @@ window.shiftLife={
       for(const d of dusts){
         const p=d.g.position,a=project(p.x,p.z,p.y+.18)
         if(d.swept||Math.hypot(a.x-x,a.y-y)>24)continue
-        d.swept=clock
+        window.plushAudio?.fx('dust');d.swept=clock
         const puff=document.createElement('span');puff.className='poof';puff.textContent='✧  POOF!  ✧'
         puff.style.left=a.x+'px';puff.style.top=a.y+'px';document.body.append(puff)
         setTimeout(()=>puff.remove(),800)
@@ -285,13 +286,14 @@ window.shiftLife={
         d.g.rotation.x=-.47;d.g.rotation.z=.09*Math.sin(d.age*3)
       }
     }
-    this.greet=()=>{lastVisit=clock+2.5}
+    this.greet=()=>{if(clock>lastVisit+1.5)window.plushAudio?.fx('customer');lastVisit=clock+2.5}
     function mascot(dt){
       if(!placedBear)return
       const p=teddy.position
       if(clock>untilPose&&!route.length){
         const n=activity++%4
         pose=['sweep','stock','nap','wave'][n]
+        if(pose==='wave')window.plushAudio?.fx('bear')
         const target=pose==='stock'&&stock?stock.position:room()
         const options=pose==='stock'&&stock?[[0,1.5],[0,-1.5],[2,0],[-2,0]].map(([x,z])=>({x:Math.floor(target.x+x)+.5,z:Math.floor(target.z+z)+.5})):[spot(...[[-2.5,2.5],[1.5,-2.5],[-2.5,-.5],[1.5,2.5]][n])]
         for(const a of options){
@@ -328,7 +330,10 @@ window.shiftLife={
         arms[j].rotation.z=act==='wave'&&j?2.07+.38*Math.sin(8*clock):act==='sweep'&&j?.19+.29*Math.sin(clock*5):0
       }
     }
+    let drawerWasOpen=false
     this.tick=(dt,openDrawer)=>{
+      if(openDrawer&&!drawerWasOpen)window.plushAudio?.fx('drawer')
+      drawerWasOpen=openDrawer
       clock+=dt;animateDust(dt);mascot(dt)
       if(register){
         const drawer=register.userData.drawer

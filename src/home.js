@@ -114,6 +114,7 @@ function redraw(){
 }
 function remember(){undoStack.push(JSON.stringify(plan));if(undoStack.length>30)undoStack.shift()}
 function commit(){
+ window.plushAudio.fx('place')
  save.floorPlan=plan;persist();money();redraw();stock();instruction()
  if($('#menu').textContent==='!')hint('Storage unavailable · Changes are temporary',7000)
 }
@@ -466,6 +467,7 @@ function advance(dt){
  if(Math.hypot(x-focus.x,z-focus.z)>.01){
   focus.x+=(x-focus.x)*Math.min(1,dt*4.6);focus.z+=(z-focus.z)*Math.min(1,dt*4.6);camera()
  }
+ if(next)window.plushAudio.fx('step')
  player.animate(performance.now()*.001,!!next)
  blob.position.set(pos.x,.086,pos.z)
 }
