@@ -1,9 +1,5 @@
 // One local workshop per browser. Scene travel still uses the live handoff.
 window.frontDoor=(()=>{
- const version=document.createElement('div')
- version.textContent='v36'
- version.style.cssText='position:fixed;right:8px;bottom:calc(6px + env(safe-area-inset-bottom));z-index:2147483647;color:#fff;background:#522740d9;padding:3px 7px;border-radius:8px;font:600 11px system-ui;pointer-events:none'
- document.body.append(version)
  const key='hug.workshop.1'
  let live,last,customers=()=>[],shortcut,warned=false
  function read(){
@@ -88,6 +84,7 @@ window.frontDoor=(()=>{
     </div>
     <div class="saveInfo"></div>
    </div><dialog class="snugBrief"><i class="snout"></i><h2>Start over?</h2><p>A new game will replace your saved shop and mission progress on this device.</p><button class="keep">Keep my shop</button><button class="replace">Start new game</button></dialog>`
+  title.insertAdjacentHTML('beforeend','<span style="position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:102;color:#fff;background:#522740;padding:5px 9px;border-radius:8px;font:700 13px system-ui;pointer-events:none">v37</span>')
   document.body.append(title)
   const $=q=>title.querySelector(q)
   const ask=$('dialog')
