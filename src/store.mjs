@@ -1,7 +1,7 @@
 import {escapeHall} from './chase.mjs'
 import {machines} from './machines.mjs'
 export const routes=['Hug & Stitch','Cloud Works','Velvet Parade','Midnight Mail','One Last Hug']
-export const tips=['Steer through the shifting gaps.','Watch the windsocks. Fans push sideways.','Follow the lights past swinging jewels.','Ride the express belts and dodge the sorters.','Boss · Dodge the shadows. Stay ahead of Poppy to avoid a squeeze.']
+export const tips=['Reach the finish line!','Watch the windsocks. Fans push sideways.','Follow the lights past swinging jewels.','Ride the express belts and dodge the sorters.','Boss · Dodge the shadows. Stay ahead of Poppy to avoid a squeeze.']
 export const unlocked=(s,n)=>Number.isInteger(n)&&n>=1&&n<=5&&s.records.length>=n-1&&s.records.slice(0,n-1).every(v=>v>0)
 export const shop=[
  ['Pick a pal','#36aa9c','bear'],['Fluff station','#66a7dd','tank'],['Stitch studio','#a88bdc','thread'],['Dress up','#eb8eae','dress'],['Gift wrap','#ec9973','box']
