@@ -85,7 +85,7 @@ function toggleWall(key){
 function redraw(){
  clear(world);clear(items);renderer.shadowMap.needsUpdate=true
  building(world,plan,build)
- if(build&&tab===3){const b=bounds(plan);const grid=group(world);for(let x=b.minX;x<b.maxX;x++)for(let z=b.minZ;z<5;z++){if(roomAt(plan,x+.5,z+.5))continue;box(grid,x+.5,-.465,z,.96,.015,.96,(x+z)%2?0xaddb92:0x8fc77d)}pack(grid)}
+ if(build&&tab===3){const b=bounds(plan);const grid=group(world);for(let x=b.minX;x<b.maxX;x++)for(let z=b.minZ;z<5;z++){if(roomAt(plan,x+.5,z+.5))continue;box(grid,x+.5,-.465,z+.5,.96,.015,.96,(x+z)%2?0xaddb92:0x8fc77d)}pack(grid)}
  objects=plan.items.map(i=>{
   const m=furniture(items,i.type),a=placed(plan,i)
   m.position.set(a.x,i.type==='statue'?-.39:0,a.z);m.rotation.y=i.turn*Math.PI/2;m.userData.item=i
@@ -179,9 +179,9 @@ function resize(){
  else{span=Math.max(15.7,14*W/Math.max(240,H-130));camera()}
 }
 function clampView(){
- const xs=plan.rooms.map(r=>r.x*N),zs=plan.rooms.map(r=>r.z*N)
- focus.x=T.MathUtils.clamp(focus.x,Math.min(...xs)-12,Math.max(...xs)+12)
- focus.z=T.MathUtils.clamp(focus.z,Math.min(...zs)-12,Math.max(...zs)+10)
+ const b=bounds(plan)
+ focus.x=T.MathUtils.clamp(focus.x,b.minX,b.maxX)
+ focus.z=T.MathUtils.clamp(focus.z,b.minZ,b.maxZ)
 }
 function home(){
  if(build)frameBuilding()
@@ -225,7 +225,7 @@ function preview(type){
 }
 function stock(){
  if(!build)return
- $('#tabs').querySelectorAll('button').forEach((b,j)=>{if(j===4)return;b.classList.toggle('active',j===tab);b.onclick=()=>{tab=j;selected=null;stock();redraw();if(j===0){frameBuilding();magnify(.7)}if(j===3){const b=bounds(plan);focus=v((b.minX+b.maxX)/2,(b.minZ+5)/2);span=Math.max(b.maxX-b.minX+2,(5-b.minZ+2)*W/Math.max(160,2*centerY-160));zoom=1;camera()}instruction()}})
+ $('#tabs').querySelectorAll('button').forEach((b,j)=>{if(j===4)return;b.classList.toggle('active',j===tab);b.onclick=()=>{tab=j;selected=null;stock();redraw();if(j===0||j===3){const b=bounds(plan);focus=v((b.minX+b.maxX)/2,(b.minZ+5)/2);span=Math.max(b.maxX-b.minX+2,(5-b.minZ+2)*W/Math.max(160,2*centerY-160));zoom=1;camera()}instruction()}})
  const bar=$('#stock');bar.replaceChildren()
  for(const type of groups[tab]){
   if(!available(plan,type))continue
