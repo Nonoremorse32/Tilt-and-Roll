@@ -37,8 +37,8 @@ function draw(){
   if(location.hash)html=btn('home','Return to my shop')+html
   html+=btn('tab6','★ Victory scrapbook')+btn('title','Main menu')
  }else if(page===7){
-  html='<h2>Permanent upgrades</h2><p>Lucky Button · Each stage has its own five tiers. Rare and legendary odds increase by 10% relative per tier.</p>'
-  for(let i=1;i<=5;i++){const n=upgradeLevel(s,i),locked=!s.ticket||!unlocked(s,i);html+='<h3>Mission 1 · Stage '+i+' · '+routes[i-1]+'</h3><p>Tier '+n+'/5 · Legendary '+(odds[i-1]*(1+n*.1)*100).toFixed(1)+'% · Rare '+([12,17,22,27,32][i-1]*(1+n*.1)).toFixed(1)+'%</p>'+btn('luck'+i,locked?'Locked':n===5?'Fully upgraded':'Upgrade · $'+upgradeCost(s,i),locked||n===5||s.coins<upgradeCost(s,i))}
+  html='<h2>Permanent upgrades</h2><p>Lucky Button · Each mission has its own five tiers. All five levels share the upgrade. Rare and legendary odds increase by 10% relative per tier.</p>'
+  for(let i=1;i<=5;i++){const n=upgradeLevel(s,i),locked=i!==1||!s.ticket;html+='<h3>Mission '+i+'</h3><p>All five levels · Tier '+n+'/5 · +'+(n*10)+'% relative rarity odds</p>'+btn('luck'+i,locked?'Locked':n===5?'Fully upgraded':'Upgrade · $'+upgradeCost(s,i),locked||n===5||s.coins<upgradeCost(s,i))}
  }else if(page===6){
   html='<h2>Victory scrapbook</h2><div class="scraps"></div><p>Photos last until reset or refresh. The world medal matches the lowest medal across all five levels. Replays use your best medals for earlier levels.</p>'
  }else if(page===1){
@@ -120,7 +120,7 @@ export function workshop(start,canTravel=()=>true){
    if(i>=0)s.team[i]=s.team[mode]
    s.team[mode]=n;mode=(mode+1)%3
   }
-  if(a.startsWith('luck')&&s.ticket&&unlocked(s,n)&&buyLootUpgrade(s,n))msg='Lucky Button upgraded permanently!'
+  if(a.startsWith('luck')&&s.ticket&&n===1&&buyLootUpgrade(s,n))msg='Lucky Button upgraded permanently!'
   if(a==='keep'&&assemble(s,detail))msg='Unlocked! Choose this plush in Team.'
   if(a==='buy'&&s.coins>=75){s.coins-=75;s.boxes.push({rank:rarity(s.level,false,Math.random(),s)});msg='Added one mystery present.'}
   if(a==='open'){unwrap(s,s.boxes.slice(),persist,draw,'Back to chest',false);return}
