@@ -22,12 +22,15 @@ export const medals=['—','Bronze','Silver','Gold'],bonus=[0,1,3,5]
 export const odds=[.03,.05,.07,.09,.12]
 export const tier=id=>id===28?2:Math.floor((id-13)/5)
 export const medal=t=>t<=105?3:t<=165?2:1
-export function rarity(level,fox=false,r=Math.random()){
- const chance=odds[level-1]*(fox?2:1)
- return r<chance?2:r<chance+[.12,.17,.22,.27,.32][level-1]?1:0
+export const upgradeLevel=(s,level)=>Math.max(0,Math.min(5,s?.lootUpgrades?.[level-1]||0))
+export const upgradeCost=(s,level)=>Math.round([100,250,600,1500,3500][upgradeLevel(s,level)]*Math.pow(2,level-1))
+export function buyLootUpgrade(s,level){if(!Number.isInteger(level)||level<1||level>5||upgradeLevel(s,level)>=5||s.coins<upgradeCost(s,level))return false;const cost=upgradeCost(s,level);s.lootUpgrades??=[0,0,0,0,0];s.lootUpgrades[level-1]=upgradeLevel(s,level)+1;s.coins-=cost;return true}
+export function rarity(level,fox=false,r=Math.random(),s){
+ const boost=upgradeLevel(s,level),chance=odds[level-1]*(fox?2:1)*(1+boost*.1)
+ return r<chance?2:r<chance+[.12,.17,.22,.27,.32][level-1]*(1+boost*.1)?1:0
 }
 export function fresh(){
- return {team:[...starters],owned:[...starters],coins:0,boxes:[],parts:species.map(()=>Array(6).fill(0)),records:[0,0,0,0,0],times:[0,0,0,0,0],level:1}
+ return {team:[...starters],owned:[...starters],coins:0,boxes:[],parts:species.map(()=>Array(6).fill(0)),records:[0,0,0,0,0],times:[0,0,0,0,0],level:1,lootUpgrades:[0,0,0,0,0]}
 }
 export function bossGift(s){
  if(!s.records[4]||s.owned.includes(28)||s.boxes.some(b=>b.boss===28))return false
@@ -38,7 +41,7 @@ export function finishLevel(s,level,t){
  const n=medal(t),i=level-1
  s.records[i]=Math.max(s.records[i],n)
  s.times[i]=Math.min(s.times[i]||Infinity,t)
- for(let k=0;k<bonus[n];k++)s.boxes.push({rank:rarity(level)})
+ for(let k=0;k<bonus[n];k++)s.boxes.push({rank:rarity(level,false,Math.random(),s)})
  return n
 }
 export const boxTier=box=>box.rank??box
@@ -53,7 +56,9 @@ export function openBox(s,index=0){
  const missing=a.flatMap((n,j)=>n?[]:[j])
  const j=missing.length&&Math.random()<.7?missing[Math.floor(Math.random()*missing.length)]:Math.floor(Math.random()*6)
  a[j]++
- return [i+13,j]
+ const rewards=[[i+13,j]]
+ for(let k=0;k<2;k++){const n=rank*5+Math.floor(Math.random()*5),p=s.parts[n],missing=p.flatMap((v,l)=>v?[]:[l]),l=missing.length&&Math.random()<.7?missing[Math.floor(Math.random()*missing.length)]:Math.floor(Math.random()*6);p[l]++;rewards.push([n+13,l])}
+ return [i+13,j,rewards]
 }
 export function price(s,id,mission=1){
  const base=[5,6,4,3,5,6,4,7,12,16,10,18,20,35,40,45,30,50][ids.indexOf(id)]
@@ -85,7 +90,7 @@ export function settle(s,order){
  s.coins+=order.total+order.bonus
  return true
 }
-export function hideGifts(map,level){
+export function hideGifts(map,level,s=map.wallet){
  const n=6+Math.floor(Math.random()*4)
  const rows=map.blades.filter((b,i)=>(!i||map.blades[i-1].d!==b.d)&&!map.stars.some(a=>a.d===b.d))
  map.gifts=Array.from({length:n},(_,i)=>{
