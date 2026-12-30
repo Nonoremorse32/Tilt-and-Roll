@@ -8,7 +8,7 @@ import {fresh as emptyCollection} from './collection.mjs'
 import {janitor,sweepArt} from './cleaner.mjs'
 let cleaner
 import {model} from './models.mjs'
-import {workshop,save,persist,paused} from './shop.mjs'
+import {workshop,save,travel,persist,paused} from './shop.mjs'
 import {rarity,bossGift,finishLevel,bonus,medals,tiers,present,hideGifts,odds} from './collection.mjs'
 let revive=false,flame=0,regen=30
 function speedFactor(){const x=dragFactor(clock-lastCart);return id===17||id===28?(1+x)/2:x}
@@ -22,7 +22,7 @@ let overhead
 import {aisle,drawCart} from './shop-art.mjs'
 import {showroom} from './displays.mjs'
 let display,stars=0,starShield=false,best=0,record=0
-try{best=Number(localStorage.hugStars)||0;record=Number(localStorage.hugTime)||0}catch{}
+try{best=Number(save.hugStars)||0;record=Number(save.hugTime)||0}catch{}
 function timeText(t){return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')}
 let shopping=location.hash!=='#test',practice=0
 import {attempts,course} from './course.mjs'
@@ -238,7 +238,7 @@ function finish(won){
  if(shopping&&!practice){
   best=Math.max(best,stars)
   if(won&&(!record||clock<record))record=clock
-  try{localStorage.hugStars=best;if(record)localStorage.hugTime=record}catch{}
+  try{save.hugStars=best;if(record)save.hugTime=record}catch{}
   $('stats').hidden=true
   $('tally').textContent=stars+' ★ · '+timeText(clock)+' · Best '+best+' ★'+(record?' / '+timeText(record):'')+' · '+bank+' fluff'
  }
@@ -254,7 +254,7 @@ function finish(won){
     photos.cover(picture)
     $('end').classList.add('victory')
     const current=map
-    filePhoto(picture).catch(()=>{if(current===map)$('tally').textContent+=' · Storage unavailable. Tap Save.'})
+    filePhoto(picture,save.photos).catch(()=>{if(current===map)$('tally').textContent+=' · Storage unavailable. Tap Save.'})
    }
    persist()
   }
@@ -878,7 +878,7 @@ function paint(){
  $('speed').textContent=(map.chase?.rate??speed*speedFactor()*(map.level===4&&!air&&belt(map,dist)?1.38:1)).toFixed(2)+'×'
 }
 workshop((test=0)=>{
- if(!shopping){location.hash=test?'trial'+test:'store';return}
+ if(test==='test'||!shopping)return travel(test==='test'?'#test':test?'#trial'+test:'#mission')
  practice=test
  if(parts.length)select(true)
 })

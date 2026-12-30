@@ -1,5 +1,6 @@
+import {business,dressShelf} from './business.mjs'
 import * as T from 'three'
-import {workshop,save,persist,paused} from './shop.mjs'
+import {workshop,save,persist,paused,travel,ticket} from './shop.mjs'
 import {group,clear,garden,building,furniture,keeper} from './dollhouse.mjs'
 import {N,price,catalog,freshPlan,edge,near,roomAt,placed,snap,dims,canPlace,roomError,changeRoom,blocked,path,cell} from './plan.mjs'
 const $=s=>document.querySelector(s)
@@ -22,12 +23,9 @@ const icons={
 }
 const icon=name=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+icons[name]+'"/></svg>'
 const btn=(id,symbol,label='',title=label)=>'<button id="'+id+'" aria-label="'+title+'">'+icon(symbol)+label+'</button>'
-ui.innerHTML='<div class="hud">'+btn('drawer','menu','','Menu')+'<div class="brand"><small>PLUSH WORKSHOP</small>Hug & Stitch</div><span id="money">'+icon('coin')+'<b></b></span></div><div id="handles"></div><div class="tools">'+btn('center','focus','','Center view')+btn('plus','plus','','Zoom in')+btn('minus','minus','','Zoom out')+btn('undo','undo','','Undo layout change')+'</div><div id="guide"></div><div id="action"></div><div id="dock"><div id="playbar">'+btn('animals','bag','Collection')+btn('build','hammer','Build')+'</div><div id="tray"><div id="tabs"><button>Rooms</button><button>Furniture</button><button>Decor</button>'+btn('done','check','Done')+'</div><div id="stock"></div></div></div>'
-const launch=(n=0)=>{
- window.history.replaceState(null,'',location.pathname+location.search+(n?'#trial'+n:'#mission'))
- location.reload()
-}
-workshop(launch)
+ui.innerHTML='<div class="hud">'+btn('drawer','menu','','Menu')+'<div class="brand"><small>PLUSH WORKSHOP</small>Hug & Stitch</div><span id="money">'+icon('bag')+'<b></b></span></div><div id="handles"></div><div class="tools">'+btn('center','focus','','Center view')+btn('plus','plus','','Zoom in')+btn('minus','minus','','Zoom out')+btn('undo','undo','','Undo layout change')+'</div><div id="guide"></div><div id="action"></div><div id="dock"><div id="playbar">'+btn('animals','bag','Collection')+btn('build','hammer','Build')+'</div><div id="tray"><div id="tabs"><button>Rooms</button><button>Furniture</button><button>Decor</button>'+btn('done','check','Done')+'</div><div id="stock"></div></div></div>'
+const launch=(n=0)=>travel(n==='test'?'#test':n?'#trial'+n:'#mission')
+workshop(launch,()=>!store.occupied())
 function menu(page=0){$('#menu').click();if(page)document.querySelector('[data-act="tab'+page+'"]').click()}
 $('#drawer').onclick=()=>menu()
 $('#animals').onclick=()=>menu(1)
@@ -65,7 +63,7 @@ const portalAt=(x,z)=>plan.items.find(i=>{
  const c=placed(plan,i),[w,h]=dims(i)
  return Math.abs(x-c.x)<w*.49&&Math.abs(z-c.z)<h*.49
 })
-function money(){$('#money b').textContent=save.coins.toLocaleString()}
+function money(){$('#money b').textContent='$'+save.coins.toLocaleString()}
 function hint(msg,ms=2600){
  clearTimeout(notice)
  $('#guide').textContent=msg
@@ -73,7 +71,7 @@ function hint(msg,ms=2600){
 }
 function instruction(){
  const el=$('#guide')
- el.textContent=build?(selected?'Drag to move · Drop on the bar to store':tab===0?'Drag a handle · Tap walls to change them':tab===1?'Drag furniture onto the grid':'Drag decor onto the grid'):plan.items.some(i=>i.type==='portal')?'Tap the floor to walk · Portal to Mission 1':'Build a portal to start Mission 1'
+ el.textContent=build?(selected?'Drag to move · Drop on the bar to store':tab===0?'Drag a handle · Tap walls to change them':tab===1?'Drag furniture onto the grid':'Drag decor onto the grid'):!['bench','shelf','counter'].every(t=>plan.items.some(i=>i.type===t))?'Build · Place a rebuild station, shelf and cashier':save.finished.length?'Tap a shelf to stock your plushies':save.ticket?'Walk into your portal for Mission 1':'Stitch → Stock → Open · Mission 1 costs $15'
 }
 function toggleWall(key){
  remember();selected=null
@@ -86,6 +84,7 @@ function redraw(){
  objects=plan.items.map(i=>{
   const m=furniture(items,i.type),a=placed(plan,i)
   m.position.set(a.x,0,a.z);m.rotation.y=i.turn*Math.PI/2;m.userData.item=i
+  if(i.type==='shelf')dressShelf(m,save.shelves[i.id])
   return m
  })
  const hs=$('#handles');hs.replaceChildren();handles=[]
@@ -108,6 +107,9 @@ function redraw(){
 }
 function remember(){undoStack.push(JSON.stringify(plan));if(undoStack.length>30)undoStack.shift()}
 function commit(){
+ for(const id of Object.keys(save.shelves))if(!plan.items.some(i=>i.id===+id&&i.type==='shelf')){
+  save.finished.push(...save.shelves[id]);delete save.shelves[id]
+ }
  save.floorPlan=plan;persist();money();area='';redraw();stock();instruction()
  if($('#menu').textContent==='!')hint('Storage unavailable · Changes are temporary',7000)
 }
@@ -187,7 +189,7 @@ function mode(flag){
  }
  redraw();stock();resize();home();instruction()
 }
-$('#build').onclick=()=>mode(true);$('#done').onclick=()=>mode(false)
+$('#build').onclick=()=>store.occupied()?hint('Close up and finish serving before building'):mode(true);$('#done').onclick=()=>mode(false)
 $('#center').onclick=home
 function magnify(mult){zoom=T.MathUtils.clamp(zoom*mult,Math.min(1,span/43),Math.max(2.4,span/6));camera()}
 $('#plus').onclick=()=>magnify(1.22);$('#minus').onclick=()=>magnify(.82)
@@ -230,10 +232,10 @@ function stock(){
  }
  if(tab===0){
   const b=document.createElement('button')
-  b.className='purchase';b.innerHTML=icon('plus')+'Buy room<br>'+price+' coins'
+  b.className='purchase';b.innerHTML=icon('plus')+'Buy room<br>$'+price
   b.onclick=()=>{
-   if(save.coins<price)return hint('Need '+(price-save.coins)+' more coins · Sell plushies in Collection')
-   if(!confirm('Buy a 10 × 10 expansion for '+price+' coins?'))return
+   if(save.coins<price)return hint('Need $'+(price-save.coins)+' more · Sell plushies')
+   if(!confirm('Buy a 10 × 10 expansion for $'+price+'?'))return
    save.coins-=price;plan.stock++;undoStack=[];commit();hint('Drag Expansion onto the grass')
   }
   bar.append(b)
@@ -385,7 +387,7 @@ function walk(p,item){
    if(gate&&Math.abs(x)+Math.abs(z)>.6)continue
    for(const [dx,dz] of gate?[[0,0]]:[[1,0],[-1,0],[0,-1],[0,1]]){
     const t=v(a.x+x+dx,a.z+z+dz)
-    if(!blocked(plan,t.x,t.z)){
+    if(!blocked(plan,t.x,t.z)&&roomAt(plan,t.x,t.z)?.id===item.room){
      const route=path(plan,start,t);if(route)routes.push(route)
     }
    }
@@ -394,12 +396,18 @@ function walk(p,item){
   const route=path(plan,start,p);if(route)routes.push(route)
  }
  if(!routes.length){steps=[];target=null;return hint('No path · Check walls and furniture')}
- steps=routes.sort((a,b)=>a.length-b.length)[0];target=item
+ const spot=item&&store.customerSpot(item)
+ const cost=r=>{
+  const end=r.at(-1)||start
+  return r.length+(spot&&Math.hypot(end.x-spot.x,end.z-spot.z)<.8?10:0)
+ }
+ steps=routes.sort((a,b)=>cost(a)-cost(b))[0];target=item
  if(!steps.length)arrive()
 }
 function arrive(){
  const item=target;target=null
- if(item&&item.type!=='rug'&&item.type!=='portal')menu(({counter:1,shelf:1,desk:4,bench:1})[item.type])
+ if(['counter','shelf','bench'].includes(item?.type)){keys.clear();store.visit(item)}
+ else if(item?.type==='desk')menu(4)
 }
 function advance(dt){
  const pos=player.g.position
@@ -419,8 +427,11 @@ function advance(dt){
   player.g.rotation.y+=Math.atan2(Math.sin(diff),Math.cos(diff))*Math.min(1,dt*17)
   if(f===1){steps.shift();if(!steps.length)arrive()}
  }
- if(portalAt(pos.x,pos.z)&&!lockPortal){
+ if(!portalAt(pos.x,pos.z))lockPortal=false
+ if(portalAt(pos.x,pos.z)&&!lockPortal&&(!steps.length&&!store.modal.open)){
   lockPortal=true;steps=[];keys.clear()
+  if(store.occupied())return hint('Close up and finish serving first')
+  if(!ticket())return
   hint('Mission 1 · Hug & Stitch')
   ui.classList.add('travel')
   setTimeout(()=>launch(),480)
@@ -432,17 +443,27 @@ function advance(dt){
  player.animate(performance.now()*.001,!!next)
  blob.position.set(pos.x,.086,pos.z)
 }
-window.onkeydown=e=>{if(!build&&!paused())keys.add(e.key.toLowerCase())}
+window.onkeydown=e=>{if(!build&&!paused()&&!store.modal.open)keys.add(e.key.toLowerCase())}
 window.onkeyup=e=>keys.delete(e.key.toLowerCase())
 window.onblur=()=>{keys.clear();pointers.clear();pinch=null;cancelDrag()}
 window.addEventListener('resize',resize)
+const store=business({scene,ui,plan:()=>plan,save,hint,project,walk,player:player.g,refresh:i=>{
+ const g=objects.find(o=>o.userData.item===i)
+ if(g)dressShelf(g,save.shelves[i.id])
+}})
+store.modal.onclose=()=>{money();if(!build&&!$('#guide').textContent.startsWith('Sale +'))instruction()}
 spawn();mode(false);money()
 let last=0
 function frame(t){
  requestAnimationFrame(frame)
  if(document.hidden||paused()){last=t;return}
  if(!build&&t-last<(steps.length||keys.size?16:42))return
- if(!build)advance(Math.min(.09,(t-last)/1000))
+ if(!build){
+  const dt=Math.min(.15,(t-last)/1000)
+  if(!store.modal.open)advance(dt)
+  store.tick(dt,t*.001)
+ }
+ if(store.modal.open){last=t;return}
  if(build&&!dirty)return
  last=t;money()
  const i=plan.items.find(o=>o.id===selected)

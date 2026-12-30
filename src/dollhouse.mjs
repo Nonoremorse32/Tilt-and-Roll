@@ -143,6 +143,10 @@ function pane(g,x){
  for(const k of [-1,1])box(g,x+k*.5,1.85,-4.587,.14,1.17,.02,0xe6fffa).rotation.z=-.47
  box(g,x,1.85,-4.54,.096,1.6,.1,white)
  box(g,x,1.78,-4.54,2.15,.1,.1,white)
+ // Keep glazing flush inside. Put projecting trim on the street side.
+ g=group(g,0,0,-10);g.rotation.y=Math.PI;x=-x
+ box(g,x,1.84,-4.82,2.38,1.75,.15,walnut,true)
+ box(g,x,1.84,-4.71,2.21,1.61,.14,blue,true)
  box(g,x,1,-4.57,2.65,.17,.51,cream,true)
  for(let j=-3;j<=3;j++){
   const f=j%2?white:pink
@@ -227,6 +231,13 @@ export function building(root,p,build){
     }
    }
    if(mode&&!build){
+    if(!other)for(const k of [-1,1]){
+     const leaf=group(wall,k,-.04,-5.1);leaf.rotation.y=k*.29
+     box(leaf,0,.99,-.48,.12,1.95,.95,teal,true)
+     box(leaf,0,1.21,-.48,.14,1.16,.75,blue,true)
+     box(leaf,0,1.22,-.48,.16,.06,.8,cream)
+     ball(leaf,0,.67,-.86,.16,.083,.083,gold)
+    }
     box(wall,0,.02,-5,1.94,.04,.42,honey)
     for(const k of [-1,1])box(wall,0,.047,-5+k*.15,1.9,.025,.045,cream)
    }
@@ -255,8 +266,6 @@ export function furniture(parent,type){
   }
   b(0,2.62,0,2.99,.31,.91,pink)
   for(let i=-3;i<=3;i++)ball(g,i*.408,2.47,.44,.208,.145,.1,i%2?cream:rose)
-  teddy(g,0,2.67,0,.61)
-  for(let j=0;j<3;j++)for(let k=-1;k<=1;k++)teddy(g,k*.79,.2+j*.79,.06,.58,[rose,honey,mint,cream,lilac][(j*3+k+1)%5],k===0)
  }else if(type==='desk'||type==='bench'){
   const pc=type==='desk'
   for(let k of [-1,1])for(let l of [-1,1])b(k*1.12,.56,l*.52,.2,1.12,.2,walnut)
@@ -315,19 +324,21 @@ export function furniture(parent,type){
  }
  return pack(g)
 }
-export function keeper(root){
- const g=group(root),body=group(g),head=group(body,0,1.62,0),skin=0xffc294,hair=0x753c38
+export function keeper(root,n=-1){
+ const g=group(root),body=group(g),head=group(body,0,1.62,0),skin=[0x995234,0xf4b78a,0xffdac5,0xc98255,0xffc799][n]??0xffc294,hair=[0x562b25,0xe1dfd5,0x33243d,green,0x9a4421][n]??0x753c38
+ const coat=[pink,0x6686af,0x402651,green,0xf3a73d][n]??teal
+ if(n>=0)g.scale.setScalar([.84,1.09,1,.86,1.12][n])
  ball(body,0,.83,0,.44,.56,.36,cream)
- ball(body,0,.69,.09,.46,.37,.37,teal)
- box(body,0,.87,.366,.54,.45,.1,mint,true);paw(body,0,.88,.43,.33,white)
+ ball(body,0,.69,.09,.46,.37,.37,coat)
+ box(body,0,.87,.366,.54,.45,.1,n<0?mint:coat,true);paw(body,0,.88,.43,.33,white)
  const feet=[],arms=[]
  for(const k of [-1,1]){
   const leg=group(g,k*.205,.54,0);feet.push(leg)
   drum(leg,0,-.21,0,.15,.39,cream)
   ball(leg,0,-.4,.055,.194,.15,.256,walnut)
   const arm=group(body,k*.414,1,0);arms.push(arm)
-  ball(arm,k*.055,-.1,0,.15,.22,.16,rose);ball(arm,k*.095,-.29,.07,.14,.16,.14,skin)
-  ball(head,k*.57,.2,-.31,.29,.31,.27,hair)
+  ball(arm,k*.055,-.1,0,.15,.22,.16,n<0?rose:coat);ball(arm,k*.095,-.29,.07,.14,.16,.14,skin)
+  if(n<1)ball(head,k*.57,.2,-.31,.29,.31,.27,hair)
   ball(head,k*.55,0,0,.113,.139,.118,skin)
  }
  ball(head,0,.075,-.05,.673,.649,.596,hair)
@@ -336,14 +347,45 @@ export function keeper(root){
  for(const k of [-1,1]){
   ball(head,k*.247,-.037,.617,.054,.09,.043,plum);ball(head,k*.235,-.01,.652,.02,.023,.019,white)
   ball(head,k*.397,-.128,.51,.082,.049,.05,pink)
-  ball(head,k*.449,.686,-.019,.154,.16,.14,honey)
+  if(n<0)ball(head,k*.449,.686,-.019,.154,.16,.14,honey)
  }
  for(let j=-2;j<=2;j++)ball(head,j*.033,-.202+.009*j*j,.635,.021,.02,.017,plum)
+ if(n===0)for(const k of [-1,1]){
+  ball(head,k*.72,-.07,-.18,.25,.44,.23,hair).rotation.z=k*.23
+  bow(head,k*.64,.24,.015,.4)
+ }
+ if(n===1){
+  for(const k of [-1,1]){
+   ring(head,.242*k,-.04,.662,.164,.024,plum)
+   ball(head,k*.095,-.181,.65,.12,.057,.054,white).rotation.z=-k*.24
+  }
+  box(head,0,-.04,.666,.16,.03,.04,plum)
+ }
+ if(n===2){
+  for(const k of [-1,1])ball(head,k*.49,-.28,-.18,.225,.65,.36,hair)
+  bow(head,.44,.39,.46,.48)
+ }
+ if(n===3){
+  for(const k of [-1,1]){
+   ball(head,k*.31,.59,.22,.19,.21,.17,green)
+   ball(head,k*.31,.61,.367,.12,.13,.052,white)
+   ball(head,k*.31,.61,.42,.075,.085,.024,plum)
+  }
+  for(let j=0;j<4;j++)ball(head,0,.71-j*j*.05,.21-j*.25,.084,.18,.14,gold)
+ }
+ if(n===4){
+  ball(head,0,.58,-.34,.39,.36,.4,hair)
+  ring(body,-.61,.7,.24,.24,.036,walnut)
+  box(body,-.61,.49,.24,.7,.48,.29,0xb03759,true)
+  paw(body,-.61,.51,.4,.32,gold)
+ }
+ if(n<0){
  ball(head,0,.537,0,.63,.247,.57,honey);paw(head,0,.62,.535,.32,cream)
  ball(head,0,.51,.25,.586,.069,.377,gold)
  bow(head,-.48,.443,.473,.47)
+ }
  head.rotation.x=-.35;pack(head);feet.forEach(pack);arms.forEach(pack)
- return {g,animate(t,moving){
+ return {g,body,head,arms,animate(t,moving){
   const wave=moving?Math.sin(t*13):0
   body.position.y=.02*Math.sin(t*3)+.087*Math.abs(wave)
   head.rotation.z=.046*Math.sin(t*2)
@@ -351,4 +393,15 @@ export function keeper(root){
   arms[0].rotation.x=-wave*.7;arms[1].rotation.x=wave*.7
   arms[1].rotation.z=!moving&&t%8<1.55?1.39*Math.sin(t%8*2.03):0
  }}
+}
+export function shoppingBag(parent){
+ const g=group(parent,.51,.6,.47)
+ box(g,0,0,0,.73,.75,.45,0xffcb87,true)
+ for(const k of [-1,1]){
+  ring(g,0,.36,k*.18,.22,.032,walnut)
+  ball(g,k*.2,.41,0,.122,.165,.08,rose)
+  box(g,0,.273,.23*k,.7,.08,.024,pink)
+  paw(g,0,-.04,.23*k,.44,teal)
+ }
+ return pack(g)
 }

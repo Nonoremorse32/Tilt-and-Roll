@@ -55,14 +55,34 @@ export function openBox(s,index=0){
  a[j]++
  return [i+13,j]
 }
-export function price(s,id){if(id===28)return 0;return [100,350,1500][tier(id)]*(s.owned.includes(15)?1.2:1)}
-export function assemble(s,id,sell){
+export function price(s,id,mission=1){
+ const base=[5,6,4,3,5,6,4,7,12,16,10,18,20,35,40,45,30,50][ids.indexOf(id)]
+ return base?base*mission:0
+}
+export function starterShop(){
+ const s=fresh()
+ s.parts.slice(0,15).forEach(a=>a.fill(3))
+ s.extra=Object.fromEntries(starters.map(id=>[id,Array(6).fill(3)]))
+ s.shelves={};s.finished=[];s.photos=[]
+ return s
+}
+export const pieces=(s,id)=>s.parts[id-13]||s.extra?.[id]
+export function assemble(s,id,stock=false){
  if(id===28)return false
- const a=s.parts[id-13]
- if(!a||!a.every(n=>n>0)||(!sell&&s.owned.includes(id)))return false
+ const a=pieces(s,id)
+ if(!a||!a.every(n=>n>0)||(!stock&&s.owned.includes(id)))return false
  for(let j=0;j<6;j++)a[j]--
- if(sell)s.coins+=price(s,id)
+ if(stock)(s.finished??=[]).push(id)
  else s.owned.push(id)
+ return true
+}
+export const bills=[1,5,10,20,50,100]
+export const change=counts=>counts.reduce((n,v,i)=>n+v*bills[i],0)
+export function settle(s,order){
+ if(order.paid||!order.items.length||order.bagged.size!==order.items.length||order.tender-order.total!==change(order.counts))return false
+ order.paid=true
+ order.bonus=s.owned.includes(15)?Math.round(order.total*.2):0
+ s.coins+=order.total+order.bonus
  return true
 }
 export function hideGifts(map,level){

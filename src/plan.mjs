@@ -38,6 +38,7 @@ export function roomError(p,r,remove=false){
  if(remove&&p.items.some(o=>o.room===r.id))return 'Store the furniture first'
  const all=remove?others:[...others,r]
  if(!all.length)return 'Keep one room'
+ if(!all.some(o=>o.z===0))return 'Keep a room beside the street'
  const linked=new Set([all[0]])
  for(const a of linked)for(const b of all)if(near(a,b))linked.add(b)
  if(linked.size!==all.length)return 'Rooms must share a side'

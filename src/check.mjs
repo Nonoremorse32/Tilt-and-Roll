@@ -375,7 +375,7 @@ import * as prizes from './collection.mjs'
  assert(!prizes.assemble(s,13,false))
  assert(prizes.assemble(s,13,true))
  assert(!prizes.assemble(s,13,true))
- assert(s.owned.includes(13)&&s.coins===100)
+ assert(s.owned.includes(13)&&s.coins===0&&s.finished[0]===13)
 }
 console.log('Gift placement, thresholds, medal payouts, assembly and sales passed')
 
@@ -605,4 +605,19 @@ import * as house from './plan.mjs'
  assert(!house.changeRoom(p,p.rooms[2],true))
  assert.equal(p.stock,1)
  console.log('Shop bounds, wall states, routing, storage, room moves and purchases passed')
+}
+
+{
+ const s=prizes.starterShop()
+ for(const id of prizes.ids.filter(x=>x!==28)){
+  for(let i=0;i<3;i++)assert(prizes.assemble(s,id,true))
+  assert(!prizes.assemble(s,id,true))
+ }
+ assert(!prizes.assemble(s,28,true))
+ const o={items:[13,14],total:8,tender:20,counts:[2,0,1,0,0,0],bagged:new Set([0])}
+ assert(!prizes.settle(s,o))
+ o.bagged.add(1);o.counts[0]++
+ assert(!prizes.settle(s,o))
+ o.counts[0]--
+ assert(prizes.settle(s,o)&&!prizes.settle(s,o)&&s.coins===8)
 }

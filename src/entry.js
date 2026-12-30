@@ -1,2 +1,4 @@
+const mission=/^#(mission|store)$/.test(location.hash)
+if(mission&&!history.state?.handoff?.ticket)history.replaceState(null,'',location.pathname+location.search)
 if(/^#(mission|store|test|trial[1-5])$/.test(location.hash))require('./game.js')
 else require('./home.js')

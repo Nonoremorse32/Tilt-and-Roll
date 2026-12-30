@@ -1,21 +1,21 @@
 import {browse} from './scrapbook.mjs'
 import {routes,tips,unlocked} from './store.mjs'
-import {bossGift,fresh,boxTier,openBox,assemble,price,ids,tiers,tier,labels,medals,odds,starters,present} from './collection.mjs'
+import {bossGift,starterShop,boxTier,openBox,assemble,price,ids,tiers,tier,labels,medals,odds,starters,present} from './collection.mjs'
 import {cast} from './plush.mjs'
 import {portrait,skin} from './skins.mjs'
-const key='hugShop18'
-export let save=fresh()
-let safe=true
-try{const saved=JSON.parse(localStorage.getItem(key));if(saved?.parts?.length>=15)save=saved}catch{safe=false}
-for(const key of ['records','times'])while(save[key].length<5)save[key].push(0)
-if(save.parts.length===15)save.parts.push(Array(6).fill(0))
-save.boxes=save.boxes.map(b=>b.boss===28?b:{rank:boxTier(b)})
-if(!unlocked(save,save.level))save.level=1
-export function persist(){
- try{localStorage.setItem(key,JSON.stringify(save));safe=true}catch{safe=false}
- document.getElementById('menu').textContent=safe?'☰':'!'
+export const save=history.state?.handoff||starterShop()
+history.replaceState(null,'')
+export function persist(){} // All changes live in memory until scene travel.
+export function travel(hash='',reset=false){
+ history.replaceState(reset?null:{handoff:save},'',location.pathname+location.search+hash)
+ location.reload()
 }
-if(bossGift(save))persist()
+export function ticket(){
+ if(save.ticket)return true
+ if(save.coins<15){alert('Mission 1 costs $15. Sell plushies at your register first.');return false}
+ if(!confirm('Spend $15 to unlock all five stages of Mission 1? Beat each stage to reach the next.'))return false
+ save.coins-=15;save.ticket=true;return true
+}
 const names=['Shop','Animals','Gifts','Team','Medals','Test']
 const D=document.createElement('dialog')
 D.id='shop';document.body.append(D)
@@ -31,12 +31,12 @@ function draw(){
  let html=''
  if(page===0){
   html='<div class="window"><div class="valance"></div><h2>Hug & Stitch</h2><small>PLUSH TOY WORKSHOP</small><div class="shelf">'+s.team.map(card).join('')+'</div></div>'
-  html+='<div class="shopgrid">'+btn('tab2','<canvas width="110" height="90" data-gift="1"></canvas>Gift chest · '+s.boxes.length)+btn('tab1','<em>✂</em>Workbench · '+ids.filter(complete).length+' ready')+'</div>'
+  html+='<div class="shopgrid">'+btn('tab2','<canvas width="110" height="90" data-gift="1"></canvas>Gift chest · '+s.boxes.length)+btn('tab1','<em>✂</em>Animals · '+ids.filter(complete).length+' ready')+'</div>'
   html+=btn('play','Mission 1 · Level '+s.level+' · '+routes[s.level-1])+btn('tab5','Test Levels')+'<p>Find 6–9 ribboned presents in the aisle. Keep them even if all three plushies fall. Mint crosses repair limbs during a run.</p>'
   if(location.hash)html=btn('home','Return to my shop')+html
-  html+=btn('tab6','★ Victory scrapbook')
+  html+=btn('tab6','★ Victory scrapbook')+btn('resetGame','Reset game')
  }else if(page===6){
-  html='<h2>Victory scrapbook</h2><div class="scraps"></div><p>Photos stay in this browser. The world medal matches the lowest medal across all five levels. Replays use your best medals for earlier levels.</p>'
+  html='<h2>Victory scrapbook</h2><div class="scraps"></div><p>Photos last until reset or refresh. The world medal matches the lowest medal across all five levels. Replays use your best medals for earlier levels.</p>'
  }else if(page===1){
   if(detail==null){
    html='<h2>All stuffed animals</h2><p>Tap any plush to see its model, ability and parts.</p>'
@@ -51,14 +51,13 @@ function draw(){
     html+='<div class="pieces">'+a.map((v,i)=>'<span class="'+(v?'found':'')+'">'+labels[i]+' ×'+v+'</span>').join('')+'</div>'
     if(!s.owned.includes(id))html+=btn('keep','Stitch & keep',!complete(id))
     else html+=btn('tab3','Choose for team')
-    html+=btn('sell','Stitch & sell · '+price(s,id)+' coins',!complete(id))
-    html+='<p>Each choice uses one of all six pieces. Selling a spare keeps your unlocked plush.</p>'
+    html+='<p>Use the rebuild station to make a $'+price(s,id)+' plush for your shelf. Keeping one for your team consumes a separate set.</p>'
    }else html+=btn('tab3','Choose for team')
   }
  }else if(page===2){
   html='<h2>Gift chest · '+s.boxes.length+'</h2><div class="shelf">'+tiers.map((name,k)=>'<div><canvas width="110" height="90" data-gift="'+k+'"></canvas><b>'+name+'</b><small>× '+s.boxes.filter(x=>boxTier(x)===k).length+'</small></div>').join('')+'</div>'
   if(s.boxes.some(b=>b.boss))html+='<h3>★ Poppy’s boss gift is waiting!</h3>'
-  html+=btn('open','Choose a present',!s.boxes.length)+btn('all','Unwrap all',!s.boxes.length)+btn('buy','Buy a Level '+s.level+' present · 75 coins',s.coins<75)
+  html+=btn('open','Choose a present',!s.boxes.length)+btn('all','Unwrap all',!s.boxes.length)+btn('buy','Buy a Level '+s.level+' present · $75',s.coins<75)
   html+='<p>Each regular gift contains one matching-rarity piece. Duplicates count toward future sales.</p>'
  }else if(page===3){
   html='<h2>Choose your three</h2><p>Tap a slot, then choose a plush. Your order applies on the next fresh start.</p><div class="shelf">'+s.team.map((id,i)=>btn('slot'+i,image(id)+'<b>'+(mode===i?'✓ ':'')+(i+1)+' · '+cast[id][0]+'</b>')).join('')+'</div><h3>Playable</h3><div class="shelf">'+s.owned.map(id=>btn('pick'+id,image(id)+cast[id][1])).join('')+'</div>'+btn('play','Start fresh with team')
@@ -72,11 +71,11 @@ function draw(){
    const t=s.times[i],lock=!unlocked(s,i+1)
    html+=btn('level'+(i+1),(i+1)+' · '+routes[i]+' · '+(lock?'Locked':medals[s.records[i]])+(t?' · '+Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'):'')+'<small>'+(Math.round(100*odds[i]))+'% legendary · '+[12,17,22,27,32][i]+'% rare</small>',lock)
   }
-  html+=btn('tab6','★ Victory scrapbook')
+  html+=btn('tab6','★ Victory scrapbook')+btn('resetGame','Reset game')
   html+=s.records[4]?'<h3>★ World 1 complete! ★</h3>':'<p>Finish each level to unlock the next. Beat Midnight Mail to face the boss.</p>'
  }
- D.innerHTML='<div class="top"><b>★ '+s.coins+' coins</b><b>'+s.owned.length+'/19</b>'+btn('close','Close ×')+'</div><nav>'+names.map((n,i)=>btn('tab'+i,n+(i===2&&s.boxes.length?' •':''),page===i&&detail==null)).join('')+'</nav><div class="room">'+(!safe?'<p>Storage unavailable. Progress is temporary.</p>':'')+html+'<div class="receipt">'+msg+'</div></div>'
- if(page===6)browse(D.querySelector('.scraps'))
+ D.innerHTML='<div class="top"><b>$'+s.coins+'</b><b>'+s.owned.length+'/19</b>'+btn('close','Close ×')+'</div><nav>'+names.map((n,i)=>btn('tab'+i,n+(i===2&&s.boxes.length?' •':''),page===i&&detail==null)).join('')+'</nav><div class="room">'+html+'<div class="receipt">'+msg+'</div></div>'
+ if(page===6)browse(D.querySelector('.scraps'),save.photos)
  for(const c of D.querySelectorAll('[data-pet]'))portrait(c,+c.dataset.pet)
  for(const c of D.querySelectorAll('[data-gift]'))present(c.getContext('2d'),55,46,29,+c.dataset.gift,0)
  const model=D.querySelector('.model canvas')
@@ -93,15 +92,20 @@ function draw(){
 }
 import {unwrap} from './unwrap.mjs'
 import {rarity} from './collection.mjs'
-export function workshop(start){
+export function workshop(start,canTravel=()=>true){
  const menu=document.getElementById('menu')
  menu.onclick=()=>{page=0;detail=null;msg='';draw();D.showModal()}
  D.onclick=e=>{
+  if(e.target.closest('[data-act=play],[data-act^=level],[data-act^=trial],a')&&!canTravel()){
+   e.preventDefault();alert('Close the shop and finish serving customers before leaving.');return
+  }
+  if(e.target.closest('a[href="#test"]')){e.preventDefault();return start('test')}
   const a=e.target.closest('button')?.dataset.act
   if(!a)return
   const n=Number(a.match(/\d+$/)?.[0]),s=save
   msg=''
-  if(a==='home'){window.history.replaceState(null,'',location.pathname+location.search);location.reload();return}
+  if(a==='resetGame'){if(confirm('Reset everything including rooms, money, stock and mission progress?'))travel('',true);return}
+  if(a==='home')return travel()
   if(a==='close'){D.close();return}
   if(a.startsWith('tab')){page=n;detail=null}
   if(a.startsWith('see')){page=1;detail=n}
@@ -112,9 +116,7 @@ export function workshop(start){
    if(i>=0)s.team[i]=s.team[mode]
    s.team[mode]=n;mode=(mode+1)%3
   }
-  if(a==='keep'||a==='sell'){
-   if(assemble(s,detail,a==='sell'))msg=a==='sell'?'Sold! Coins added.':'Unlocked! Choose this plush in Team.'
-  }
+  if(a==='keep'&&assemble(s,detail))msg='Unlocked! Choose this plush in Team.'
   if(a==='buy'&&s.coins>=75){s.coins-=75;s.boxes.push({rank:rarity(s.level)});msg='Added one mystery present.'}
   if(a==='open'){unwrap(s,s.boxes.slice(),persist,draw,'Back to chest',false);return}
   if(a==='all'){
@@ -126,7 +128,7 @@ export function workshop(start){
   }
   if(a.startsWith('trial')&&n>=1&&n<=5){D.close();start(n);return}
   if(a==='play'||a.startsWith('level')){
-   if(n&&!unlocked(s,n))return
+   if(n&&!unlocked(s,n)||!ticket())return
    if(n)s.level=n
    persist();D.close();start();return
   }

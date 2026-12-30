@@ -46,48 +46,17 @@ export function souvenir(board,unit,cy,name,stats){
  }
  return el
 }
-function database(){
- return new Promise((resolve,reject)=>{
-  const r=indexedDB.open('hugScrapbook',1)
-  r.onupgradeneeded=()=>r.result.createObjectStore('prints',{autoIncrement:true})
-  r.onerror=()=>reject(r.error);r.onsuccess=()=>resolve(r.result)
- })
+export async function filePhoto(canvas,photos){
+ photos.unshift(canvas.toDataURL('image/jpeg',.82))
+ photos.length=Math.min(photos.length,5)
 }
-export async function filePhoto(canvas){
- const photo=canvas.toDataURL('image/jpeg',.87)
- const db=await database()
- try{
-  await new Promise((resolve,reject)=>{
-   const tx=db.transaction('prints','readwrite')
-   tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error)
-   tx.objectStore('prints').add(photo)
-  })
- }finally{db.close()}
-}
-export async function browse(root){
- try{
-  const db=await database()
-  const result=db.transaction('prints').objectStore('prints').getAllKeys()
-  result.onerror=()=>{root.textContent='Could not read photos.';db.close()}
-  result.onsuccess=()=>{
-   const keys=result.result.reverse();db.close()
-   if(!keys.length){root.textContent='Beat Poppy in the campaign to save your first photo.';return}
-   async function display(i){
-    const album=await database()
-    const request=album.transaction('prints').objectStore('prints').get(keys[i])
-    request.onsuccess=()=>{
-     album.close()
-     root.innerHTML='<img alt="World 1 victory photo"><div class="browse"><button>‹</button><b></b><button>›</button></div><a>Save photo</a>'
-     root.querySelector('img').src=request.result
-     root.querySelector('b').textContent=(i+1)+' / '+keys.length
-     const a=root.querySelector('a');a.href=request.result;a.download='Hug-and-Stitch-'+keys[i]+'.jpg'
-     root.querySelectorAll('button').forEach((btn,j)=>{
-      const target=i+(j?1:-1)
-      btn.disabled=target<0||target>=keys.length;btn.onclick=()=>display(target)
-     })
-    }
-   }
-   display(0)
-  }
- }catch{root.textContent='Photo storage is unavailable in this browser.'}
+export function browse(root,photos){
+ if(!photos.length){root.textContent='Beat Poppy to take a photo.';return}
+ function show(i){
+  root.innerHTML='<img alt="Victory photo"><div class="browse"><button>‹</button><b></b><button>›</button></div><a download="Hug-and-Stitch.jpg">Save photo</a>'
+  root.querySelector('img').src=root.querySelector('a').href=photos[i]
+  root.querySelector('b').textContent=(i+1)+' / '+photos.length
+  root.querySelectorAll('button').forEach((b,j)=>{const n=i+(j?1:-1);b.disabled=!photos[n];b.onclick=()=>show(n)})
+ }
+ show(0)
 }
