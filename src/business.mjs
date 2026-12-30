@@ -1,3 +1,4 @@
+import {appeal} from './plan.mjs'
 import * as T from 'three'
 import {packing,capacity,sew,transfer} from './packing.mjs'
 import {carton,keeper,group,clear,shoppingBag} from './dollhouse.mjs'
@@ -226,6 +227,7 @@ export function business({scene,ui,plan,save,hint,refresh,project,walk,changed,p
     return
    }
    if(a==='pay'&&settle(save,c)){
+    const raw=c.total*appeal(plan())*(1+.1*perk(save,17))+(save.appealRemainder||0);const tip=Math.floor(raw+1e-9);save.appealRemainder=raw-tip;save.coins+=tip;c.bonus+=tip;
     shift.served++;shift.sold.push(...c.items);shift.cash+=c.total+c.bonus
     modal.close();queue.shift();clear(c.hold);shoppingBag(c.hold)
     leave(c);line();sync();hint('Sale +$'+c.total+(c.bonus?' · Peaches +$'+c.bonus:'')+' ♥');return

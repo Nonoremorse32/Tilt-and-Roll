@@ -301,6 +301,26 @@ export function furniture(parent,type){
   drum(g,0,.31,0,.35,.6,0xff8965);drum(g,0,.59,0,.41,.13,cream)
   ball(g,0,.8,0,.47,.41,.44,green)
   for(let j=-1;j<=1;j++)flower(g,j*.26,1.1-Math.abs(j)*.21,.31,.19,j?cream:pink)
+ }else if(type==='cloud'){
+  b(0,.36,0,2.7,.55,1.4,lilac);for(let j=-1;j<=1;j++)ball(g,j*.8,1,-.43,.64,.69,.48,cream);for(const k of [-1,1])ball(g,k*1.13,.66,.1,.36,.43,.65,pink);b(0,.65,.18,2,.2,.9,white)
+ }else if(type==='heart'){
+  drum(g,0,.22,0,.65,.42,rose);ball(g,0,.58,0,.73,.23,.65,pink);for(const k of [-1,1])ball(g,k*.29,1.15,-.38,.46,.48,.22,rose);ball(g,0,.91,-.38,.53,.52,.22,rose)
+ }else if(type==='tea'){
+  drum(g,0,.1,0,.68,.18,teal);drum(g,0,.56,0,.19,.9,honey);drum(g,0,1.03,0,.88,.16,cream);drum(g,0,1.28,0,.27,.38,pink);ring(g,.28,1.3,0,.16,.04,rose)
+ }else if(type==='moon'){
+  drum(g,0,.12,0,.39,.23,lilac);drum(g,0,.55,0,.07,.8,honey);for(let j=0;j<11;j++){const a=(-.7+j*.27);ball(g,.28*Math.cos(a),1.25+.48*Math.sin(a),0,.17,.19,.13,gold)}star(g,-.23,1.55,.1,.15,white)
+ }else if(type==='rainbow'){
+  b(0,.12,0,1.85,.22,.7,cream);for(let j=0;j<5;j++)for(let k=0;k<=16;k++){const a=k*Math.PI/16,r=.82-j*.13;ball(g,r*Math.cos(a),.25+r*Math.sin(a),0,.095,.095,.15,[rose,gold,mint,blue,lilac][j])}
+ }else if(type==='cake'){
+  drum(g,0,.32,0,.39,.62,pink);for(let j=0;j<12;j++){const a=j*Math.PI/6;ball(g,.35*Math.cos(a),.34,.35*Math.sin(a),.055,.26,.055,rose)}ball(g,0,.72,0,.46,.23,.46,cream);ball(g,0,.94,0,.12,.12,.12,rose)
+ }else if(type==='clock'){
+  b(0,.1,0,.65,.2,.55,honey);drum(g,0,.53,0,.12,.75,walnut);ball(g,0,1.13,0,.43,.43,.18,honey);for(const k of [-1,1])ball(g,k*.31,1.45,0,.17,.17,.12,honey);ball(g,0,1.13,.16,.32,.32,.045,cream);b(0,1.24,.22,.035,.22,.03,plum);b(.1,1.13,.22,.2,.035,.03,plum)
+ }else if(type==='books'){
+  b(0,.96,-.31,1.8,1.9,.16,lilac);for(const k of [-1,1])b(k*.83,.96,0,.15,1.9,.75,pink);for(let j=0;j<3;j++){b(0,.12+j*.66,0,1.8,.12,.76,cream);for(let k=0;k<6;k++)b(-.65+k*.25,.38+j*.66,0,.18,.4+(k%2)*.09,.46,[rose,mint,gold,blue,lilac,teal][k])}b(0,1.95,0,1.9,.15,.8,honey)
+ }else if(type==='flowers'){
+  drum(g,0,.24,0,.4,.46,honey);ring(g,0,.46,0,.39,.055,cream);for(let j=-1;j<=1;j++){drum(g,j*.23,.66,0,.035,.55,green);flower(g,j*.23,.96-Math.abs(j)*.1,.05,.19,j?rose:gold)}
+ }else if(type==='music'){
+  b(0,.24,0,.83,.46,.7,lilac);b(0,.49,0,.88,.1,.74,cream);b(0,.8,-.29,.84,.55,.1,pink);star(g,0,.79,-.22,.19,gold);teddy(g,0,.55,.03,.55,rose)
  }else if(type==='lamp'){
   drum(g,0,.08,0,.37,.15,lilac);drum(g,0,1,0,.065,1.92,honey)
   drum(g,0,1.76,0,.44,.62,0xffcc59)
