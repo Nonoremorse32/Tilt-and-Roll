@@ -1,5 +1,9 @@
 // One local workshop per browser. Scene travel still uses the live handoff.
 window.frontDoor=(()=>{
+ const version=document.createElement('div')
+ version.textContent='v36'
+ version.style.cssText='position:fixed;right:8px;bottom:calc(6px + env(safe-area-inset-bottom));z-index:2147483647;color:#fff;background:#522740d9;padding:3px 7px;border-radius:8px;font:600 11px system-ui;pointer-events:none'
+ document.body.append(version)
  const key='hug.workshop.1'
  let live,last,customers=()=>[],shortcut,warned=false
  function read(){
