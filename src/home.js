@@ -71,7 +71,7 @@ function hint(msg,ms=2600){
 }
 function instruction(){
  const el=$('#guide')
- el.textContent=build?(selected?'Drag to move · Drop on the bar to store':tab===0?'Drag a handle · Tap walls to change them':tab===1?'Drag furniture onto the grid':'Drag decor onto the grid'):!['bench','shelf','counter'].every(t=>plan.items.some(i=>i.type===t))?'Build · Place a rebuild station, shelf and cashier':save.held?.qty?'Tap a shelf to stock your plushies':save.ticket?'Walk into your portal for Mission 1':'Stitch → Stock → Open · Mission 1 costs $25'
+ el.textContent=build?(selected?'Drag to move · Drop on the bar to store':tab===0?'Drag a handle · Tap walls to change them':tab===1?'Drag furniture onto the grid':tab===3?'Drag statue onto the front garden':'Drag decor onto the grid'):!['bench','shelf','counter'].every(t=>plan.items.some(i=>i.type===t))?'Build · Place a rebuild station, shelf and cashier':save.held?.qty?'Tap a shelf to stock your plushies':save.ticket?'Walk into your portal for Mission 1':'Stitch → Stock → Open · Mission 1 costs $25'
 }
 function toggleWall(key){
  remember();selected=null
@@ -87,7 +87,7 @@ function redraw(){
  building(world,plan,build)
  objects=plan.items.map(i=>{
   const m=furniture(items,i.type),a=placed(plan,i)
-  m.position.set(a.x,0,a.z);m.rotation.y=i.turn*Math.PI/2;m.userData.item=i
+  m.position.set(a.x,i.type==='statue'?-.39:0,a.z);m.rotation.y=i.turn*Math.PI/2;m.userData.item=i
   
   if(i.type==='lamp')window.shopDetails.light(m,i,T.PointLight)
   if(i.type==='plant'&&i.watered)m.scale.y=1.16
@@ -224,7 +224,7 @@ function preview(type){
 }
 function stock(){
  if(!build)return
- $('#tabs').querySelectorAll('button').forEach((b,j)=>{if(j===4)return;b.classList.toggle('active',j===tab);b.onclick=()=>{tab=j;selected=null;stock();redraw();if(j===0){frameBuilding();magnify(.7)}instruction()}})
+ $('#tabs').querySelectorAll('button').forEach((b,j)=>{if(j===4)return;b.classList.toggle('active',j===tab);b.onclick=()=>{tab=j;selected=null;stock();redraw();if(j===0){frameBuilding();magnify(.7)}if(j===3){focus=v(first().x*N,5.5);zoom=1;camera()}instruction()}})
  const bar=$('#stock');bar.replaceChildren()
  for(const type of groups[tab]){
   if(!available(plan,type))continue
@@ -295,7 +295,7 @@ function previewDrag(e){
   const type=d.type||d.item.type
   const i=type==='statue'?snap(plan,type,p.x,p.z,d.item?.turn||0,d.item?.id||0):window.shopDetails.snapNear(plan,type,p,d.item,snap,fits,placed)
   d.candidate=i
-  d.error=fits(plan,i)?'':i?'Keep doors, boxes and furniture clear':'Place inside a room'
+  d.error=fits(plan,i)?'':type==='statue'?'Place on the front garden, clear of doors and road':i?'Keep doors, boxes and furniture clear':'Place inside a room'
   const a=i?placed(plan,i):p;X=a.x;Z=a.z;[w,h]=dims(i||{type:d.type||d.item.type})
   if(!d.model){
    d.model=furniture(ghost,d.type||d.item.type)
@@ -334,7 +334,7 @@ window.addEventListener('pointermove',e=>{
  if(!d.started){
   if(!d.walk&&!d.pan)$('#action').replaceChildren()
   d.started=true
-  if(d.new&&Math.abs(dx)>Math.abs(dy)*1.6)d.scrolling=true
+  if(d.new&&d.type!=='statue'&&Math.abs(dx)>Math.abs(dy)*1.6)d.scrolling=true
   if(d.item&&!d.walk)objects.find(o=>o.userData.item===d.item).visible=false
  }
  if(d.scrolling){$('#stock').scrollLeft=d.scroll-dx;return}
@@ -484,6 +484,7 @@ store.modal.onclose=()=>{camera();money();if(!build&&!$('#guide').textContent.st
 window.shiftLife.init({scene,save,plan:()=>plan,player:player.g,group,ball,box,drum,ring,flower,pack,clear,path,blocked,placed,portal:portalAt,Mesh:T.Mesh,Material:T.MeshBasicMaterial,Plane:T.PlaneGeometry,Texture:T.CanvasTexture,srgb:T.SRGBColorSpace,DoubleSide:T.DoubleSide})
 spawn();mode(false);money()
 const guide=window.openingDay?.({save,plan:()=>plan,commit,remember,walk,project,placed,launch,atGate:()=>portalAt(player.g.position.x,player.g.position.z)})
+const ambient=Array.from({length:3},(_,j)=>{const o=group(scene);for(const k of [-1,1])ball(o,k*.09,0,0,.105,.045,.08,[0xffb6d4,0xffe8a0,0xcbbaff][j]);return o})
 let last=0
 function frame(t){
  requestAnimationFrame(frame)
@@ -507,6 +508,7 @@ function frame(t){
   const a=placed(plan,i),[w,h]=dims(i)
   marker.visible=true;marker.material.color.set(0x19c99e);marker.position.set(a.x,.09,a.z);marker.scale.set(w+.15,1,h+.15)
  }else if(!drag)marker.visible=false
+ if(!build){for(const [j,o] of ambient.entries()){o.position.y=1.3+.4*Math.sin(t*.002+j);o.position.x=first().x*N+3.5*Math.sin(t*.0007+j*2);o.position.z=5.6+.6*Math.cos(t*.001+j);o.rotation.y=t*.003+j;o.scale.y=.65+.35*Math.sin(t*.018+j)}}
  window.shiftLife.tiles(marker,build);renderer.render(scene,cam);guide?.position?.();dirty=false
 }
 requestAnimationFrame(frame)
