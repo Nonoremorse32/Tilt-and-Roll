@@ -9,7 +9,7 @@ export const edge=(a,b)=>[Math.min(a.id,b.id),Math.max(a.id,b.id)].join(':')
 export const near=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.z-b.z)===1
 export function roomAt(p,x,z){return p.rooms.find(r=>Math.abs(x-N*r.x)<5&&Math.abs(z-N*r.z)<5)}
 export const outside=i=>i.type==='statue'
-export function bounds(p){const xs=p.rooms.map(r=>r.x*N),zs=p.rooms.map(r=>r.z*N);return {minX:Math.min(...xs)-12,maxX:Math.max(...xs)+12,minZ:Math.min(...zs)-12,maxZ:16}}
+export function bounds(p){const xs=p.rooms.map(r=>r.x*N),zs=p.rooms.map(r=>r.z*N);return {minX:Math.min(-35,Math.min(...xs)-12),maxX:Math.max(35,Math.max(...xs)+12),minZ:Math.min(-45,Math.min(...zs)-12),maxZ:16}}
 export function inMap(p,x,z){const b=bounds(p);return x>=b.minX&&x<b.maxX&&z>=b.minZ&&z<b.maxZ}
 export const dims=i=>{const [,w,h]=catalog[i.type];return i.turn%2?[h,w]:[w,h]}
 export function placed(p,i){
