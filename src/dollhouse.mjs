@@ -88,7 +88,7 @@ function tree(g,x,z,s){
 export function garden(root,p,cx,cz){
  const g=group(root)
  const minX=cx-25,maxX=cx+25
- box(g,cx,-.63,cz,108,.3,106,0x97d576)
+ box(g,cx,-.63,cz-10,150,.3,150,0x97d576)
  box(g,cx,-.47,10,102,.09,5.8,0x85859b)
  for(const z of [6.5,13.5]){
   for(let j=minX;j<maxX;j+=1.5)box(g,j,-.39,z,1.48,.18,1.31,0xfce0bb)
