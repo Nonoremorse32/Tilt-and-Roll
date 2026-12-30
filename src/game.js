@@ -1,7 +1,11 @@
 import {layout} from './store.mjs'
 import {bump,dragFactor} from './carts.mjs'
 let carts=[],lastCart=-10,lastShelf=-10
-import {aisle,tool,drawCart} from './shop-art.mjs'
+import {ceiling} from './ceiling.mjs'
+import {arrange,advance as eventStep,scatter,aftermath,weather} from './events.mjs'
+import {animate,vacuum,tool} from './machines.mjs'
+let overhead
+import {aisle,drawCart} from './shop-art.mjs'
 import {showroom} from './displays.mjs'
 let display,stars=0,starShield=false,best=0,record=0
 try{best=Number(localStorage.hugStars)||0;record=Number(localStorage.hugTime)||0}catch{}
@@ -191,7 +195,7 @@ function select(fresh){
   else{stage=1;powers.fill(0);bank=0}
   memories=[];if(shopping){
    const {zones,stars,carts,blades,items,finish}=layout(h/unit)
-   map={...attempts(blades,items,finish),zones,carts,stars}
+   map={...attempts(blades,items,finish),zones,carts,stars};arrange(map,h/unit)
   }else map=course(width,h/unit)
   readyPlush()
   $('lineup').textContent=shopping?'HUG & STITCH  ·  5 ★ = SHIELD':'TEST COURSE  ·  PICK ONE'
@@ -235,7 +239,7 @@ $('change').onclick=()=>select(true)
 $('restart').onclick=()=>select(true)
 function reset(){
  lastShelf=-10;stars=0;starShield=false;for(const s of map.stars||[])s.taken=false
- carts=(map.carts||[]).map(cart=>({...cart}));lastCart=-10
+ carts=(map.carts||[]).filter(cart=>!cart.broken).map(cart=>({...cart,source:cart}));lastCart=-10
  survival=lastStitch()
  $('jump').classList.remove('emergency')
  $('incoming').hidden=$('stitch').hidden=true
@@ -293,7 +297,7 @@ function bake(){
  const bc=back.getContext('2d');bc.translate(back.width,0);bc.scale(-1,1)
  bc.drawImage(renderer.domElement,0,0)
  scene.traverse(m=>{if(m.isMesh){m.geometry.dispose();m.material.dispose()}});
- if(shopping)display=showroom(renderer,deck);else renderer.dispose();scene.clear();
+ if(shopping){display=showroom(renderer,deck);overhead=ceiling(deck)}else renderer.dispose();scene.clear();
 }
 import {anchor,landingScale} from './joints.mjs'
 function drawPiece(i,u){
@@ -418,10 +422,27 @@ function step(dt){
  dist+=dt*travel
  offset=(offset+dt*unit*travel)%120;
  puppet.step(dt,puppet.over?0:roll,lift(),air>duration-.09?13:landing>.08?-10:0,travel,pitch,move);
- for(const cart of carts)if(bump(cart,puppet,width,dist,air,clock))lastCart=clock
+ for(const cart of carts){
+  eventStep(cart,dist,h/unit,clock,pop)
+  if(cart.event==='golden'){
+   const p=focus()
+   if(cart.hit==null&&!puppet.over&&Math.hypot(cart.x*width-p.x,dist-cart.d-p.y)<2.3){
+    cart.hit=clock;cart.source.broken=true;stars+=5;starShield=true;refund();pop('+5 stars & a jump!')
+   }
+  }else if(bump(cart,puppet,width,dist,air,clock)){
+   lastCart=clock;cart.source.broken=true;scatter(map,cart,clock)
+  }
+ }
  if(shopping&&!puppet.over){
   const p=focus()
-  if(Math.abs(p.x)>width/2-1.8&&clock-lastShelf>.7)lastShelf=clock
+  if(Math.abs(p.x)>width/2-1.8&&clock-lastShelf>.7){
+   lastShelf=clock
+   const i=Math.floor(dist*unit*400/w/162),side=Math.sign(p.x),key=i*side+':'+side
+   if(Math.abs(i*7+side*3)%4===1&&!map.pops.has(key)){
+    map.pops.add(key);scatter(map,{kind:'cloth',x:side*.42,d:dist},clock)
+   }
+   scatter(map,{kind:'pal',x:side*.42,d:dist},clock)
+  }
   for(const s of map.stars)if(!s.taken&&Math.hypot(s.d-dist+p.y,s.x*width-p.x)<1.85){
    s.taken=true;stars++
    if(stars%5===0&&!puppet.solo){if(starShield){refund();pop('Jump refill!')}else{starShield=true;pop('Star shield!')}}
@@ -432,8 +453,12 @@ function step(dt){
   puppet.cut(1);fatal()
  }
  for(let saw of saws){
- saw.y=dist-saw.d;if(saw.drift)saw.x=width*(saw.home+saw.drift*Math.sin(clock*2.2));saw.angle+=saw.spin*dt;
+ saw.y=dist-saw.d;if(saw.kind&&Math.abs(saw.y)<h/unit+6)animate(saw,clock,width);saw.angle+=saw.spin*dt;
  if(!saw.spent&&!puppet.over&&Math.abs(saw.y)<5){
+ if(saw.kind){
+  vacuum(saw,puppet,dt,air)
+  if(!saw.live)continue
+ }
  if(air>0&&puppet.contact(saw.x,saw.y,saw.radius*.96))saw.flew=true
  if(!air){
  const touch=puppet.contact(saw.x,saw.y,saw.radius*.96)
@@ -542,6 +567,7 @@ function paint(){
  if(map.zones){
   deck.style.transform+=' scale(1.055) rotateX(-7deg)'
   aisle(c,map,w,h,cy,dist,unit,clock)
+  aftermath(c,map,w,h,cy,unit,dist,clock)
   display(map,w,h,cy,dist,unit,clock,roll,Math.max(0,1-(clock-Math.max(lastCart,lastShelf))*2))
   const i=map.zones.findIndex(z=>dist<z.end)
   const status=(i<0?5:i+1)+'/5  ·  '+stars+' ★'+(starShield&&!puppet.solo?'  ◆':'')+'  ·  '+timeText(clock)
@@ -581,6 +607,8 @@ function paint(){
  for(let s of saws)if(s.y<cy/unit+2&&s.y>-(h-cy)/unit-2)blade(s);
  for(const cart of carts){
   const y=cy+(cart.d-dist)*unit
+  if(cart.hit!=null)continue
+  if(cart.event&&y>0&&y<h)weather(c,cart,w/2+cart.x*width*unit,y,unit,clock,w,h)
   if(y>-5*unit&&y<h+5*unit)drawCart(c,w/2+cart.x*width*unit,y,unit,cart,clock)
  }
  let u=lift();
@@ -622,6 +650,7 @@ function paint(){
   }
   c.restore()
  }
+ if(shopping)overhead(c,map,w,h,cy,unit,dist,clock,saws)
  $('speed').textContent=(speed*dragFactor(clock-lastCart)).toFixed(2)+'×'
 }
 function frame(now){

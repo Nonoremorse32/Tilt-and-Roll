@@ -243,7 +243,7 @@ for(const height of [20,36,45]){
  const {zones,blades,items,finish}=layout(height)
  assert.equal(zones.length,5)
  assert(Math.abs(finish-76.5*height)<1e-6)
- assert.equal(new Set(blades.map(b=>b.kind)).size,3)
+ assert.equal(new Set(blades.map(b=>b.kind)).size,8)
  const level=attempts(blades,items,finish)
  assert(level.begin(0))
  const run=level.startBlades(14)
@@ -299,3 +299,44 @@ for(let pass=0;pass<50;pass++){
  assert(!plush.loose.size)
 }
 console.log('50 random runs, star routes, length and doubled cart collisions passed')
+import {arrange,advance as advanceEvent,scatter} from './events.mjs'
+import {animate as moveMachine,vacuum as pull} from './machines.mjs'
+for(let i=0;i<60;i++){
+ const shop=layout(36)
+ shop.used=[0];arrange(shop,36)
+ const events=shop.carts.filter(c=>c.event&&!c.extra)
+ assert([2,3].includes(events.length))
+ assert.equal(new Set(events.map(c=>c.event)).size,events.length)
+ assert.equal(shop.carts.filter(c=>c.kind==='cart').length,10)
+ assert.equal(shop.overhead.filter(c=>c.kind==='sign').length,6)
+ for(const cart of events){
+  let count=0
+  for(let j=0;j<10;j++){
+   advanceEvent(cart,cart.d-j,36,j*.1,()=>count++)
+   assert(Math.abs(cart.x)<.44)
+  }
+  assert.equal(count,1)
+ }
+ scatter(shop,{kind:'cart',x:.2,d:25},1)
+ shop.used.push(1)
+ assert(shop.spills.length===5&&shop.spills.every(p=>p.attempt===1))
+ assert.equal(layout(36).carts.some(c=>c.broken),false)
+ for(const b of shop.blades){
+  b.home=b.x
+  for(let t of [0,.4,.8,1.2]){
+   moveMachine(b,t,15.54)
+   assert(Math.abs(b.x)+b.radius<7.77)
+  }
+ }
+}
+for(const kind of ['needle','snip','press']){
+ const b={kind,home:0,drift:0,offset:.35}
+ moveMachine(b,0,15);assert(b.warning&&!b.live)
+ b.offset=.7;moveMachine(b,0,15);assert(b.live&&!b.warning)
+}
+{
+ const p=rig(15),nozzle={kind:'vacuum',x:2,y:0}
+ pull(nozzle,p,.01,1);assert.equal(p.bodies[0].getLinearVelocity().x,0)
+ pull(nozzle,p,.01,0);assert(p.bodies[0].getLinearVelocity().x>0)
+}
+console.log('Store events, spills, signs, hazard timing and vacuum passed')

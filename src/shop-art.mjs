@@ -61,6 +61,13 @@ export function aisle(c,map,w,h,cy,dist,u,t){
   g.addColorStop(0,'#fff5c853');g.addColorStop(1,'#fff5c800')
   box(0,a-180,400,360,0,g)
  }
+ // Window light and the four panes of each skylight sweep over the carpet.
+ for(let y=base%940-940;y<limit;y+=940){
+  c.save();c.translate(94,y+50);c.transform(1,0,-.32,1,0,0)
+  for(let i=0;i<4;i++)box((i%2)*113,Math.floor(i/2)*72,106,65,3,'#fff9cc29')
+  for(let i=0;i<22;i++)dot(15+i*9+5*Math.sin(t+i),((i*31+t*11)%148),1.4,'#fff9ccaa')
+  c.restore()
+ }
  for(const star of map.stars){
   const a=y(star.d)*400/w
   if(star.taken||a< -20||a>limit+20)continue
@@ -72,18 +79,6 @@ export function aisle(c,map,w,h,cy,dist,u,t){
   for(let k of [-3,3])dot(k,-1,1.3,ink,2)
   c.restore()
  }
- function mat(d,name,num){
-  const at=y(d)*400/w
-  if(at<-50||at>limit+50)return
-  c.save();c.translate(200,at)
-  box(-110,-33,220,70,17,'#50233d77');box(-110,-35,220,68,17,'#8d2e4d')
-  box(-107,-33,214,61,15,cream);box(-103,-29,206,53,12,'#b53856')
-  for(let x of [-91,91])dot(x,-3,4,gold)
-  c.fillStyle=cream;c.textAlign='center';c.font='900 19px system-ui';c.fillText(name.toUpperCase(),0,11,158)
-  c.font='bold 10px system-ui';c.fillStyle=gold;c.fillText(num,0,-12)
-  c.restore()
- }
- map.zones.forEach((z,i)=>mat(z.start+(i?0:w*.37/u),z.name,'HUG & STITCH   •   0'+(i+1)))
  const gate=y(map.finish)*400/w,open=Math.min(1,Math.max(0,(dist-map.finish+10)/7))
  if(gate<limit+100){
   box(50,gate-60,300,120,10,'#fff5c9')
@@ -92,7 +87,7 @@ export function aisle(c,map,w,h,cy,dist,u,t){
    box(x,gate-48,150,96,5,'#58bacd');box(x+6,gate-42,138,84,4,'#c6f4fa')
    box(x+(k<0?128:12),gate-22,9,44,4,gold)
   }
-  mat(map.finish-6,'Checkout','THANK YOU')
+
  }
  if(map.finish-dist<5)for(let j=0;j<72;j++){
   box((j*157+10*Math.sin(t*5+j))%400,(j*76+t*195)%limit,5,9,1,[gold,cream,'#fd6699','#71e6da'][j%4])
@@ -148,24 +143,4 @@ export function drawCart(c,x,y,u,cart,clock){
  for(let a of [-17,17])line(a,-18,a,-28,3,chrome)
  line(-21,-28,21,-28,8,ink);line(-21,-29,21,-29,6,'#ff9051');line(-19,-30,19,-30,2,cream)
  c.restore()
-}
-export function tool(c,s,x,y,r){
- c.save();c.translate(x,y);c.scale(r/30,r/30)
- const {box,dot,line}=kit(c)
- if(s.spent)c.globalAlpha=.32
- dot(0,5,32,'#25132d66');dot(0,0,31,'#692139');dot(0,0,29,'#ff5554');dot(0,0,25,'#50283e')
- for(let i=0;i<12;i++){c.rotate(Math.PI/6);box(-3,-29,6,4,1,gold)}
- c.rotate(s.angle)
- if(s.kind==='fan'){
-  for(let i=0;i<5;i++){c.rotate(Math.PI*.4);box(-4,-23,14,20,6,'#81dce3');line(0,-19,1,-9,2,cream)}
- }else if(s.kind==='pin'){
-  dot(0,0,15,'#bf3453')
-  for(let i=0;i<8;i++){c.rotate(Math.PI/4);line(0,-6,0,-23,2,cream);dot(0,-21,3.5,i%2?gold:'#8ceef7')}
- }else{
-  for(let a of [-1,1]){
-   c.save();c.rotate(a*(.38+.24*Math.sin(s.angle*4)))
-   line(0,10,0,-17,6,'#9eb5ca');line(-1,5,0,-23,3,'#fff');dot(0,15,8,'#ff8970');dot(0,15,4,ink);c.restore()
-  }
- }
- dot(0,0,6,ink);dot(0,0,4,gold);dot(-1,-1,1.5,cream);c.restore()
 }

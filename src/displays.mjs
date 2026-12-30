@@ -51,16 +51,6 @@ export function showroom(renderer,deck){
      }
      ball(x,y+size*.11,z+size*.53,size*.13,size*.09,dark,size*.08)
     }
-    if(seed%4===2){
-     // Short strings of bunting leave the centre clear and lift away near the player.
-     const reach=Math.min(1,Math.abs(pos-cy*400/w)/120)
-     for(let k=0;k<5;k++){
-      const x=157-(12+k*15)*reach,y=-49+10*Math.sin(k*.7)+wave*2
-      box(x,y,40,17,1.5,1.5,wood,Math.cos(k*.7)*.35)
-      ball(x,y+5,42,7,9,k%2?milk:col)
-      if(k%2)box(x,y+14,43,10,10,2,palette[(seed+k)%5],.78)
-     }
-    }
     // Little breaks in the shelves for wandering customers.
     if(seed%9===3){
      const y=wave*26
@@ -112,7 +102,8 @@ export function showroom(renderer,deck){
       box(172,y,31,5,32,3,milk);box(172,y,31,31,5,3,milk)
      }
     }
-    if(seed%4===1){
+    const key=i*side+':'+side
+    if(seed%4===1&&!map.pops.has(key)){
      for(let k=0;k<3;k++){
       const x=153+k*10+wave*4
       box(x,-43,31,1,36,1,milk);ball(x,-55-k%2*12,43,19,25,palette[(seed+k)%5])

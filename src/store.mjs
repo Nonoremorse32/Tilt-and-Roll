@@ -1,3 +1,4 @@
+import {machines} from './machines.mjs'
 // Length is measured in screen heights. The five departments share one straight aisle.
 export const shop=[
  ['Pick a pal','#36aa9c','bear','pin'],
@@ -27,9 +28,9 @@ export function layout(height,plan=shop){
    const pair=n>2&&Math.random()<.12+i*.03
    if(n)lane=pick([-2,-1,0,1,2].filter(x=>x!==lane))
    for(const a of pair?[-2,2]:[lane]){
-    const kind=stock==='box'?pick(['snip','fan','pin']):trap
-    const drift=!pair&&Math.abs(a)<2&&kind==='fan'?.085:0
-    blades.push({kind,d:at,x:a*.185,drift,radius:1.13,angle:n,spin:pick([-1,1])*(kind==='fan'?4:2)})
+    const kind=machines[i][n%2]
+    const drift=!pair&&Math.abs(a)<2&&['ribbon','spool'].includes(kind)?.085:0
+    blades.push({kind,offset:Math.random(),d:at,x:a*.185,drift,radius:1.13,angle:n,spin:pick([-1,1])*(kind==='fan'?4:2)})
    }
    // A collectible marks a safe line through each selected row.
    if(n%3===0)stars.push({d:at,x:pair?0:pick([-.31,0,.31].filter(x=>Math.abs(x-lane*.185)>.26))})
