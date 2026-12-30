@@ -37,11 +37,6 @@
  #shop .model canvas{animation:welcomePlush .32s ease-out}
  @keyframes welcomePlush{from{transform:translateY(8px) scale(.94)}70%{transform:translateY(-3px) scale(1.02)}}
 }
-#pa{position:absolute;z-index:3;pointer-events:none;top:44px;left:50%;transform:translateX(-50%);width:max-content;max-width:84%;padding:6px 12px 7px 8px;border-radius:16px;color:#49273d;background:#fff4d9f5;box-shadow:0 3px #a05155,0 6px 12px #35124033;font:800 13px/1.25 system-ui}
-#pa:not([hidden]){display:flex;align-items:center;gap:8px}
-#pa b{padding:5px;border-radius:9px;color:#fff;background:#a63955;font-size:11px}
-section:has(#stitch:not([hidden])) #pa{top:76px}
-@media(max-height:540px){#pa{top:3px;font-size:11px}section:has(#pa:not([hidden])) #stats{visibility:hidden}}
 #shop nav{gap:1px;padding-inline:4px}
 #shop nav button{padding-inline:1px;font-size:clamp(10px,3vw,14px)}
 #shop button[data-act=tab5]:not(nav button){background:#3a647d;box-shadow:0 4px #223958}
@@ -52,3 +47,29 @@ section:has(#stitch:not([hidden])) #pa{top:76px}
 #shop button[data-act=trial3]{background:#a02a62}
 #shop button[data-act=trial4]{background:#483672}
 #shop a{color:#714664}
+#unwrap::backdrop{background:#1e1234cb;backdrop-filter:blur(6px)}
+#unwrap,#unwrap *{touch-action:pan-y}
+#unwrap{position:fixed;margin:auto;background:radial-gradient(#ffdfb0 1px,transparent 1.6px) 0 0/16px 16px,#fff3da;padding:22px 15px;width:min(94vw,424px);max-height:92dvh;overflow:auto;border:5px solid #ffbd76;box-shadow:0 7px #934358;border-radius:30px;color:#512c46;text-align:center;font:800 15px system-ui}
+#unwrap small{color:#9a3858;letter-spacing:2px;font-weight:950}
+#unwrap h2{font:950 26px/1.1 system-ui;letter-spacing:-1px;margin:9px 0}
+#unwrap p{font-size:14px}
+#unwrap canvas{display:block;position:static;width:100%;height:auto;border-radius:0;box-shadow:none}
+#unwrap .gifts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+#unwrap button{background:#a8375a;color:#fff7e4;box-shadow:0 4px #732445;border-radius:17px;padding:12px;font:900 15px system-ui;margin:5px 0}
+#unwrap .gifts button{padding:4px 0 10px;color:#522944;font:900 clamp(11px,3vw,14px) system-ui;box-shadow:0 4px #ab614a}
+#unwrap button.tier0{background:#a1eee2}
+#unwrap button.tier1{background:#eac5ff}
+#unwrap button.tier2{background:linear-gradient(135deg,#ffb943,#fff7ae,#ffb538)}
+#unwrap .tag{background:#227974;color:#fff7d7;border-radius:18px;outline:2px dashed #fff5ca;outline-offset:-6px;padding:16px 6px;box-shadow:0 5px #5d344b;margin-bottom:15px}
+#unwrap.tier1 .tag{background:#8253ac}
+#unwrap.tier2 .tag{background:#8e481d;color:#fff7bc}
+#unwrap.tier2{background:radial-gradient(circle at 50% 30%,#ffffef,#ffdf85);border-color:#ffcb3e}
+#unwrap .pips{display:flex;gap:4px;justify-content:center;margin:10px 0 6px}
+#unwrap i{border-radius:9px;background:#20113060;width:24px;height:8px}
+#unwrap i.have{background:#ffe491}
+#unwrap .actions button{display:block;width:100%;margin:10px 0}
+#unwrap .another{background:#226e70}
+#unwrap.show:not(.ready) :is(.tag,.actions){visibility:hidden}
+#unwrap.ready .tag{animation:tagPop .3s ease-out}
+@keyframes tagPop{from{transform:scale(.7) rotate(-7deg)}70%{transform:scale(1.04) rotate(2deg)}}
+@media(max-height:670px){#unwrap .stage{max-width:240px;margin:auto}#unwrap{padding-block:12px}}

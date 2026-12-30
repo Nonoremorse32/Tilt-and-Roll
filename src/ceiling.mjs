@@ -71,6 +71,7 @@ export function ceiling(deck){
     g.save()
     if(!pass)g.scale(scale,scale)
     g.translate(200,pass?y:y+44)
+    if(a.tilt)g.rotate(a.tilt)
     g.globalAlpha=pass?opacity:.14
     if(!pass){
      g.fillStyle=ink

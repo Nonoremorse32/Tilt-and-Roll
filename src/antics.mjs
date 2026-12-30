@@ -69,9 +69,9 @@ export function accent(c,id,t,air=0){
  }
  c.restore()
 }
-export function tail(c,id,t){
+export function tail(c,id,t,wind=0){
  if(id!==13)return
- c.save();c.translate(.46,.61);c.rotate(.45*Math.sin(t*15))
+ c.save();c.translate(.46,.61);c.rotate(.45*Math.sin(t*(15+wind*6))-.5*wind)
  c.strokeStyle='#884425';c.lineWidth=.34;c.lineCap='round'
  c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(.82,.21,1,-.45);c.stroke()
  c.strokeStyle='#ffedcf';c.beginPath();c.moveTo(1,-.45);c.lineTo(1.03,-.59);c.stroke();c.restore()

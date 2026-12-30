@@ -16,7 +16,14 @@ export function bump(cart,rig,width,d,air,clock){
    const v=b.getLinearVelocity()
    b.setLinearVelocity({x:side*(rig.solo?7:10),y:Math.max(4,v.y+3)})
   }
-  root.setAngularVelocity(-side*2.6)
+  if(cart.kind==='cart'&&!rig.solo){
+   for(let i=2;i<=5;i++)if(!rig.loose.has(i)){
+    const b=rig.bodies[i]
+    b.setAngularVelocity((i%2?1:-1)*(i<4?7:4)-side*2)
+   }
+   rig.plush.rate+=4
+  }
+  root.setAngularVelocity(-side*(cart.kind==='cart'&&!rig.solo?3.9:2.6))
   return true
  }
  return false

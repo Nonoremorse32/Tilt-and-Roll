@@ -119,8 +119,16 @@ export function rig(width){
  p.applyForceToCenter(Vec2(-drag*v.x,-v.y*1.15).mul(m));
  if(i){
  const j=joints[i],angle=j.getJointAngle(),rate=j.getJointSpeed();
- const stiffness=i===1?(bare?5:13):i<4?1.05:1.65,damping=i===1?(bare?.57:1.37):i<4?.18:.32;
+ const stiffness=i===1?(bare?5:13):i<4?.91:1.48,damping=i===1?(bare?.57:1.37):i<4?.155:.28;
  let torque=-stiffness*angle-damping*rate
+ // The remaining arm counterbalances a missing arm. Legs trail at different phases.
+ if(i>=2&&move&&!rolling&&!move.pose){
+  const hand=i<4,side=i%2?1:-1
+  const stride=Math.sin(time*(5+pitch*2)+(hand?Math.PI:0))
+  torque+=stride*(hand?.16:.22)*(1+.46*pitch)-roll*(hand?.19:.10)
+  if(hand&&arms===1)torque+=side*(.28+.16*Math.sin(hop*8+time*5))
+  if(!hand&&legs===1)torque+=side*.34*Math.cos(hop*12)
+ }
  if(move){
   const sign=i%2?1:-1,pose=move.pose
   let goal=null
@@ -171,7 +179,7 @@ export function rig(width){
    root.applyTorque(-(8-2*arms)*Math.sin(root.getAngle())-(2.6-.8*arms)*root.getAngularVelocity()+imbalance*2.3+lean*3.4)
  }
  if(kick&&kick!==lastKick){
- plush.rate+=kick>0?-2.6:7.8;
+ plush.rate+=kick>0?-2.9:8.4;
  root.applyLinearImpulse(Vec2(0,kick>0?7:-5),root.getWorldCenter());
  for(let i=2;i<6;i++)if(!loose.has(i)){
  let p=bodies[i];p.applyLinearImpulse(Vec2((i%2?1:-1)*(i<4?2.95:1.35)*(kick>0?1:-.55),0).mul(p.getMass()),p.getWorldCenter())
@@ -182,7 +190,7 @@ export function rig(width){
  const omega=bodies[1].getAngularVelocity(),vy=bodies[1].getLinearVelocity().y
  for(let j=0;j<2;j++){
   const k=j?1:-1
-  plush.rates[j]+=-.36*(omega-prevOmega)-k*.43*(vy-prevVy)-dt*((112+28*j)*plush.ears[j]+6*plush.rates[j]+roll*6)
+  plush.rates[j]+=-.36*(omega-prevOmega)-k*.43*(vy-prevVy)-dt*((94+21*j)*plush.ears[j]+6*plush.rates[j]+roll*6)
   plush.ears[j]=Math.max(-.42,Math.min(.42,plush.ears[j]+plush.rates[j]*dt))
  }
  prevOmega=omega;prevVy=vy
@@ -192,7 +200,7 @@ export function rig(width){
   const force=joints[i].getReactionForce(1/dt)
   const axis=bodies[i].getWorldVector(Vec2((i%2?1:-1)*(i<4?.5:.13),-.9))
   let pull=Math.max(0,-axis.x*force.x-axis.y*force.y)
-  plush.stretch[i]+=(Math.min(.115,pull*.0036)-plush.stretch[i])*dt*17
+  plush.stretch[i]+=(Math.min(.14,pull*.0042)-plush.stretch[i])*dt*17
  }
  }
  function contact(x,y,r){

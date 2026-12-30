@@ -32,12 +32,13 @@ export function finishLevel(s,level,t){
  const n=medal(t),i=level-1
  s.records[i]=Math.max(s.records[i],n)
  s.times[i]=Math.min(s.times[i]||Infinity,t)
- for(let k=0;k<bonus[n];k++)s.boxes.push(rarity(level))
+ for(let k=0;k<bonus[n];k++)s.boxes.push({rank:rarity(level)})
  return n
 }
-export function openBox(s){
- if(!s.boxes.length)return
- const rank=s.boxes.shift(),i=rank*5+Math.floor(Math.random()*5),a=s.parts[i]
+export const boxTier=box=>box.rank??box
+export function openBox(s,index=0){
+ if(!Number.isInteger(index)||index<0||index>=s.boxes.length)return
+ const rank=boxTier(s.boxes.splice(index,1)[0]),i=rank*5+Math.floor(Math.random()*5),a=s.parts[i]
  const missing=a.flatMap((n,j)=>n?[]:[j])
  const j=missing.length&&Math.random()<.7?missing[Math.floor(Math.random()*missing.length)]:Math.floor(Math.random()*6)
  a[j]++

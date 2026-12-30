@@ -434,3 +434,28 @@ import {unlocked,belt,routes} from './store.mjs'
  }
  assert.equal(all.size,20)
 }
+
+import {wreck} from './events.mjs'
+{
+ const wallet=prizes.fresh()
+ const saved={rank:0},picked={rank:2}
+ wallet.boxes.push(saved,picked,{rank:1})
+ const [id,j]=prizes.openBox(wallet,wallet.boxes.indexOf(picked))
+ assert.equal(prizes.tier(id),2)
+ assert.equal(wallet.parts[id-13][j],1)
+ assert.equal(prizes.openBox(wallet,wallet.boxes.indexOf(picked)),undefined)
+ assert.equal(wallet.boxes.length,2)
+ assert.equal(wallet.boxes[0],saved)
+ assert.deepEqual(JSON.parse(JSON.stringify(wallet)).boxes.map(prizes.boxTier),[0,1])
+ for(let n=1;n<=4;n++){
+  const m=layout(36,undefined,n)
+  assert.equal(m.blades.length,[75,110,128,165][n-1])
+  m.used=[0];m.level=n;arrange(m,36)
+  const sign=m.overhead[0]
+  wreck(m,0,1,1,sign.d,3)
+  const count=m.spills.length
+  m.used.push(1);wreck(m,0,1,1,sign.d,5)
+  assert(sign.tilt&&count>0&&m.dents.size===1&&m.spills.length===count)
+ }
+}
+console.log('Selected gifts, hazard totals and persistent shelf damage passed')

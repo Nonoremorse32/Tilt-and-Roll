@@ -1,12 +1,12 @@
 import {routes,tips,unlocked} from './store.mjs'
-import {toggleVoice,canSpeak,voiced,hush} from './pa.mjs'
-import {fresh,openBox,assemble,price,ids,tiers,tier,labels,medals,odds,starters,present} from './collection.mjs'
+import {fresh,boxTier,openBox,assemble,price,ids,tiers,tier,labels,medals,odds,starters,present} from './collection.mjs'
 import {cast} from './plush.mjs'
 import {portrait,skin} from './skins.mjs'
 const key='hugShop18'
 export let save=fresh()
 let safe=true
 try{const saved=JSON.parse(localStorage.getItem(key));if(saved?.parts?.length===15)save=saved}catch{safe=false}
+save.boxes=save.boxes.map(b=>({rank:boxTier(b)}))
 if(!unlocked(save,save.level))save.level=1
 export function persist(){
  try{localStorage.setItem(key,JSON.stringify(save));safe=true}catch{safe=false}
@@ -29,7 +29,6 @@ function draw(){
   html='<div class="window"><div class="valance"></div><h2>Hug & Stitch</h2><small>PLUSH TOY WORKSHOP</small><div class="shelf">'+s.team.map(card).join('')+'</div></div>'
   html+='<div class="shopgrid">'+btn('tab2','<canvas width="110" height="90" data-gift="1"></canvas>Gift chest · '+s.boxes.length)+btn('tab1','<em>✂</em>Workbench · '+ids.filter(complete).length+' ready')+'</div>'
   html+=btn('play','Play Level '+s.level+' · '+routes[s.level-1])+btn('tab5','Test Levels')+'<p>Find 6–9 ribboned presents in the aisle. Keep them even if all three plushies fall. Mint crosses repair limbs during a run.</p>'
-  if(canSpeak())html+=btn('voice','Store announcements · '+(voiced()?'Voice + captions':'Captions only'))
  }else if(page===1){
   if(detail==null){
    html='<h2>All stuffed animals</h2><p>Tap any plush to see its model, ability and parts.</p>'
@@ -46,8 +45,8 @@ function draw(){
    }else html+=btn('tab3','Choose for team')
   }
  }else if(page===2){
-  html='<h2>Gift chest · '+s.boxes.length+'</h2><div class="shelf">'+tiers.map((name,k)=>'<div><canvas width="110" height="90" data-gift="'+k+'"></canvas><b>'+name+'</b><small>× '+s.boxes.filter(x=>x===k).length+'</small></div>').join('')+'</div>'
-  html+=btn('open','Unwrap next',!s.boxes.length)+btn('all','Unwrap all',!s.boxes.length)+btn('buy','Buy a Level '+s.level+' present · 75 coins',s.coins<75)
+  html='<h2>Gift chest · '+s.boxes.length+'</h2><div class="shelf">'+tiers.map((name,k)=>'<div><canvas width="110" height="90" data-gift="'+k+'"></canvas><b>'+name+'</b><small>× '+s.boxes.filter(x=>boxTier(x)===k).length+'</small></div>').join('')+'</div>'
+  html+=btn('open','Choose a present',!s.boxes.length)+btn('all','Unwrap all',!s.boxes.length)+btn('buy','Buy a Level '+s.level+' present · 75 coins',s.coins<75)
   html+='<p>Each gift contains one matching-rarity piece. Duplicates count toward future sales.</p>'
  }else if(page===3){
   html='<h2>Choose your three</h2><p>Tap a slot, then choose a plush. Your order applies on the next fresh start.</p><div class="shelf">'+s.team.map((id,i)=>btn('slot'+i,image(id)+'<b>'+(mode===i?'✓ ':'')+(i+1)+' · '+cast[id][0]+'</b>')).join('')+'</div><h3>Playable</h3><div class="shelf">'+s.owned.map(id=>btn('pick'+id,image(id)+cast[id][1])).join('')+'</div>'+btn('play','Start fresh with team')
@@ -78,16 +77,16 @@ function draw(){
  }
  D.scrollTop=0
 }
+import {unwrap} from './unwrap.mjs'
 import {rarity} from './collection.mjs'
 export function workshop(start){
  const menu=document.getElementById('menu')
- menu.onclick=()=>{hush();page=0;detail=null;msg='';draw();D.showModal()}
+ menu.onclick=()=>{page=0;detail=null;msg='';draw();D.showModal()}
  D.onclick=e=>{
   const a=e.target.closest('button')?.dataset.act
   if(!a)return
   const n=Number(a.match(/\d+$/)?.[0]),s=save
   msg=''
-  if(a==='voice'){toggleVoice();e.target.textContent='Store announcements · '+(voiced()?'Voice + captions':'Captions only');return}
   if(a==='close'){D.close();return}
   if(a.startsWith('tab')){page=n;detail=null}
   if(a.startsWith('see')){page=1;detail=n}
@@ -101,8 +100,9 @@ export function workshop(start){
   if(a==='keep'||a==='sell'){
    if(assemble(s,detail,a==='sell'))msg=a==='sell'?'Sold! Coins added.':'Unlocked! Choose this plush in Team.'
   }
-  if(a==='buy'&&s.coins>=75){s.coins-=75;s.boxes.push(rarity(s.level));msg='Added one mystery present.'}
-  if(a==='open'||a==='all'){
+  if(a==='buy'&&s.coins>=75){s.coins-=75;s.boxes.push({rank:rarity(s.level)});msg='Added one mystery present.'}
+  if(a==='open'){unwrap(s,s.boxes.slice(),persist,draw,'Back to chest',false);return}
+  if(a==='all'){
    const count=a==='open'?1:s.boxes.length
    for(let i=0;i<count;i++){
     const [id,j]=openBox(s)

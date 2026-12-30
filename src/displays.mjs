@@ -30,6 +30,7 @@ export function showroom(renderer,deck){
    const pos=i*162+base+81
    const zone=map.zones.find(z=>z.end>(i+.5)*162*w/400/u)||map.zones.at(-1)
    for(const side of [-1,1]){
+    const key=i*side+':'+side,dent=map.dents.get(key)
     const seed=Math.abs(i*7+side*3),col=palette[seed%5],wave=Math.sin(t*3+seed)
     const sway=Math.exp(-Math.abs(pos-cy*400/w)/130)*bump*wave*5
     function put(mesh,x,y,z,a,b,d,color,r=0){
@@ -101,7 +102,8 @@ export function showroom(renderer,deck){
     }
     for(let j=-1;j<=1;j++){
      const y=46*j,f=palette[(seed+2+j)%5]
-     box(176,y+19,14,48,5,9,rail);box(176,y+17,19,46,3,3,l===4?0x57e6ed:0xffda90)
+     box(176,y+19,14,48,5,9,rail,dent===j?.17:0);box(176,y+17,19,46,3,3,l===4?0x57e6ed:0xffda90,dent===j?.17:0)
+     if(dent===j)continue
      if(zone.stock==='bear'||j===-1&&seed%2===0||j===1&&seed%2===1){
       const elapsed=t-map.reaction
       const startled=elapsed>=0&&elapsed<2.65
@@ -189,7 +191,6 @@ export function showroom(renderer,deck){
       box(172,y,31,5,32,3,milk);box(172,y,31,31,5,3,milk)
      }
     }
-    const key=i*side+':'+side
     if(l===1&&seed%4===1&&!map.pops.has(key)){
      for(let k=0;k<3;k++){
       const x=153+k*10+wave*4

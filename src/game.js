@@ -1,7 +1,8 @@
 import {pose,accent,tail} from './antics.mjs'
-import {announce,expire,silence} from './pa.mjs'
+import {unwrap} from './unwrap.mjs'
+import {fresh as emptyCollection} from './collection.mjs'
 import {janitor,sweepArt} from './cleaner.mjs'
-let cleaner,zone=1,welcomed=false
+let cleaner
 import {model} from './models.mjs'
 import {workshop,save,persist,paused} from './shop.mjs'
 import {finishLevel,bonus,medals,tiers,present,hideGifts,odds} from './collection.mjs'
@@ -11,7 +12,7 @@ import {layout,routes,unlocked,belt} from './store.mjs'
 import {bump,dragFactor} from './carts.mjs'
 let carts=[],lastCart=-10,lastShelf=-10
 import {ceiling} from './ceiling.mjs'
-import {arrange,advance as eventStep,scatter,aftermath,weather} from './events.mjs'
+import {wreck,arrange,advance as eventStep,scatter,aftermath,weather} from './events.mjs'
 import {animate,vacuum,tool} from './machines.mjs'
 let overhead
 import {aisle,drawCart} from './shop-art.mjs'
@@ -206,7 +207,7 @@ function select(fresh){
   memories=[];if(shopping){
    const level=practice||save.level
    const {zones,stars,carts,blades,items,finish,bands}=layout(h/unit,undefined,level)
-   map={...attempts(blades,items,finish,[],[],[...save.team]),zones,carts,stars,bands,level};arrange(map,h/unit);hideGifts(map,level)
+   map={...attempts(blades,items,finish,[],[],[...save.team]),zones,carts,stars,bands,level,earned:[],wallet:practice?emptyCollection():save};arrange(map,h/unit);hideGifts(map,level)
   }else map=course(width,h/unit)
   readyPlush()
   $('lineup').textContent=shopping?(practice?'TEST ':'L')+map.level+' · '+routes[map.level-1]+' · '+map.gifts.length+' gifts':'TEST COURSE  ·  PICK ONE'
@@ -218,7 +219,7 @@ function select(fresh){
 }
 function finish(won){
  if(done)return
- done=true;silence()
+ done=true
  if(won)capture('FINISH LINE');else memories.push(photos.death())
  $('jump').hidden=true;$('reset').hidden=true;$('restart').hidden=true
  const more=!won&&map.available().length
@@ -235,14 +236,26 @@ function finish(won){
  }
  $('incoming').hidden=$('stitch').hidden=true
  if(shopping){
-  const n=won&&!practice?finishLevel(save,map.level,clock):0
+  const n=won?finishLevel(map.wallet,map.level,clock):0
+  if(n)map.earned.push(...map.wallet.boxes.slice(-bonus[n]))
   if(won&&!practice)persist()
   $('tally').textContent=practice?'TEST · '+timeText(clock)+' · '+stars+' ★':(won?['','🥉','🥈','🥇'][n]+medals[n]+' · +'+bonus[n]+(n===1?' gift · ':' gifts · '):'')+timeText(clock)+' · '+map.gifts.filter(g=>g.taken).length+'/'+map.gifts.length+' found · '+stars+' ★'
  }
  $('endTitle').textContent=won?(practice?'Test complete!':'Course cleared!'):more?'Attempt '+map.used.length+' of 3':'Out of attempts'
  $('again').textContent=more?'Next up · '+cast[map.available()[0]][0]:won&&practice?'Test again':won?(shopping?(map.level<4?'Level '+(map.level+1):'Another lap'):'Next course'):'Try again'
  $('change').hidden=!more
- $('again').onclick=()=>select(won&&!practice?'next':!more)
+ const resume=()=>select(won&&!practice?'next':!more)
+ const action=$('again').textContent
+ const pending=()=>map.earned.filter(box=>map.wallet.boxes.includes(box))
+ if(shopping&&!more&&pending().length){
+  $('again').textContent=(practice?'Preview presents':'Open presents')+' · '+pending().length
+  $('again').onclick=()=>{
+   const gifts=pending()
+   if(!gifts.length)return resume()
+   unwrap(map.wallet,gifts,practice?()=>{}:persist,resume,action,!!practice)
+  }
+ }else $('again').onclick=resume
+ if(shopping&&!more&&!won&&!pending().length)$('tally').textContent+=' · No gifts this time'
  if(!more&&!won){
   $('endTitle').textContent='Game over'
   $('end').classList.add('album');photos.collage(memories)
@@ -255,7 +268,7 @@ function finish(won){
 $('change').onclick=()=>select(true)
 $('restart').onclick=()=>select(true)
 function reset(){
- silence();cleaner=janitor();zone=1;welcomed=false;map.reaction=-10
+ cleaner=janitor();map.reaction=-10
  lastShelf=-10;stars=0;starShield=id===18;revive=id===25;flame=0;regen=30;for(const s of map.stars||[])s.taken=false
  carts=(map.carts||[]).filter(cart=>!cart.broken).map(cart=>({...cart,source:cart}));lastCart=-10
  survival=lastStitch()
@@ -346,7 +359,7 @@ function drawPiece(i,u){
   const shade=fabrics[type][1]
   c.fillStyle=shade;c.beginPath();c.ellipse(0,0,i===1?.41:.27,i===1?.25:.22,0,0,7);c.fill()
  }
- if(type<13)fibers(c,i,type,clock,wind,damage,puppet.plush.squash,p.getAngle())
+ if(type<13||damage&&[13,14,18,20,21,26,27].includes(type))fibers(c,i,type,clock,wind,damage,puppet.plush.squash,p.getAngle())
  for(let j of cells){
  if(j.parent!==i||j.seam&&!puppet.loose.has(j.seam)&&!(puppet.solo&&j.seam===1)||j.idx>=16&&(id!==0||custom))continue
  if(!i&&j.seam&&puppet.sealed.has(j.seam)){stitch(c,j.x,-j.y,j.seam<4?1.4:.2);continue}
@@ -361,23 +374,36 @@ function drawPiece(i,u){
    const pull=soft.stretch[i]
    c.scale(1-.38*pull,1+pull)
  }
- if(j.idx<6&&type>=13&&!patterns.has(i))model(c,j.idx,type,!custom)
+ if(j.idx<6&&type>=13&&!patterns.has(i))model(c,j.idx,type,!custom,soft.ears[0]*.18+wind*.13*Math.sin(10*clock))
  else if(custom&&j.idx===1)plushPart(c,1,id,Math.max(-.12,Math.min(.12,puppet.plush.ears[0]*.15+wind*.075)))
  else if((cos<0||flop)&&j.idx<6)c.drawImage(rear(j.idx,type,patterns.has(i)),j.x-span/2,-j.y-span/2,span,span)
  else c.drawImage(cos<0?back:coat.copy,j.idx%4*tile,Math.floor(j.idx/4)*tile,tile,tile,j.x-span/2,-j.y-span/2,span,span);
  c.restore()
  if(j.seam){rip(c,j.x,-j.y,j.seam===1?0:j.seam<4?1.4:.1,j.seam===1?1.32:1);thread(c,j,p,clock)}
  }
+ if(!i&&damage&&!free){
+  rip(c,-.29,.32,-.63,.5+.12*damage+.06*Math.sin(clock*6))
+  if(damage>=3)rip(c,.36,.6,.81,.62+.08*Math.cos(clock*7))
+ }
  if(i>=2){
   if(type<13&&!custom||patterns.has(i)||type<13&&![0,1,3].includes(type))paw(c,i,type,move.reach===i?.72+.28*Math.sin(clock*28):move.crawl?.7:0)
-  if(!free&&patched.has(i))stitch(c,0,.13,i<4?.39:0,.88)
+  if(!free&&patched.has(i)){
+   c.save();c.translate(0,.14);c.rotate(i<4?(i%2?-.38:.38):0)
+   stitch(c,0,0,0,1)
+   c.lineWidth=.051;c.lineCap='round'
+   for(let n=-2;n<=2;n++){
+    c.strokeStyle=n%2?'#f8598b':'#4cece0'
+    c.beginPath();c.moveTo(n*.127-.049,-.1);c.lineTo(n*.127+.05,.1);c.stroke()
+   }
+   c.restore()
+  }
  }
  if(i===1&&cos>=0&&!flop){
  if(!custom)mask(c,id,clock,wind)
  else if(id<13)for(const side of [-1,1]){
  c.fillStyle='#ff638b88';c.beginPath();c.ellipse(.78*side,-.59,.19,.106,0,0,7);c.fill()
  }
- const blink=Math.max(0,1-Math.abs(clock-nextBlink)/.084)
+ const blink=Math.max(id===1||air||clock<hurt?0:damage*.09,1-Math.abs(clock-nextBlink)/.084)
  const shock=clock<hurt
  let mood=expression(clock,hurt,air,speed)
  if(id===4&&(shock||speed>1.4||move.pose==='flinch'))mood='happy'
@@ -420,11 +446,6 @@ function fatal(){
 }
 function step(dt){
  clock+=dt
- if(shopping){
-  expire(clock)
-  if(!welcomed&&clock>1.55){welcomed=true;announce('welcome',clock,1,map.level)}
-  if(zone<5&&dist>=map.zones[zone-1].end)announce('zone',clock,++zone,map.level)
- }
  if(clock>1.3)$('incoming').hidden=true
  if(clock>nextBlink+.09)nextBlink=clock+1.45+Math.random()*3.6;
  const land=air>0&&air<=dt;
@@ -453,7 +474,7 @@ function step(dt){
  if(strip&&map.level===4&&!air)travel*=1.38
  if(strip&&map.level===2&&!air&&!puppet.over){
   const body=puppet.bodies[puppet.solo?1:0]
-  body.applyLinearImpulse({x:strip.dir*dt*body.getMass()*12,y:0},body.getWorldCenter())
+  body.applyLinearImpulse({x:strip.dir*dt*body.getMass()*9,y:0},body.getWorldCenter())
  }
  if(powers[14]){
  const mixed=puppet.types.filter((v,i)=>i>=2&&v!==id&&!puppet.loose.has(i)).length
@@ -471,8 +492,11 @@ function step(dt){
     cart.hit=clock;cart.source.broken=true;stars+=5;starShield=true;refund();pop('+5 stars & a jump!')
    }
   }else if(id!==22&&bump(cart,puppet,width,dist,air,clock)){
-   if(shopping)announce("cart",clock)
    lastCart=clock;cart.source.broken=true;scatter(map,cart,clock)
+   if(cart.kind==='cart'){
+    const sign=map.overhead.find(a=>a.kind==='sign'&&Math.abs(a.d-cart.d)<12)
+    if(sign)sign.tilt=cart.side*.2
+   }
   }
  }
  if(shopping&&!puppet.over){
@@ -481,17 +505,17 @@ function step(dt){
    g.taken=true
    if(id===27&&g.rank<2&&Math.random()<odds[map.level-1]/(1-odds[map.level-1]))g.rank=2
    const extra=id===20&&Math.random()<.2
-   if(practice){pop("Test present!");continue}
-   save.boxes.push(g.rank);if(extra)save.boxes.push(g.rank)
-   persist();if(Math.random()<.35)announce('gift',clock);pop(tiers[g.rank]+(extra?' ×2!':' present!'))
-  }
-  if(Math.abs(p.x)>width/2-1.8&&clock-lastShelf>.7){
-   lastShelf=clock
-   const i=Math.floor(dist*unit*400/w/162),side=Math.sign(p.x),key=i*side+':'+side
-   if(Math.abs(i*7+side*3)%4===1&&!map.pops.has(key)){
-    map.pops.add(key);scatter(map,{kind:'cloth',x:side*.42,d:dist},clock)
+   for(let j=0;j<(extra?2:1);j++){
+    const gift={rank:g.rank};map.wallet.boxes.push(gift);map.earned.push(gift)
    }
-   scatter(map,{kind:'pal',x:side*.42,d:dist},clock)
+   if(!practice)persist()
+   pop(tiers[g.rank]+(extra?' ×2!':' present!'))
+  }
+  if(Math.abs(p.x)>width/2-2.1&&clock-lastShelf>.56){
+   lastShelf=clock
+   const along=(dist-p.y)*unit*400/w,i=Math.floor(along/162),side=Math.sign(p.x)
+   const slot=Math.max(-1,Math.min(1,Math.round((along-i*162-81)/46)))
+   if(map.level!==1||Math.abs(i*7+side*3)%9!==3)wreck(map,i,side,slot,dist-p.y,clock)
   }
   for(const s of map.stars)if(!s.taken&&Math.hypot(s.d-dist+p.y,s.x*width-p.x)<1.85){
    s.taken=true;stars++
@@ -537,7 +561,6 @@ function step(dt){
  if(shopping){
   map.reaction=clock
   if(hit>1)cleaner.call(clock,focus().x/width)
-  announce(puppet.loose.size===4?'last':'tear',clock,zone)
  }
  hits++;damaged=true;move.hurt(clock)
  missing=hit;glance=clock+.91;coat.tear(hit);hurt=clock+.82;fx.tear(puppet,hit,clock,lift());
@@ -556,7 +579,7 @@ function step(dt){
  if(!puppet.over&&!puppet.solo){
  if(id===19&&clock>=regen){
   const slot=[...puppet.loose].find(i=>i>1)
-  if(slot&&repair(puppet,fx,{slot,type:id,kind:'limb'})){customize(slot,false);pop('Regrown!');regen=clock+30}
+  if(slot&&repair(puppet,fx,{slot,type:id,kind:'limb'})){patched.add(slot);customize(slot,false);pop('Regrown!');regen=clock+30}
  }
  if(powers[18]&&clock>=nextSew){
  const slot=[...puppet.loose].find(i=>!puppet.sealed.has(i))
@@ -581,7 +604,6 @@ function step(dt){
  const before=new Set(puppet.loose)
  loot.position(dist,width,h/unit)
  if(!puppet.solo)loot.tick(puppet,clock,dt,travel,air,move,fx,d=>{
-   if(shopping&&before.size)announce('repair',clock)
    survival.collect()
    missing=[...puppet.loose].at(-1)||0
    if(d.kind!=='needle'){
@@ -607,7 +629,7 @@ function step(dt){
  gaze+=(aim-gaze)*dt*14
  down+=((behind?-1:checking||peeking?1:0)-down)*dt*14
  fx.step(puppet,dt,clock,lift(),travel,land);
- if(shopping)cleaner.tick(clock,dist,width,fx,map,()=>announce("steal",clock))
+ if(shopping)cleaner.tick(clock,dist,width,fx,map,()=>{})
  if(dist>=map.finish&&!puppet.over)finish(true)
 }
 function disc(radius,color){c.fillStyle=color;c.beginPath();c.arc(0,0,radius,0,Math.PI*2);c.fill()}
@@ -676,7 +698,7 @@ function paint(){
  for(let s of saws)if(s.y<cy/unit+2&&s.y>-(h-cy)/unit-2)blade(s);
  for(const cart of carts){
   const y=cy+(cart.d-dist)*unit
-  if(cart.hit!=null)continue
+  if(cart.hit!=null&&clock-cart.hit>.6)continue
   if(cart.event&&y>0&&y<h)weather(c,cart,w/2+cart.x*width*unit,y,unit,clock,w,h)
   if(y>-5*unit&&y<h+5*unit)drawCart(c,w/2+cart.x*width*unit,y,unit,cart,clock)
  }
@@ -698,8 +720,14 @@ function paint(){
  const body=puppet.bodies[0],p=body.getPosition()
  c.save();c.translate(w/2+p.x*unit,cy-(p.y*(1+.23*u)+2.05*u)*unit);c.scale(unit*(1+.23*u),unit*(1+.23*u));c.scale(...landingScale(style,clock-landingAt,puppet.plush.squash));c.rotate(move.angle-body.getAngle())
  if(!puppet.solo&&!puppet.over){
- tail(c,id,clock)
- if(id>=13)model(c,6,id)
+ tail(c,id,clock,wind)
+ if(id>=13){
+  c.save()
+  if([14,18,20,21,24,27].includes(id)){
+   c.translate(.48,.64);c.rotate((.085+.135*wind)*Math.sin(clock*(4+5*wind))+roll*.14);c.translate(-.48,-.64)
+  }
+  model(c,6,id);c.restore()
+ }
  quiver(c,spares.length,clock)
  if(guard.bubble||clock<shield){
  c.beginPath();c.arc(0,0,3.06,0,7);c.fillStyle='#f3bafa2c';c.fill();c.strokeStyle=clock<shield?'#ffef8b':'#bcfaff';c.lineWidth=.076;c.stroke()

@@ -17,7 +17,7 @@ function tone(hex,t){
  const v=parseInt(hex.slice(1),16)
  return 'rgb('+[16,8,0].map(k=>{const x=v>>k&255;return Math.round(t>0?x+(255-x)*t:x*(1+t))}).join(',')+')'
 }
-export function model(c,i,id,back=false){
+export function model(c,i,id,back=false,bend=0){
  if(i===6&&![14,18,20,21,23,24,25,27].includes(id))return
  const key=id*20+(back?10:0)+i
  const head=i===1,torso=i===0||i===6
@@ -52,7 +52,14 @@ export function model(c,i,id,back=false){
   ctx.putImageData(pic,0,0)
   cache.set(key,el)
  }
- c.drawImage(cache.get(key),-x/100,-y/100,w/100,h/100)
+ const sprite=cache.get(key)
+ if(i===1&&bend&&![16,19,22].includes(id)){
+  const cut=y-153
+  c.save();c.translate(0,-1.53);c.transform(1,0,bend,1,0,0)
+  c.drawImage(sprite,0,0,w,cut,-x/100,-cut/100,w/100,cut/100)
+  c.restore()
+  c.drawImage(sprite,0,cut-1,w,h-cut+1,-x/100,-1.54,w/100,(h-cut+1)/100)
+ }else c.drawImage(sprite,-x/100,-y/100,w/100,h/100)
 }
 function draw(c,i,id,back){
  const [base,dark,milk]=coats[id-13],bird=id===22||id===25

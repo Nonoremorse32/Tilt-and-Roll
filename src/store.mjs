@@ -21,13 +21,15 @@ export function layout(height,plan,level=1){
  for(const [name,floor,stock] of plan){
   const i=zones.length,length=15.3
   zones.push({name,start:d,end:d+length*height,floor,stock})
-  const count=22+i+2*(level-1),step=(length-1)*height/count
-  const trolley=[4+Math.floor(Math.random()*3),14+Math.floor(Math.random()*3)]
+  const rows=[13,17,19,22][level-1],count=rows+4,step=(length-1)*height/(count+.8)
+  const doubleCount=[[1,2,2,2,3],[4,4,5,6,6],[5,6,7,7,8],[9,10,11,12,13]][level-1][i]
+  const doubles=new Set(Array.from({length:doubleCount},(_,j)=>2+Math.floor((j+.45)*(rows-2)/doubleCount)))
+  const trolley=[3+Math.floor(Math.random()*2),Math.floor(count*.68)+Math.floor(Math.random()*2)]
   let prev=1,beat=0
   for(let n=0;n<count;n++){
-   const at=d+height*.57+(n+(level===3&&n%2?.16:0))*step
+   const at=d+height*.66+(n+(n>count*.5?.8:0)+(level===3&&n%2?.16:0))*step
    const cart=trolley.includes(n)
-   if(cart||n===9||n===19){
+   if(cart||n===Math.floor(count*.46)||n===count-2){
     const kind=cart?'cart':pick([['ball','parcel','fluff','rack','pal'],['fluff','ball'],['rack','pal'],['parcel']][level-1])
     carts.push({kind,d:at,x:pick([-.19,0,.19]),angle:(Math.random()-.5)*.42,loaded:Math.random()<.6})
     if(level===2||level===4)bands.push({d:at-step*.45,end:at+step*.84,dir:(n%2?1:-1)*side})
@@ -36,13 +38,13 @@ export function layout(height,plan,level=1){
    // Anchor a route through each formation. Doubles close the middle and one flank.
    const k=beat++,pattern=k%6
    if(pattern===0)side=-side
-   const pairs=[[3],[1,4],[2,3],[1,3,5]][level-1]
-   const pair=k>0&&pairs.includes(pattern)
+   const pair=doubles.has(k)
    let lane=level===1?pick([-.19,-.1,0,0,.1,.19].filter(v=>Math.abs(v-prev)>.075)):
     level===2?[0,0,.16,-.12,0,-.21][pattern]*side:
     level===3?[-.2,-.09,0,0,.11,.2][pattern]*side:
     [0,0,.17,0,-.14,0][pattern]*side
-   if(!k||k%5===0)lane=0
+   if(!k)lane=(i%2?1:-1)*[.22,.19,.15,.1][level-1]
+   else if(k%5===0)lane=0
    if(level===1&&pattern===1)lane=-side*.265
    if(level>1&&lane)lane*=.88+.23*Math.random()
    prev=lane
@@ -58,7 +60,7 @@ export function layout(height,plan,level=1){
     const safe=[-.345,-.265,0,.265,.345].filter(x=>group.every(b=>Math.abs(b.x-x)-b.drift>.19))
     if(safe.length)stars.push({d:at,x:pick(safe),spotlight:level===3&&pair})
    }
-   if(n%7===2)items.push({kind:n%14===2?'gift':'needle',d:at+step*.5,x:(Math.random()-.5)*.5,type:1+Math.floor(Math.random()*12)})
+   if(k%7===2)items.push({kind:k%14===2?'gift':'needle',d:at+step*.5,x:(Math.random()-.5)*.5,type:1+Math.floor(Math.random()*12)})
   }
   d=zones.at(-1).end
  }

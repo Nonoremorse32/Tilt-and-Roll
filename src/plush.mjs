@@ -118,7 +118,7 @@ export function details(c,id,t,wind,damage,shock,over){
  if(damage>=2)rip(c,-.79,-1.41,-.61,.75)
  if(damage>=3&&!over){
   const ex=id===16?.67:id===19?.61:id===17||id===23?.59:.5,ey=id===16?-1.36:id===19?-.82:-.87
-  let x=ex+.18*Math.sin(10*t),y=ey+.39+.04*Math.cos(17*t)
+  let x=ex+(.16+wind*.12)*Math.sin(10*t),y=ey+.36+(damage-3)*.22+.06*Math.cos(17*t)
   oval(c,ex,ey,.165,.17,'#492839')
   c.strokeStyle='#492839';c.lineWidth=.034;c.beginPath();c.moveTo(ex,ey);c.lineTo(x,y);c.stroke()
   oval(c,x,y,.18,.18,'#291f33');oval(c,x,y,.13,.13,'#70526b');for(const k of [-1,1])oval(c,x+k*.045,y,.02,.024,'#25171e')
@@ -144,7 +144,7 @@ export function fibers(c,i,type,t,wind,damage,squash,angle){
  const N=head?108:i?26:52
  for(let j=0;j<N;j++){
   const a=j*6.283/N,dx=Math.cos(a),dy=Math.sin(a)
-  let len=(.078+.035*Math.sin(j*76)+damage*.013)*(1-Math.min(.8,Math.abs(squash)*3))
+  let len=(.078+.035*Math.sin(j*76)+damage*(.02+.012*Math.sin(j*9)))*(1-Math.min(.8,Math.abs(squash)*3))
   let x=rx*dx,y=ry*dy,gust=wind*(.11+.035*Math.sin(t*24+j))
   c.strokeStyle=j%3?fabrics[type][1]+'a8':'#ffe9c989'
   c.beginPath();c.moveTo(x,y);c.lineTo(x+dx*len+gust*Math.sin(angle)+.023*Math.sin(j*8+t*6),y+dy*len-gust*Math.cos(angle));c.stroke()
