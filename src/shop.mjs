@@ -1,3 +1,4 @@
+import {routes,tips,unlocked} from './store.mjs'
 import {toggleVoice,canSpeak,voiced,hush} from './pa.mjs'
 import {fresh,openBox,assemble,price,ids,tiers,tier,labels,medals,odds,starters,present} from './collection.mjs'
 import {cast} from './plush.mjs'
@@ -6,11 +7,12 @@ const key='hugShop18'
 export let save=fresh()
 let safe=true
 try{const saved=JSON.parse(localStorage.getItem(key));if(saved?.parts?.length===15)save=saved}catch{safe=false}
+if(!unlocked(save,save.level))save.level=1
 export function persist(){
  try{localStorage.setItem(key,JSON.stringify(save));safe=true}catch{safe=false}
  document.getElementById('menu').textContent=safe?'☰':'!'
 }
-const names=['Shop','Animals','Gifts','Team','Medals']
+const names=['Shop','Animals','Gifts','Team','Medals','Test']
 const D=document.createElement('dialog')
 D.id='shop';document.body.append(D)
 let page=0,msg='',mode=0,detail=null
@@ -26,7 +28,7 @@ function draw(){
  if(page===0){
   html='<div class="window"><div class="valance"></div><h2>Hug & Stitch</h2><small>PLUSH TOY WORKSHOP</small><div class="shelf">'+s.team.map(card).join('')+'</div></div>'
   html+='<div class="shopgrid">'+btn('tab2','<canvas width="110" height="90" data-gift="1"></canvas>Gift chest · '+s.boxes.length)+btn('tab1','<em>✂</em>Workbench · '+ids.filter(complete).length+' ready')+'</div>'
-  html+=btn('play','Start fresh · Level '+s.level)+'<p>Find 6–9 ribboned presents in the aisle. Keep them even if all three plushies fall. Mint crosses repair limbs during a run.</p>'
+  html+=btn('play','Play Level '+s.level+' · '+routes[s.level-1])+btn('tab5','Test Levels')+'<p>Find 6–9 ribboned presents in the aisle. Keep them even if all three plushies fall. Mint crosses repair limbs during a run.</p>'
   if(canSpeak())html+=btn('voice','Store announcements · '+(voiced()?'Voice + captions':'Captions only'))
  }else if(page===1){
   if(detail==null){
@@ -49,11 +51,15 @@ function draw(){
   html+='<p>Each gift contains one matching-rarity piece. Duplicates count toward future sales.</p>'
  }else if(page===3){
   html='<h2>Choose your three</h2><p>Tap a slot, then choose a plush. Your order applies on the next fresh start.</p><div class="shelf">'+s.team.map((id,i)=>btn('slot'+i,image(id)+'<b>'+(mode===i?'✓ ':'')+(i+1)+' · '+cast[id][0]+'</b>')).join('')+'</div><h3>Playable</h3><div class="shelf">'+s.owned.map(id=>btn('pick'+id,image(id)+cast[id][1])).join('')+'</div>'+btn('play','Start fresh with team')
+ }else if(page===5){
+  html='<h2>Test Levels</h2><p>Practice any level with your team. Gifts, records and unlocks stay in the main game.</p>'
+  for(let j=0;j<4;j++)html+=btn('trial'+(j+1),(j+1)+' · '+routes[j]+'<small>'+tips[j]+'</small>')
+  html+=btn('play','Return to campaign · Level '+s.level)+'<p>Starting a level replaces this run.</p><a href="#test">Original saw course</a>'
  }else{
   html='<h2>Trophy cabinet</h2><p>Finish for bronze (+1 gift), beat or match 2:45 for silver (+3) or 1:45 for gold (+5). Only the highest reward pays out.</p>'
   for(let i=0;i<4;i++){
-   const t=s.times[i],lock=i&&!s.records[i-1]
-   html+=btn('level'+(i+1),'Level '+(i+1)+' · '+(lock?'Locked':medals[s.records[i]])+(t?' · '+Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'):'')+'<small>'+(100*odds[i])+'% legendary · '+[12,17,22,27][i]+'% rare</small>',lock)
+   const t=s.times[i],lock=!unlocked(s,i+1)
+   html+=btn('level'+(i+1),(i+1)+' · '+routes[i]+' · '+(lock?'Locked':medals[s.records[i]])+(t?' · '+Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'):'')+'<small>'+(100*odds[i])+'% legendary · '+[12,17,22,27][i]+'% rare</small>',lock)
   }
   html+='<p>Finish each store route to unlock the next. Pick an unlocked level to start a new run.</p>'
  }
@@ -103,7 +109,9 @@ export function workshop(start){
     msg+=btn('see'+id,cast[id][1]+' · '+labels[j]+(complete(id)?' ✓ Ready':''))
    }
   }
+  if(a.startsWith('trial')&&n>=1&&n<=4){D.close();start(n);return}
   if(a==='play'||a.startsWith('level')){
+   if(n&&!unlocked(s,n))return
    if(n)s.level=n
    persist();D.close();start();return
   }

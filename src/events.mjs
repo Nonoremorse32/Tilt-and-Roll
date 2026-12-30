@@ -1,12 +1,12 @@
 import {drawCart} from './shop-art.mjs'
 export function arrange(map,height){
  map.overhead=[];map.spills=[];map.pops=new Set()
- const decorations=['lamps','fan','mascot','flags']
+ const decorations=[['lamps','fan','mascot'],['fan','cloud','cloud'],['chandelier','lamps','chandelier'],['scan','lamps','scan']][(map.level||1)-1]
  for(const [i,z] of map.zones.entries()){
   map.overhead.push({kind:'sign',i,name:z.name,d:z.start+height*(i?0:.26)})
-  for(let a=1;a<=9;a++)map.overhead.push({kind:a%2? 'flags':decorations[(a/2+i)%3],d:z.start+height*(a*1.52+.14)})
+  for(let a=1;a<=9;a++)map.overhead.push({kind:a%2?['flags','pipes','drape','truss'][(map.level||1)-1]:decorations[(a/2+i)%3],d:z.start+height*(a*1.52+.14)})
  }
- map.overhead.push({kind:'sign',i:5,name:'Checkout',d:map.finish-height*.35})
+ map.overhead.push({kind:'sign',i:5,name:['Checkout','Soft landing','Final bow','Loading dock'][(map.level||1)-1],d:map.finish-height*.35})
  const kinds=['stampede','spill','runaway','snow','golden']
  const chosen=[0,1,2,3,4],count=Math.random()<.5?2:3
  for(let n=0;n<count;n++){

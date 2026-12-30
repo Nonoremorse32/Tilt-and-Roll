@@ -63,7 +63,7 @@ export function showroom(renderer,deck){
      }
     }
     // Little breaks in the shelves for wandering customers.
-    if(seed%9===3){
+    if(seed%9===3&&map.level===1){
      const y=wave*26
      for(let k of [-1,1]){
       ball(174+k*9,y+23+k*wave*5,5,13,17,milk)
@@ -79,12 +79,29 @@ export function showroom(renderer,deck){
      ball(174,y-18,42,28,14,0x784338)
      continue
     }
+    const l=map.level||1
+    const rail=[0,wood,0x50bacf,0xefad5b,0x3f4e7b][l]
+    if(l===2){
+     box(176,0,4,49,164,10,0x3683bb)
+     for(let x of [154,194])box(x,0,14,10,166,12,0xa2edf2)
+     for(let a=-2;a<=2;a++)ball(196,a*35,24,28,39,milk)
+    }else if(l===3){
+     box(174,0,4,58,164,12,0x662357)
+     for(let a=0;a<3;a++)box(192+a*6,0,18,11,165,15,a===1?0xb42564:0xdf4072)
+     for(let a=-4;a<=4;a++)ball(153,18*a,19,7,7,0xffecad)
+     box(173,75,23,49,8,23,rail)
+    }else if(l===4){
+     box(176,0,6,54,165,14,0x1c2340)
+     for(let x of [151,196])box(x,0,14,5,164,5,x===151?0x69e5df:0xf279b1)
+     for(let a=-3;a<=3;a++)box(195,a*23,23,11,17,8,a%2?0x706acd:0xffb151,.42)
+    }else{
     box(180,0,3,58,156,8,wood);box(181,-2,8,55,154,8,milk)
     box(199,0,19,8,154,26,col)
     for(let y of [-75,75])box(177,y,15,52,6,17,wood)
+    }
     for(let j=-1;j<=1;j++){
      const y=46*j,f=palette[(seed+2+j)%5]
-     box(176,y+19,14,48,5,9,wood);box(176,y+17,19,46,3,3,0xffda90)
+     box(176,y+19,14,48,5,9,rail);box(176,y+17,19,46,3,3,l===4?0x57e6ed:0xffda90)
      if(zone.stock==='bear'||j===-1&&seed%2===0||j===1&&seed%2===1){
       const elapsed=t-map.reaction
       const startled=elapsed>=0&&elapsed<2.65
@@ -104,6 +121,50 @@ export function showroom(renderer,deck){
       if(mood===2){
        box(156,Y-20,43,3,7,3,0xffda46,.36)
        ball(158,Y-14,43,3,3,0xffda46)
+      }
+     }else if(map.level===2){
+      if(zone.stock==='wind'){
+       ball(172,y,20,40,40,0x195484,14)
+       for(let a=0;a<5;a++){
+        const r=t*3+a*1.257
+        box(172+Math.cos(r)*10,y+Math.sin(r)*10,29,16,6,5,milk,-r)
+       }
+       ball(172,y,33,11,11,0xffb45e)
+      }else{
+       box(173,y,15,33,46,13,0x3d86ad)
+       for(let a=0;a<8;a++)ball(173+Math.sin(a*8+t)*10,y+18-(a*17+t*14)%35,25,11,11,zone.stock==='bubble'?palette[a%5]:milk)
+       for(const k of [-1,1])box(172,y+18*k,31,40,7,10,0x77e5e8)
+       box(163,y,32,3,24,3,0xe7ffff)
+      }
+     }else if(map.level===3&&zone.stock!=='dress'){
+      if(zone.stock==='mirror'){
+       ball(172,y,15,41,45,0xf7be60,11);ball(172,y,22,34,39,0xa8c5ec,8)
+       box(169,y,27,4,23,2,milk,-.55)
+       for(const k of [-1,1])for(let a=-1;a<=1;a++)ball(172+18*k,y+12*a,26,5,5,0xfff4b7)
+      }else if(zone.stock==='hat'){
+       box(171,y+10,20,43,7,25,0x532156);box(171,y-3,23,28,26,22,0x67285f)
+       box(171,y+3,35,28,7,5,0xff5084);ball(166,y+3,39,8,8,0xffca55)
+      }else{
+       box(171,y+12,21,36,10,22,0x9e305e)
+       for(let a=-2;a<=2;a++)ball(171+a*7,y-9*Math.abs(a)/2,28,10,10,0xffda84)
+       box(171,y+3,33,14,14,8,0x67efea,t*1.3)
+      }
+     }else if(map.level===4){
+      if(zone.stock==='parcel'){
+       for(let j=0;j<2;j++){
+        const Y=y+10*j-6
+        box(162+20*j,Y,24,19,23,22,0xe69e62);box(162+20*j,Y,36,6,23,3,0xffda98)
+        box(165+20*j,Y+4,38,9,6,2,milk)
+       }
+      }else{
+       box(173,y,19,40,44,20,0x374265)
+       if(zone.stock==='stamp'){
+        box(172,y+13,33,30,8,9,0x8195bf);box(172,y-8+wave*8,34,27,12,9,0xffac42)
+       }else{
+        for(let a=-2;a<=2;a++)box(172,y+a*8,32,33,6,7,0x7780ae)
+        box(172,y+((t*22+seed*3)%34)-17,39,17,13,12,0xfaa258)
+       }
+       for(let a=0;a<3;a++)ball(161+a*8,y-16,36,5,5,a===1?0xff4e69:0x64fadd)
       }
      }else if(zone.stock==='tank'){
       box(171,y,16,35,40,12,0x56b8db)
@@ -129,7 +190,7 @@ export function showroom(renderer,deck){
      }
     }
     const key=i*side+':'+side
-    if(seed%4===1&&!map.pops.has(key)){
+    if(l===1&&seed%4===1&&!map.pops.has(key)){
      for(let k=0;k<3;k++){
       const x=153+k*10+wave*4
       box(x,-43,31,1,36,1,milk);ball(x,-55-k%2*12,43,19,25,palette[(seed+k)%5])

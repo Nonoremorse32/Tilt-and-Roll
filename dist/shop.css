@@ -42,3 +42,13 @@
 #pa b{padding:5px;border-radius:9px;color:#fff;background:#a63955;font-size:11px}
 section:has(#stitch:not([hidden])) #pa{top:76px}
 @media(max-height:540px){#pa{top:3px;font-size:11px}section:has(#pa:not([hidden])) #stats{visibility:hidden}}
+#shop nav{gap:1px;padding-inline:4px}
+#shop nav button{padding-inline:1px;font-size:clamp(10px,3vw,14px)}
+#shop button[data-act=tab5]:not(nav button){background:#3a647d;box-shadow:0 4px #223958}
+#shop .room button[data-act^=trial]{text-align:left;padding:14px 16px;font-size:18px}
+#shop .room button[data-act^=trial] small{font:600 13px/1.35 system-ui}
+#shop button[data-act=trial1]{background:#22756e}
+#shop button[data-act=trial2]{background:#26689b}
+#shop button[data-act=trial3]{background:#a02a62}
+#shop button[data-act=trial4]{background:#483672}
+#shop a{color:#714664}

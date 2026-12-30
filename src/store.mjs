@@ -1,42 +1,69 @@
 import {machines} from './machines.mjs'
-// Length is measured in screen heights. The five departments share one straight aisle.
+export const routes=['Hug & Stitch','Cloud Works','Velvet Parade','Midnight Mail']
+export const tips=['Steer through the shifting gaps.','Watch the windsocks. Fans push sideways.','Follow the lights past swinging jewels.','Ride the express belts and dodge the sorters.']
+export const unlocked=(s,n)=>Number.isInteger(n)&&n>=1&&n<=4&&s.records.slice(0,n-1).every(v=>v>0)
 export const shop=[
- ['Pick a pal','#36aa9c','bear','pin'],
- ['Fluff station','#66a7dd','tank','fan'],
- ['Stitch studio','#a88bdc','thread','snip'],
- ['Dress up','#eb8eae','dress','pin'],
- ['Gift wrap','#ec9973','box','snip']
+ ['Pick a pal','#36aa9c','bear'],['Fluff station','#66a7dd','tank'],['Stitch studio','#a88bdc','thread'],['Dress up','#eb8eae','dress'],['Gift wrap','#ec9973','box']
 ]
-export function layout(height,plan=shop,level=1){
- const carts=[],blades=[],items=[],zones=[],stars=[]
- let d=0
- const pick=a=>a[Math.floor(Math.random()*a.length)]
- for(const [name,floor,stock,trap] of plan){
+const plans=[shop,[
+ ['Cotton docks','#4ea6ca','cotton'],['Wind tunnels','#477ec3','wind'],['Bubble baths','#33b6ba','bubble'],['Puff pumps','#678dda','wind'],['Cloud nine','#937ac7','cotton']
+],[
+ ['Velvet ropes','#af4079','mirror'],['Hat tricks','#8d458b','hat'],['Fitting rooms','#ba475e','dress'],['Jewel vault','#79449c','jewels'],['Curtain call','#b6356a','mirror']
+],[
+ ['Parcel intake','#324c73','parcel'],['Stamp line','#4d416f','stamp'],['Sorting bay','#245974','sort'],['Express lane','#3a3373','parcel'],['Last dispatch','#2b385c','sort']
+]]
+const tools=[null,['turbine','vacuum','comber','rollers','turbine','comber'],['pendant','snip','pinwheel','spool','pendant','pinwheel'],['sorter','rollers','stamp','ribbon','sorter','stamp']]
+const pick=a=>a[Math.floor(Math.random()*a.length)]
+export function layout(height,plan,level=1){
+ plan??=plans[level-1]
+ const carts=[],blades=[],items=[],zones=[],stars=[],bands=[]
+ let d=0,side=pick([-1,1])
+ for(const [name,floor,stock] of plan){
   const i=zones.length,length=15.3
   zones.push({name,start:d,end:d+length*height,floor,stock})
-  const count=21+i+2*(level-1),step=(length-1)*height/count
+  const count=22+i+2*(level-1),step=(length-1)*height/count
   const trolley=[4+Math.floor(Math.random()*3),14+Math.floor(Math.random()*3)]
-  let lane=pick([-2,2])
+  let prev=1,beat=0
   for(let n=0;n<count;n++){
-   const at=d+height*.54+n*step
+   const at=d+height*.57+(n+(level===3&&n%2?.16:0))*step
    const cart=trolley.includes(n)
    if(cart||n===9||n===19){
-    const kind=cart?'cart':pick(['ball','parcel','fluff','rack','pal'])
-    carts.push({kind,d:at,x:pick([-.23,0,.23]),angle:(Math.random()-.5)*.42,loaded:Math.random()<.6})
+    const kind=cart?'cart':pick([['ball','parcel','fluff','rack','pal'],['fluff','ball'],['rack','pal'],['parcel']][level-1])
+    carts.push({kind,d:at,x:pick([-.19,0,.19]),angle:(Math.random()-.5)*.42,loaded:Math.random()<.6})
+    if(level===2||level===4)bands.push({d:at-step*.45,end:at+step*.84,dir:(n%2?1:-1)*side})
     continue
    }
-   const pair=n>2&&Math.random()<.12+i*.03+.04*(level-1)
-   if(n)lane=pick([-2,-1,0,1,2].filter(x=>x!==lane))
-   for(const a of pair?[-2,2]:[lane]){
-    const kind=machines[(i+level-1)%5][n%2]
-    const drift=!pair&&Math.abs(a)<2&&['ribbon','spool'].includes(kind)?.085:0
-    blades.push({kind,offset:Math.random(),d:at,x:a*.185,drift,radius:1.13,angle:n,spin:pick([-1,1])*(kind==='fan'?4:2)})
+   // Anchor a route through each formation. Doubles close the middle and one flank.
+   const k=beat++,pattern=k%6
+   if(pattern===0)side=-side
+   const pairs=[[3],[1,4],[2,3],[1,3,5]][level-1]
+   const pair=k>0&&pairs.includes(pattern)
+   let lane=level===1?pick([-.19,-.1,0,0,.1,.19].filter(v=>Math.abs(v-prev)>.075)):
+    level===2?[0,0,.16,-.12,0,-.21][pattern]*side:
+    level===3?[-.2,-.09,0,0,.11,.2][pattern]*side:
+    [0,0,.17,0,-.14,0][pattern]*side
+   if(!k||k%5===0)lane=0
+   if(level===1&&pattern===1)lane=-side*.265
+   if(level>1&&lane)lane*=.88+.23*Math.random()
+   prev=lane
+   const sign=side*(level===4&&pattern===3?-1:level===2&&pattern===4?-1:1)
+   const group=[]
+   for(const x of pair?[sign*(.298+.026*Math.random()),sign*.006]:[lane]){
+    const kind=level===1?machines[i][(k+group.length)%2]:tools[level-1][(k+i+group.length)%6]
+    const drift=pair?0:Math.min(.335-Math.abs(x),({pendant:.145,sorter:.13,turbine:.075,ribbon:.085,spool:.09,pinwheel:.06})[kind]||0)
+    const b={kind,offset:Math.random(),d:at,x,drift,radius:1.13,angle:n,spin:pick([-1,1])*(kind==='turbine'?6:2)}
+    group.push(b);blades.push(b)
    }
-   // A collectible marks a safe line through each selected row.
-   if(n%3===0)stars.push({d:at,x:pair?0:pick([-.31,0,.31].filter(x=>Math.abs(x-lane*.185)>.26))})
+   if(k%3===0||level===3&&pair){
+    const safe=[-.345,-.265,0,.265,.345].filter(x=>group.every(b=>Math.abs(b.x-x)-b.drift>.19))
+    if(safe.length)stars.push({d:at,x:pick(safe),spotlight:level===3&&pair})
+   }
    if(n%7===2)items.push({kind:n%14===2?'gift':'needle',d:at+step*.5,x:(Math.random()-.5)*.5,type:1+Math.floor(Math.random()*12)})
   }
   d=zones.at(-1).end
  }
- return {stars,carts,zones,blades,items,finish:d}
+ return {stars,carts,zones,blades,items,finish:d,bands}
+}
+export function belt(map,dist){
+ return map.bands?.find(b=>dist>=b.d&&dist<=b.end)
 }

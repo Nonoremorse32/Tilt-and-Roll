@@ -2,9 +2,9 @@ export const machines=[['snip','press'],['vacuum','rollers'],['needle','wheel'],
 export function animate(s,t,width){
  const phase=(t*(s.kind==='needle'?1.32:.78)+s.offset)%1
  s.phase=phase
- s.live=!['snip','press','needle'].includes(s.kind)||phase>=.52&&phase<.91
+ s.live=!['snip','press','needle','stamp'].includes(s.kind)||phase>=.52&&phase<.91
  s.warning=!s.live&&phase>.24&&phase<.52
- const wave=Math.sin(t*2.2+s.offset*6.28)
+ const wave=Math.sin(t*(s.kind==='sorter'?3.4:s.kind==='pendant'?1.82:2.2)+s.offset*6.28)
  s.x=width*(s.home+s.drift*wave)
  s.swing=wave
 }
@@ -40,7 +40,65 @@ export function tool(c,s,x,y,r){
  shadow.addColorStop(0,'#37182eaa');shadow.addColorStop(1,'#37182e00')
  c.fillStyle=shadow;c.fillRect(-32,-10,74,72);c.restore()
  c.transform(1,.055,-.11,.96,0,-2)
- if(s.kind==='snip'){
+ if(s.kind==='turbine'){
+  dot(0,0,31,ink);dot(0,0,28,steel);dot(0,0,24,'#184564')
+  c.save();c.rotate(s.angle)
+  for(let i=0;i<5;i++){
+   c.rotate(Math.PI*.4)
+   path(steel,-3,1,-10,-17,-3,-24,8,-22,4,-6)
+   path(blue,-2,-5,-7,-16,-3,-19,3,-18)
+  }
+  c.restore();dot(0,0,9,red);dot(0,0,4,cream)
+  for(let j=0;j<5;j++){const a=j*1.26+s.angle*.5;dot(Math.cos(a)*36,Math.sin(a)*36,2,cream)}
+ }else if(s.kind==='comber'){
+  box(-28,-16,56,35,ink);box(-25,-13,50,27,'#46c0c4')
+  for(let k of [-1,1]){
+   box(-29,k*13-6,58,12,steel)
+   for(let j=-2;j<=2;j++){
+    const h=k*(23+5*Math.sin(p*6.28+j))
+    path(ink,j*10-5,k*14,j*10+5,k*14,j*10,h+k*4)
+    path(steel,j*10-4,k*14,j*10+4,k*14,j*10,h)
+   }
+  }
+  for(let j=-1;j<=1;j++)dot(j*14,0,5,j?gold:red)
+ }else if(s.kind==='pendant'){
+  c.save();c.rotate(.4*s.swing)
+  for(let j=0;j<6;j++)dot(0,-30-j*7,4,gold)
+  box(-15,-24,30,9,gold)
+  path(ink,-30,-4,-17,-19,17,-19,30,-4,0,35)
+  path('#fb529e',-26,-4,-15,-16,15,-16,26,-4,0,30)
+  path('#ffadd9',-26,-4,-15,-16,0,-4)
+  path('#ac2169',0,30,26,-4,10,-4)
+  path('#ffe8e4',-11,-4,0,24,-5,-4,0,-16,-13,-4)
+  dot(10,-11,3,cream);c.restore()
+ }else if(s.kind==='pinwheel'){
+  c.save();c.rotate(s.angle*1.65)
+  for(let i=0;i<6;i++){
+   c.rotate(Math.PI/3)
+   path(ink,-6,0,-16,-16,0,-34,7,-15,3,0)
+   path(steel,-4,0,-13,-16,0,-30,5,-15,2,0)
+   path(i%2?'#ed5081':'#be72ed',0,-2,-11,-16,-3,-22,3,-15)
+  }
+  c.restore();dot(0,0,11,gold);dot(0,0,6,'#d22877')
+ }else if(s.kind==='sorter'){
+  for(let k of [-1,1]){
+   box(k*24-6,-17,12,39,ink)
+   for(let j=-1;j<=1;j++)box(k*24-4,j*11-3,8,5,blue)
+  }
+  box(-22,-22,44,43,'#ff983f');box(-17,-17,34,17,ink)
+  for(let k of [-1,1])box(k*8-4,-12,8,5,red)
+  box(-21,5,42,15,steel)
+  for(let j=-2;j<=2;j++)path(ink,j*8-4,10,j*8+4,10,j*8,22+4*Math.cos(p*6.28+j))
+ }else if(s.kind==='stamp'){
+  box(-29,7,58,18,steel)
+  box(-23,8,46,12,cream)
+  for(let j=-2;j<=2;j++)box(j*7-1,9,3,10,ink)
+  const y=-16+26*down
+  box(-7,-31,14,y+32,steel);box(-18,-35,36,11,'#9f77ed')
+  box(-27,y-7,54,16,ink);box(-25,y-6,50,10,s.warning?red:gold)
+  for(let j=-2;j<=2;j++)path(ink,j*9-5,y+3,j*9-1,y-6,j*9+3,y-6,j*9-1,y+3)
+ }else if(s.kind==='snip'){
+
   for(let side of [-1,1]){
    c.save();c.rotate(side*(.19+(1-down)*.47))
    path(ink,-5,8,-7,-22,0,-36,6,4);path(steel,-3,6,-5,-21,0,-33,4,4)

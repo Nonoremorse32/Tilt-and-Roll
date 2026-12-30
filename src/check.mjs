@@ -251,7 +251,7 @@ for(const height of [20,36,45]){
   assert(Math.abs(b.x)+14*b.drift+b.radius<7)
   assert(b.d>0&&b.d<finish)
   const previous=run[i-1]
-  if(i&&previous.d===b.d)assert(b.x*previous.x<0&&Math.abs(b.x)>4)
+  if(i&&previous.d===b.d)assert(Math.abs(b.x-previous.x)>4&&Math.abs(b.x)<1)
   else if(i)assert(b.d-previous.d>height*.45)
  }
  assert(items.every(p=>p.d>0&&p.d<finish))
@@ -398,3 +398,39 @@ import {janitor} from './cleaner.mjs'
  }
 }
 console.log('Cleanup passes, saved stains, limb pickup and repair protection passed')
+
+import {unlocked,belt,routes} from './store.mjs'
+{
+ const s=prizes.fresh()
+ const all=new Set()
+ let count=0
+ assert(!unlocked(s,0)&&!unlocked(s,5))
+ for(let n=1;n<=4;n++){
+  assert(unlocked(s,n)&&!unlocked(s,n+1))
+  prizes.finishLevel(s,n,225)
+  const level=layout(36,undefined,n)
+  assert(level.blades.length>count)
+  count=level.blades.length
+  for(const z of level.zones){assert(!all.has(z.name));all.add(z.name)}
+  assert.equal(level.bands.length,(n===2||n===4)?20:0)
+  for(const b of level.bands)assert.equal(belt(level,(b.d+b.end)/2),b)
+  for(let run=0;run<30;run++){
+   const m=layout(36,undefined,n)
+   const rows=new Map();for(const b of m.blades){if(!rows.has(b.d))rows.set(b.d,[]);rows.get(b.d).push(b)}
+   let middle=0
+   for(const [d,group] of rows){
+    if(group.some(b=>Math.abs(b.x)<.12))middle++
+    const clear=x=>group.every(b=>Math.abs(b.x-x)-b.drift>.18)
+    assert([-.35,0,.35].some(clear))
+    for(const star of m.stars)if(star.d===d)assert(clear(star.x))
+    for(const b of group)assert(Math.abs(b.x)+b.drift+b.radius/14<.5)
+   }
+   assert(middle>rows.size*.42)
+   assert.equal(m.carts.length,20)
+   arrange(m,36)
+   assert.equal(m.overhead.filter(a=>a.kind==='sign').length,6)
+  }
+  console.log(routes[n-1],count,'hazards')
+ }
+ assert.equal(all.size,20)
+}
