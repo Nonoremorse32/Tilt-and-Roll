@@ -61,7 +61,7 @@ export function price(s,id,mission=1){
 }
 export function starterShop(){
  const s=fresh()
- s.parts.slice(0,15).forEach(a=>a.fill(3))
+
  s.extra=Object.fromEntries(starters.map(id=>[id,Array(6).fill(3)]))
  s.shelves={};s.finished=[];s.photos=[]
  return s
