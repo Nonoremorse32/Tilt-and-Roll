@@ -15,92 +15,8 @@ function gem(c,x,y,r,color){
  g.addColorStop(0,'#fff3de');g.addColorStop(.42,color);g.addColorStop(1,'#733840')
  return g
 }
-// Project a display case into a reusable sprite. Keep its footprint fixed in every aisle.
-function shelf(stock,variant){
- const key=stock+variant
- if(cache.has(key))return cache.get(key)
- const el=document.createElement('canvas');el.width=216;el.height=540
- const c=el.getContext('2d');c.scale(3,3)
- const {dot,box,line}=kit(c)
- const wood=shade(c,0,0,50,0,'#703945','#bd6653','#f4ab71','#ffd8a5','#a45649')
- const palette=['#ffbc73','#f49ba0','#a9b7ef','#81d3cc','#f4ce9f']
- function poly(f,...pts){
-  c.beginPath();for(let i=0;i<pts.length;i+=2)c.lineTo(pts[i],pts[i+1])
-  c.closePath();c.fillStyle=f;c.fill()
- }
- box(0,0,52,180,0,wood)
- box(0,0,47,179,4,'#642e3a')
- c.save();c.transform(1,.17,0,1,0,0)
- if(variant===3){
-  box(0,12,46,146,2,shade(c,0,15,0,158,'#7d3842','#f6b57a','#954942'))
-  box(0,91,46,63,2,wood)
-  for(let x=5;x<44;x+=9)line(x,97,x,146,1,'#87374388')
-  box(0,80,50,15,3,'#703849');box(0,75,50,14,3,cream)
-  if(stock==='box'){
-   box(3,34,36,35,3,ink);box(6,37,30,27,2,'#4c7085')
-   box(8,39,26,13,2,'#83f5d2');line(15,68,29,68,6,ink)
-   box(4,69,39,13,2,'#b7ced5')
-   for(let i=0;i<10;i++)box(6+i%5*7,70+Math.floor(i/5)*5,5,4,1,i===9?'#ff645b':ink)
-  }else{
-   for(let [x,y,color] of [[31,42,'#ffb740'],[9,35,'#5ecad5'],[19,53,'#fe567a']]){
-    line(x,y,22,83,.8,cream)
-    dot(x,y,12,gem(c,x,y,15,color),15);dot(x-4,y-7,2,'white',3)
-   }
-  }
-  dot(22,119,14,'#973b4c');dot(22,122,6,gold,5)
-  for(let i=-1;i<=1;i++)dot(22+6*i,113+i*i*2,2.5,cream)
- }else for(let row=0;row<3;row++){
-  c.save();c.translate(0,56*row)
-  box(-5,0,50,54,1,shade(c,0,0,0,53,'#35192a','#86414a','#e29a69'))
-  poly('#f5bf89',0,33,39,33,49,48,0,48)
-  for(let k=0;k<2;k++){
-   c.save();c.translate(8+k*23,30)
-   const f=palette[(variant*2+row+k)%5]
-   const fabric=shade(c,-11,-10,10,9,cream,f,f,'#975048')
-   dot(2,10,13,'#58263888',5)
-   if(stock==='bear'){
-    for(const x of [-7,7]){
-     dot(x,-14,5,gem(c,x,-14,5,f))
-     dot(x,6,5,gem(c,x,6,5,f))
-    }
-    dot(0,3,7,fabric,8);dot(0,-7,11,gem(c,0,-7,12,f),10)
-    dot(0,-3,6,cream,4)
-    for(const x of [-4,4]){dot(x,-7,1.6,ink);dot(x-.5,-7.5,.5,'white')}
-    dot(0,-4,1.7,ink,1.3);line(-3,2,3,2,3,'#be334a')
-   }else if(stock==='box'){
-    box(-10,-11,21,21,1,fabric);box(-2,-11,4,21,0,gold)
-    box(-11,-14,22,5,1,f);for(const x of [-4,4])dot(x,-16,4,gold,3)
-   }else if(stock==='dress'){
-    line(-10,-14,9,-14,2,gold)
-    poly(fabric,-11,-8,-5,-14,5,-14,11,-8,8,-4,5,-6,10,9,-10,9,-5,-6,-8,-4)
-    line(-6,-2,6,-2,3,cream);dot(0,-2,2,gold)
-   }else{
-    const tank=stock==='tank'
-    box(-10,-17,20,27,4,shade(c,-10,0,10,0,'#774559',tank?'#79c8db':f,cream,tank?'#75bcdf':f,'#7d4853'))
-    for(let i=0;i<7;i++)if(tank)dot(4*Math.sin(i*2),4-i*2,4,cream)
-    else line(-9,6-3*i,9,4-3*i,1,'#61324955')
-    for(let y of [-17,9])dot(0,y,11,y<0?gold:'#994b45',3)
-    box(-7,-13,2,13,1,'#fffa')
-   }
-   c.restore()
-  }
-  box(0,44,49,9,1,'#764041');box(0,42,49,7,1,wood)
-  line(0,42,48,42,1.6,cream)
-  box(14,44,14,6,1,cream);line(18,47,24,47,1,'#8e5440')
-  c.restore()
- }
- c.restore()
- poly(wood,39,0,52,12,52,179,44,173,44,12,39,7)
- line(46,10,46,172,2,'#ffe1ac')
- poly('#874444',0,2,43,9,52,18,0,11)
- for(let k=0;k<5;k++){
-  const x=k*10,y=3+k*1.7
-  box(x,y,10,12,4,shade(c,0,y,0,y+12,k%2?'#fff0cb':'#fa8b80',k%2?'#e7ac75':'#b73454'))
- }
- cache.set(key,el);return el
-}
-function runner(){
- if(cache.has('rug'))return cache.get('rug')
+function runner(color){
+ if(cache.has(color))return cache.get(color)
  const el=document.createElement('canvas');el.width=800;el.height=720
  const c=el.getContext('2d');c.scale(2,2)
  const {dot,box,line}=kit(c)
@@ -110,7 +26,7 @@ function runner(){
   box(x,j*45,89,44,1,shade(c,0,j*45,0,j*45+44,'#fff2d5','#f6d4a9'))
  }
  box(76,0,248,360,0,'#753944');box(78,0,244,360,0,gold)
- box(82,0,236,360,0,shade(c,82,0,318,0,'#105b68','#24818b','#32949a','#24818b','#105b68'))
+ box(82,0,236,360,0,shade(c,82,0,318,0,color,color,color,color,color))
  for(let x of [88,312])for(let y=1;y<360;y+=10)line(x,y,x,y+5,1.5,'#ffdfacbd')
  for(let y=0;y<360;y+=4)line(83,y,317,y,.6,'#fff1')
  for(let i=0;i<4;i++){
@@ -124,23 +40,37 @@ function runner(){
   box(0,0,83,360,0,shade(c,44,0,83,0,'#42172bc9','#642b4044','#733d4100'))
   c.restore()
  }
- cache.set('rug',el);return el
+ cache.set(color,el);return el
 }
-export function aisle(c,map,w,h,cy,dist,u){
+export function aisle(c,map,w,h,cy,dist,u,t){
  const y=d=>cy+(d-dist)*u
  const {box,dot}=kit(c)
  c.save();c.scale(w/400,w/400)
  const base=y(0)*400/w,limit=h*400/w
- for(let a=base%360-360;a<limit;a+=360)c.drawImage(runner(),0,a,400,360.65)
- // Never restart the shelf grid at a department boundary.
- for(let i=Math.floor(-base/180);base+i*180<limit;i++){
-  const a=base+i*180
-  const z=map.zones.find(z=>z.end>(i+.5)*180*w/400/u)||map.zones.at(-1)
-  for(let side=0;side<2;side++){
-   c.save();if(side){c.translate(400,0);c.scale(-1,1)}
-   c.drawImage(shelf(z.stock,(i+side*3)%7===2?3:Math.abs(i+side)%3),0,a,72,180.45)
-   c.restore()
-  }
+ for(const z of map.zones){
+  const top=z===map.zones[0]?0:y(z.start)*400/w
+  const bottom=z===map.zones.at(-1)?limit:y(z.end)*400/w
+  if(top>limit||bottom<0)continue
+  c.save();c.beginPath();c.rect(0,top,400,bottom-top+1);c.clip()
+  for(let a=base%360-360;a<limit;a+=360)c.drawImage(runner(z.floor),0,a,400,361)
+  c.restore()
+ }
+ for(let a=base%320-320;a<limit+180;a+=320){
+  const x=200+60*Math.sin(t*.7+a/320)
+  const g=c.createRadialGradient(x,a,0,x,a,180)
+  g.addColorStop(0,'#fff5c853');g.addColorStop(1,'#fff5c800')
+  box(0,a-180,400,360,0,g)
+ }
+ for(const star of map.stars){
+  const a=y(star.d)*400/w
+  if(star.taken||a< -20||a>limit+20)continue
+  const x=200+star.x*296
+  c.save();c.translate(x,a);c.rotate(.18*Math.sin(t*4))
+  dot(0,3,15,'#83562144');c.beginPath()
+  for(let j=0;j<10;j++){const r=j%2?8:16;c.lineTo(Math.sin(j*.6283)*r,-Math.cos(j*.6283)*r)}
+  c.closePath();c.fillStyle='#ffcf38';c.fill();c.strokeStyle='#fff9c6';c.lineWidth=2;c.stroke()
+  for(let k of [-3,3])dot(k,-1,1.3,ink,2)
+  c.restore()
  }
  function mat(d,name,num){
   const at=y(d)*400/w
@@ -154,24 +84,64 @@ export function aisle(c,map,w,h,cy,dist,u){
   c.restore()
  }
  map.zones.forEach((z,i)=>mat(z.start+(i?0:w*.37/u),z.name,'HUG & STITCH   •   0'+(i+1)))
- mat(map.finish,'Checkout','THANK YOU')
+ const gate=y(map.finish)*400/w,open=Math.min(1,Math.max(0,(dist-map.finish+10)/7))
+ if(gate<limit+100){
+  box(50,gate-60,300,120,10,'#fff5c9')
+  for(let k of [-1,1]){
+   const x=200+k*(75+150*open)-75
+   box(x,gate-48,150,96,5,'#58bacd');box(x+6,gate-42,138,84,4,'#c6f4fa')
+   box(x+(k<0?128:12),gate-22,9,44,4,gold)
+  }
+  mat(map.finish-6,'Checkout','THANK YOU')
+ }
+ if(map.finish-dist<5)for(let j=0;j<72;j++){
+  box((j*157+10*Math.sin(t*5+j))%400,(j*76+t*195)%limit,5,9,1,[gold,cream,'#fd6699','#71e6da'][j%4])
+ }
  c.restore()
 }
 export function drawCart(c,x,y,u,cart,clock){
  const t=cart.hit==null?0:Math.min(1,(clock-cart.hit)*1.65),kick=1-(1-t)**3
  c.save();c.translate(x-(cart.side||0)*kick*u,y+kick*u*1.9)
- c.rotate((cart.side||0)*kick*.65+.06)
- c.scale(u/20,u/20)
+ c.rotate((cart.side||0)*kick*(cart.kind==='cart'?.65:3)+cart.angle)
+ const size=cart.kind==='cart'?u/10:u/20
+ c.scale(size,size)
  const {dot,box,line}=kit(c)
+ if(cart.kind!=='cart'){
+  dot(1,8,23,'#52294240',18)
+  if(cart.kind==='ball'){
+   dot(0,0,22,gem(c,0,0,23,'#ff8b7c'))
+   for(let i=0;i<3;i++){c.rotate(2.094);dot(0,-11,7,cream,10)}
+   dot(0,0,5,gold)
+  }else if(cart.kind==='fluff'){
+   for(let i=0;i<14;i++)dot(Math.cos(i*2)*(14+kick*36),Math.sin(i*3)*(15+kick*37),10,cream)
+  }else if(cart.kind==='pal'){
+   for(let k of [-1,1])dot(k*12,-15,10,gold)
+   dot(0,3,21,gem(c,0,0,24,gold));dot(0,10,10,cream,7)
+   for(let k of [-1,1])dot(k*7,0,3,ink)
+   dot(0,7,3,ink)
+  }else if(cart.kind==='rack'){
+   for(let k of [-19,19])line(k,-24,k,24,5,ink)
+   for(let k=0;k<5;k++)box(-20,-22+k*9,40,10,4,[gold,cream,'#fa7785','#6fdadc','#9d7bc4'][k])
+  }else{
+   box(-20,-22,40,46,5,'#a36545');box(-21,-24,42,42,4,'#eaaf70');box(-4,-24,8,42,1,cream)
+   line(-20,-3,20,-3,2,'#835438')
+  }
+  c.restore();return
+ }
  const chrome=shade(c,-22,0,22,0,'#546883','#fff','#92acbd','#fff','#58728a')
  box(-20,-20,46,59,10,'#14213855')
  for(const a of [-16,16])for(const b of [-17,26]){
-  box(a-4,b-5,8,13,3,ink);dot(a,b,2,cream)
+  box(a-4,b-5,8,13,3,ink);dot(a,b,2,cream);line(a-3,b+3*Math.sin(clock*20),a+3,b+3*Math.sin(clock*20),1,cream)
  }
  box(-22,-23,44,49,5,chrome);box(-19,-20,38,41,3,'#395369')
  box(-17,-17,34,32,3,'#7692a3')
  for(let i=-14;i<16;i+=7)line(i,-18,i,19,1.5,'#bcd7e0')
  for(let i=-15;i<19;i+=7)line(-18,i,18,i,1.5,'#d3e7f1')
+ if(cart.loaded){
+  box(-13,-14,18,19,3,'#ef6681');box(-6,-14,4,19,1,cream)
+  dot(8,1,10,gold);dot(3,-6,4,gold);dot(14,-6,4,gold)
+  for(let k of [5,11])dot(k,1,1.4,ink)
+ }
  box(-19,8,38,14,2,'#60798b')
  for(let i=-16;i<=16;i+=8)line(i,9,i,22,2,chrome)
  line(-20,8,20,8,3,chrome)

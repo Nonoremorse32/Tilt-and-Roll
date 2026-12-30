@@ -1,7 +1,11 @@
 import {layout} from './store.mjs'
 import {bump,dragFactor} from './carts.mjs'
-let carts=[],lastCart=-10
+let carts=[],lastCart=-10,lastShelf=-10
 import {aisle,tool,drawCart} from './shop-art.mjs'
+import {showroom} from './displays.mjs'
+let display,stars=0,starShield=false,best=0,record=0
+try{best=Number(localStorage.hugStars)||0;record=Number(localStorage.hugTime)||0}catch{}
+function timeText(t){return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')}
 let shopping=location.hash!=='#test'
 import {attempts,course} from './course.mjs'
 import {pip,rip} from './plush.mjs'
@@ -84,7 +88,7 @@ async function start(auto=false){
  if(!listening){listen();listening=true}
  $('intro').hidden=true;$('jump').hidden=false;$('reset').hidden=false;run=true;mode='waiting';label.textContent='Checking motion…';zero=null;stamp=performance.now();
  $('incoming').textContent=cast[id][0]+'  ·  '+map.used.length+' / 3'
- $('incoming').hidden=false
+ $('incoming').hidden=false; $('stats').hidden=!shopping
 }
 let listening=false,air=0,landing=0;
 import {moves,duration,strike,targetSpeed} from './moves.mjs'
@@ -186,11 +190,12 @@ function select(fresh){
   if(fresh==='next')stage++
   else{stage=1;powers.fill(0);bank=0}
   memories=[];if(shopping){
-   const {zones,carts,blades,items,finish}=layout(h/unit)
-   map={...attempts(blades,items,finish),zones,carts}
+   const {zones,stars,carts,blades,items,finish}=layout(h/unit)
+   map={...attempts(blades,items,finish),zones,carts,stars}
   }else map=course(width,h/unit)
   readyPlush()
-  $('lineup').textContent=(shopping?'HUG & STITCH  /  '+stage:'TEST COURSE')+'  ·  PICK ONE'
+  $('lineup').textContent=shopping?'HUG & STITCH  ·  5 ★ = SHIELD':'TEST COURSE  ·  PICK ONE'
+  $('stats').hidden=true
   draft(powers,()=>{prepare();start()});paint()
  }else{
   readyPlush();start(true)
@@ -205,6 +210,13 @@ function finish(won){
  bank+=survival.score(clock)
  $('tally').hidden=false
  $('tally').textContent=bank+' fluff points  ·  '+survival.multiplier(clock)+'× this attempt'
+ if(shopping){
+  best=Math.max(best,stars)
+  if(won&&(!record||clock<record))record=clock
+  try{localStorage.hugStars=best;if(record)localStorage.hugTime=record}catch{}
+  $('stats').hidden=true
+  $('tally').textContent=stars+' ★ · '+timeText(clock)+' · Best '+best+' ★'+(record?' / '+timeText(record):'')+' · '+bank+' fluff'
+ }
  $('incoming').hidden=$('stitch').hidden=true
  $('endTitle').textContent=won?'Course cleared!':more?'Attempt '+map.used.length+' of 3':'Out of attempts'
  $('again').textContent=more?'Next up · '+cast[map.available()[0]][0]:won?(shopping?'Another lap':'Next course'):'Try again'
@@ -222,6 +234,7 @@ function finish(won){
 $('change').onclick=()=>select(true)
 $('restart').onclick=()=>select(true)
 function reset(){
+ lastShelf=-10;stars=0;starShield=false;for(const s of map.stars||[])s.taken=false
  carts=(map.carts||[]).map(cart=>({...cart}));lastCart=-10
  survival=lastStitch()
  $('jump').classList.remove('emergency')
@@ -280,7 +293,7 @@ function bake(){
  const bc=back.getContext('2d');bc.translate(back.width,0);bc.scale(-1,1)
  bc.drawImage(renderer.domElement,0,0)
  scene.traverse(m=>{if(m.isMesh){m.geometry.dispose();m.material.dispose()}});
- renderer.dispose();scene.clear();
+ if(shopping)display=showroom(renderer,deck);else renderer.dispose();scene.clear();
 }
 import {anchor,landingScale} from './joints.mjs'
 function drawPiece(i,u){
@@ -406,6 +419,14 @@ function step(dt){
  offset=(offset+dt*unit*travel)%120;
  puppet.step(dt,puppet.over?0:roll,lift(),air>duration-.09?13:landing>.08?-10:0,travel,pitch,move);
  for(const cart of carts)if(bump(cart,puppet,width,dist,air,clock))lastCart=clock
+ if(shopping&&!puppet.over){
+  const p=focus()
+  if(Math.abs(p.x)>width/2-1.8&&clock-lastShelf>.7)lastShelf=clock
+  for(const s of map.stars)if(!s.taken&&Math.hypot(s.d-dist+p.y,s.x*width-p.x)<1.85){
+   s.taken=true;stars++
+   if(stars%5===0&&!puppet.solo){if(starShield){refund();pop('Jump refill!')}else{starShield=true;pop('Star shield!')}}
+  }
+ }
  let damaged=false
  if(collision(puppet,map.items,dist,width,map.used.length,air)){
   puppet.cut(1);fatal()
@@ -417,6 +438,7 @@ function step(dt){
  if(!air){
  const touch=puppet.contact(saw.x,saw.y,saw.radius*.96)
  if(touch){
+ if(starShield&&!puppet.solo){starShield=false;saw.spent=true;pop('Star save!');continue}
  const block=!puppet.solo&&guard.block(puppet.loose.size===3?1:touch,clock,shield)
  if(block){saw.spent=true;pop(block);continue}
  }
@@ -517,7 +539,14 @@ function blade(s){
 function paint(){
  wind=Math.max(0,Math.min(1,(speed-1)/3.3))
  deck.style.transform='translate('+wind*Math.sin(clock*31)*1.8+'px,'+wind*Math.cos(clock*38)*2+'px) scale('+(1+.025*wind)+') '+'rotateZ('+roll*5+'deg) rotateX('+(-pitch*8)+'deg)';
- if(map.zones){aisle(c,map,w,h,cy,dist,unit)}else{
+ if(map.zones){
+  deck.style.transform+=' scale(1.055) rotateX(-7deg)'
+  aisle(c,map,w,h,cy,dist,unit,clock)
+  display(map,w,h,cy,dist,unit,clock,roll,Math.max(0,1-(clock-Math.max(lastCart,lastShelf))*2))
+  const i=map.zones.findIndex(z=>dist<z.end)
+  const status=(i<0?5:i+1)+'/5  ·  '+stars+' ★'+(starShield&&!puppet.solo?'  ◆':'')+'  ·  '+timeText(clock)
+  if($('stats').textContent!==status)$('stats').textContent=status
+ }else{
  let g=c.createLinearGradient(0,0,w,0);for(let [p,col] of [[0,'#103844'],[.09,'#156373'],[.5,'#218292'],[.91,'#156373'],[1,'#103844']])g.addColorStop(p,col);
  c.fillStyle=g;c.fillRect(0,0,w,h);
  for(let y=-offset;y<h+120;y+=120){

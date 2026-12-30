@@ -2,13 +2,16 @@
 export function bump(cart,rig,width,d,air,clock){
  if(cart.hit!=null||air>0||rig.over||Math.abs(cart.d-d)>5)return false
  const x=cart.x*width,y=d-cart.d
+ const size=cart.kind==='cart'?2:1,cos=Math.cos(cart.angle||0),sin=Math.sin(cart.angle||0)
  const attached=rig.bodies.filter((body,i)=>body.isActive()&&!rig.loose.has(i))
  for(const body of attached)for(let f=body.getFixtureList();f;f=f.getNext()){
   const shape=f.getShape(),p=body.getWorldPoint(shape.getCenter())
-  if(Math.hypot(Math.max(0,Math.abs(p.x-x)-1.03),Math.max(0,Math.abs(p.y-y)-1.34))>shape.getRadius())continue
+  const dx=p.x-x,dy=p.y-y
+  if(Math.hypot(Math.max(0,Math.abs(dx*cos-dy*sin)-1.03*size),Math.max(0,Math.abs(dx*sin+dy*cos)-1.34*size))>shape.getRadius())continue
   const root=rig.bodies[rig.solo?1:0],center=root.getWorldCenter().x
   const side=Math.abs(center)>width*.30?-Math.sign(center):center<x?-1:1
   cart.hit=clock;cart.side=side
+  if(cart.kind==='fluff')return true
   for(const b of attached){
    const v=b.getLinearVelocity()
    b.setLinearVelocity({x:side*(rig.solo?7:10),y:Math.max(4,v.y+3)})

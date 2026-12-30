@@ -242,7 +242,7 @@ import {attempts} from './course.mjs'
 for(const height of [20,36,45]){
  const {zones,blades,items,finish}=layout(height)
  assert.equal(zones.length,5)
- assert.equal(finish,100*height)
+ assert(Math.abs(finish-76.5*height)<1e-6)
  assert.equal(new Set(blades.map(b=>b.kind)).size,3)
  const level=attempts(blades,items,finish)
  assert(level.begin(0))
@@ -263,7 +263,7 @@ console.log('Five store departments, hazard spacing, pickups and retries passed'
 import {bump,dragFactor} from './carts.mjs'
 {
  const level=layout(34)
- assert.equal(level.carts.length,14)
+ assert.equal(level.carts.filter(c=>c.kind==="cart").length,10)
  for(const cart of level.carts)assert(level.blades.every(b=>Math.abs(b.d-cart.d)>15))
  for(const solo of [true,false]){
   const bear=rig(15.54)
@@ -281,3 +281,21 @@ import {bump,dragFactor} from './carts.mjs'
  assert(dragFactor(0)<.5&&dragFactor(.75)>.5&&dragFactor(1.5)===1)
  console.log('Cart clearance, rebound, no damage and recovery passed')
 }
+for(let pass=0;pass<50;pass++){
+ const level=layout(36)
+ assert(Math.abs(level.finish/(36*.34)-225)<.001)
+ assert(level.stars.length>=25)
+ for(const s of level.stars){
+  assert(level.blades.filter(b=>b.d===s.d).every(b=>Math.abs(s.x-b.x)-b.drift>.17))
+ }
+ assert.equal(level.carts.filter(a=>a.kind==='cart').length,10)
+ assert.equal(level.carts.length,20)
+}
+{
+ const plush=rig(15.54)
+ const cart={kind:'cart',angle:0,x:3.2/15.54,d:1}
+ assert(!bump({...cart,kind:'ball'},plush,15.54,1,0,0))
+ assert(bump(cart,plush,15.54,1,0,0))
+ assert(!plush.loose.size)
+}
+console.log('50 random runs, star routes, length and doubled cart collisions passed')
