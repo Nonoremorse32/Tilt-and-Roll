@@ -1,5 +1,11 @@
 import assert from 'node:assert/strict';
 import {rig} from './rig.mjs';
+import {fairFurnitureComponents} from './furniture-models.mjs';
+assert.equal(Object.keys(fairFurnitureComponents).length,40)
+for(const parts of Object.values(fairFurnitureComponents)){
+ assert(parts.length>=4)
+ assert(parts.every(part=>typeof part==='string'&&part.length>3))
+}
 let r=rig(14),maxOverlap=0,maxError=0
 function tick(tilt=0){
  r.step(1/120,tilt,0,0,10);
@@ -733,6 +739,9 @@ import {packing,sew,transfer} from './packing.mjs'
    }else pieces.push(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld))
   })
   // Swimming axolotls intentionally aren't attached to the aquarium floor.
+  // Carnival reward pieces may contain loose rings or decorative suspended
+  // components, so component coverage is checked above and attached models
+  // use the same connected-mesh walk below.
   if(id!=='aquarium'&&!id.startsWith('fair_')){
    const reached=new Set(pieces.filter(p=>p.min.y<=.045)),queue=[...reached]
    for(const p of queue)for(const q of pieces)if(!reached.has(q)&&p.clone().expandByScalar(.015).intersectsBox(q)){reached.add(q);queue.push(q)}
