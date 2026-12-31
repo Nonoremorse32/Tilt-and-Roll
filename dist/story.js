@@ -2,46 +2,46 @@
 window.hugStory=(()=>{
   // Art uses two 3×3 contact sheets. Each tuple: title, narration, dialogue, sheet, tile, seconds, mood.
   const intro=[
-    ['Our favorite shop','My little sister had three dollars and a very ambitious shopping list.','“All of them, please!”','promise55',0,7,'warm'],
-    ['The finishing touch','At the toy shop, she chose a little lavender bunny. The shop had run out of lavender arms, so they had stitched on a little bear’s arm.','“It doesn’t match!”|“That’s what makes her special.”','promise55',1,8,'warm'],
-    ['A familiar mirror','We spent the afternoon playing beside the big moon-crowned mirror. She refused to put her bunny down.','“Look! There are TWO of us!”','moonveil55',0,7,'warm'],
-    ['A pinky promise','Outside the shop, we made plans for when we grew up.','“Let’s have a shop just like this!”|“Who’ll do all the work?” “You!”','promise55',2,8,'warm'],
-    ['The day she disappeared','One afternoon, my little sister never came home. We searched everywhere. No one could tell us where she had gone.','“Please… let us find her.”','moonveil55',1,9,'sad'],
-    ['All that was left','The only thing they found was her torn little bunny. We held a little service, but I never stopped wondering.','I kept her bunny.','promise55',3,8,'sad'],
-    ['Ten years later','Our favorite toy shop had been closed for years. Then I saw a for-sale sign. I thought of our promise.','“I still owe you a shop.”','promise55',4,8,'warm'],
-    ['The keys','I spent my savings buying the place from its old owner. The shelves, workbench, even that old mirror came with it.','“The shop is yours now. I hope you make some good memories here.”','promise55',5,8,'warm'],
-    ['Opening day','I moved into the little room behind the shop and began cleaning.','“One counter, two windows and… ACHOO!”|“Three million dust bunnies.”','promise55',6,7,'warm'],
-    ['A place for you','I unpacked the one thing I had carried with me all these years.','“There. Now you’re home, too.”','moonveil55',2,8,'warm'],
-    ['Mr. Snuggles','A bear mascot appeared from behind the counter. “Mr. Snuggles, shop mascot, at your service!”','“How long have you been back there?”|“Oh, I’ve been waiting a very long time!”','promise55',7,9,'mascot']
+    ['Our favorite shop','My little sister had three dollars and a very ambitious shopping list.','“All of them, please!”','chapter-art-1',0,7,'warm'],
+    ['The finishing touch','At the toy shop, she chose a little lavender bunny. The shop had run out of lavender arms, so they had stitched on a little bear’s arm.','“It doesn’t match!”|“That’s what makes her special.”','chapter-art-2',0,8,'warm'],
+    ['A familiar mirror','We spent the afternoon playing beside the big moon-crowned mirror. She refused to put her bunny down.','“Look! There are TWO of us!”','chapter-art-3',0,7,'warm'],
+    ['A pinky promise','Outside the shop, we made plans for when we grew up.','“Let’s have a shop just like this!”|“Who’ll do all the work?” “You!”','chapter-art-4',0,8,'warm'],
+    ['The day she disappeared','One afternoon, my little sister never came home. We searched everywhere. No one could tell us where she had gone.','“Please… let us find her.”','chapter-art-5',0,9,'sad'],
+    ['All that was left','The only thing they found was her torn little bunny. We held a little service, but I never stopped wondering.','I kept her bunny.','chapter-art-6',0,8,'sad'],
+    ['Ten years later','Our favorite toy shop had been closed for years. Then I saw a for-sale sign. I thought of our promise.','“I still owe you a shop.”','chapter-art-7',0,8,'warm'],
+    ['The keys','I spent my savings buying the place from its old owner. The shelves, workbench, even that old mirror came with it.','“The shop is yours now. I hope you make some good memories here.”','chapter-art-8',0,8,'warm'],
+    ['Opening day','I moved into the little room behind the shop and began cleaning.','“One counter, two windows and… ACHOO!”|“Three million dust bunnies.”','chapter-art-9',0,7,'warm'],
+    ['A place for you','I unpacked the one thing I had carried with me all these years.','“There. Now you’re home, too.”','chapter-art-10',0,8,'warm'],
+    ['Mr. Snuggles','A bear mascot appeared from behind the counter. “Mr. Snuggles, shop mascot, at your service!”','“How long have you been back there?”|“Oh, I’ve been waiting a very long time!”','chapter-art-11',0,9,'mascot']
   ]
   const night=[
-    ['A strange light','I had only meant to take a nap. When I woke, the shop was quiet and the moon was high.','“What’s that light?”','moonveil55',3,7,'night'],
-    ['Not my reflection','The old mirror was glowing. There was no reflection of me, only a strange place beyond the glass.','“That… isn’t my shop.”','moonveil55',4,8,'night'],
-    ['The little star','I picked up my sister’s bunny. Its little yellow star felt warm, and a thread of light led straight to the mirror.','“What is happening to you?”','moonveil55',5,8,'night'],
-    ['Meet Pip','A tiny pink bunny popped into view on the other side and knocked on the glass.','“HEY! Can you hear me? I’m Pip!”|“You can TALK?!”','moonveil55',6,9,'night'],
-    ['Through her eyes','Pip told me the toy shop on her side was dangerous. She and her friends needed a way out.','“Touch the glass. You can see what we see and help us get to the end!”','moonveil55',6,9,'night'],
-    ['This is real','I touched the glass. For a moment, I could see through Pip’s eyes. A tiny wrapped gift slipped through the mirror into my hands.','“See? Whatever you bring back stays real! Put that gift in your chest.”','moonveil55',8,9,'night'],
-    ['A way forward','I asked Pip if she had seen my sister. She wasn’t sure, but she knew there were more doors deeper inside.','“The mirror opens at night. First route needs a $25 ticket. Help us out?”|“I’ll try, Pip.”','moonveil55',8,10,'night']
+    ['A strange light','I had only meant to take a nap. When I woke, the shop was quiet and the moon was high.','“What’s that light?”','chapter-art-12',0,7,'night'],
+    ['Not my reflection','The old mirror was glowing. There was no reflection of me, only a strange place beyond the glass.','“That… isn’t my shop.”','chapter-art-13',0,8,'night'],
+    ['The little star','I picked up my sister’s bunny. Its little yellow star felt warm, and a thread of light led straight to the mirror.','“What is happening to you?”','chapter-art-14',0,8,'night'],
+    ['Meet Pip','A tiny pink bunny popped into view on the other side and knocked on the glass.','“HEY! Can you hear me? I’m Pip!”|“You can TALK?!”','chapter-art-15',0,9,'night'],
+    ['Through her eyes','Pip told me the toy shop on her side was dangerous. She and her friends needed a way out.','“Touch the glass. You can see what we see and help us get to the end!”','chapter-art-16',0,9,'night'],
+    ['This is real','I touched the glass. For a moment, I could see through Pip’s eyes. A tiny wrapped gift slipped through the mirror into my hands.','“See? Whatever you bring back stays real! Put that gift in your chest.”','chapter-art-17',0,9,'night'],
+    ['A way forward','I asked Pip if she had seen my sister. She wasn’t sure, but she knew there were more doors deeper inside.','“The mirror opens at night. First route needs a $25 ticket. Help us out?”|“I’ll try, Pip.”','chapter-art-18',0,10,'night']
   ]
 
   const forgotten=[
-    ['The last hug','The manager dropped her brush. Beneath the paint was a tiny name tag.','“You weren’t supposed to remember.”','moonveil55',6,8,'night'],
-    ['Two sisters','Pip pulled a faded photograph from the wreckage. I knew those faces immediately.','“That’s me. And that’s my sister.”','promise55',2,9,'sad'],
-    ['A familiar promise','Back at the shop, Mr. Snuggles stared at the photograph. His smile suddenly seemed very small.','“Where did you find that?”|“You know her, don’t you?”','promise55',7,9,'mascot'],
-    ['The next door','A carnival ticket fell from the photograph. On the back was a date from ten years ago.','“Sugarplum Carnival. Maybe someone there remembers.”','moonveil55',4,9,'night']
+    ['The last hug','The manager dropped her brush. Beneath the paint was a tiny name tag.','“You weren’t supposed to remember.”','chapter-art-19',0,8,'night'],
+    ['Two sisters','Pip pulled a faded photograph from the wreckage. I knew those faces immediately.','“That’s me. And that’s my sister.”','chapter-art-20',0,9,'sad'],
+    ['A familiar promise','Back at the shop, Mr. Snuggles stared at the photograph. His smile suddenly seemed very small.','“Where did you find that?”|“You know her, don’t you?”','chapter-art-21',0,9,'mascot'],
+    ['The next door','A carnival ticket fell from the photograph. On the back was a date from ten years ago.','“Sugarplum Carnival. Maybe someone there remembers.”','chapter-art-22',0,9,'night']
   ]
   const carnival=[
-    ['One more game','Ten years ago, my sister begged for one more game at Sugarplum Carnival.','“I’m going to win you the biggest prize!”','promise55',0,8,'warm'],
-    ['The lights went out','For one moment the music stopped. When the lights returned, her hand was no longer in mine.','“Where are you?”','moonveil55',1,9,'sad'],
-    ['An old ticket','The ticket in my hand began to glow. The mirror showed a carnival that should have closed years ago.','“Pip, can you see it too?”|“Yeah. And something’s moving.”','moonveil55',4,9,'night'],
-    ['No more prizes','Beyond the glass, a broken prize machine began to laugh.','“Come on, partner. We have someone to find.”','moonveil55',6,8,'night']
+    ['One more game','Ten years ago, my sister begged for one more game at Sugarplum Carnival.','“I’m going to win you the biggest prize!”','chapter-art-23',0,8,'warm'],
+    ['The lights went out','For one moment the music stopped. When the lights returned, her hand was no longer in mine.','“Where are you?”','chapter-art-24',0,9,'sad'],
+    ['An old ticket','The ticket in my hand began to glow. The mirror showed a carnival that should have closed years ago.','“Pip, can you see it too?”|“Yeah. And something’s moving.”','chapter-art-25',0,9,'night'],
+    ['No more prizes','Beyond the glass, a broken prize machine began to laugh.','“Come on, partner. We have someone to find.”','chapter-art-26',0,8,'night']
   ]
   const prize=[
-    ['Jackpot','Jackpot Jack fell silent. For the first time, the carnival was quiet.','“We did it! Wait… what’s behind that counter?”','moonveil55',6,8,'night'],
-    ['The missing','Behind the prizes were photographs of missing children, each beside a picture of a plush.','“Pip… why is your picture here?”','moonveil55',1,10,'sad'],
-    ['A thread between worlds','The names were faded. One photograph had been torn away, leaving a little yellow star.','“I know that star.”','moonveil55',5,9,'night'],
-    ['Waiting','Mr. Snuggles looked away when I showed him the photographs.','“Some of us are still waiting to go home.”','promise55',7,9,'mascot'],
-    ['Not the end','A new door appeared in the mirror. From somewhere beyond it came a familiar little laugh.','“I’m coming. I promise.”','moonveil55',4,10,'night']
+    ['Jackpot','Jackpot Jack fell silent. For the first time, the carnival was quiet.','“We did it! Wait… what’s behind that counter?”','chapter-art-27',0,8,'night'],
+    ['The missing','Behind the prizes were photographs of missing children, each beside a picture of a plush.','“Pip… why is your picture here?”','chapter-art-28',0,10,'sad'],
+    ['A thread between worlds','The names were faded. One photograph had been torn away, leaving a little yellow star.','“I know that star.”','chapter-art-29',0,9,'night'],
+    ['Waiting','Mr. Snuggles looked away when I showed him the photographs.','“Some of us are still waiting to go home.”','chapter-art-30',0,9,'mascot'],
+    ['Not the end','A new door appeared in the mirror. From somewhere beyond it came a familiar little laugh.','“I’m coming. I promise.”','chapter-art-31',0,10,'night']
   ]
   const layout=[
     {type:'bench',room:0,x:-3.5,z:-3},
@@ -79,7 +79,7 @@ window.openingDay = function({save,plan,commit,remember,walk,project,placed,laun
   let markerItem=null,reading=false,marked,active=!save.snugglesDone&&!save.ticket
   const portrait='<i class="snout" aria-hidden="true"></i>',pipPortrait='<i class="snout pipPortrait" aria-hidden="true"></i>'
   const booth=make('dialog','storybook')
-  const photos=Object.fromEntries(['promise55','moonveil55'].map(sheet=>{const photo=new Image();photo.src=sheet+'.webp';return [sheet,photo]}))
+  const photos=Object.fromEntries(Array.from({length:31},(_,i)=>'chapter-art-'+(i+1)).map(sheet=>{const photo=new Image();photo.src=sheet+'.svg';return [sheet,photo]}))
   function story(kind='intro',replay=false){
     if(reading||booth.open)return false
     if(kind==='night'&&!replay&&!data.firstNightPending(save))return false
@@ -100,7 +100,7 @@ window.openingDay = function({save,plan,commit,remember,walk,project,placed,laun
       const [title,line,reply,sheet,tile,_seconds,mood]=pages[index]
       booth.dataset.scene=index;booth.dataset.mood=mood
       if(n>0)sound.fx(night&&index===3?'portal':'paper')
-      art.innerHTML='<div class="memory" style="background-image:url('+sheet+'.webp);background-position:'+tile%3*50+'% '+Math.floor(tile/3)*50+'%"></div>'+Array.from({length:night?5:8},(_,j)=>'<i style="--j:'+j+';left:'+((j*43+6)%90)+'%">'+(night?'✦':mood==='sad'?'❀':['✦','♥','♥','❀','❀','✦','✧','★'][j])+'</i>').join('')
+      art.innerHTML='<div class="memory" style="background-image:url('+sheet+'.svg);background-size:cover;background-position:center"></div>'+Array.from({length:night?5:8},(_,j)=>'<i style="--j:'+j+';left:'+((j*43+6)%90)+'%">'+(night?'✦':mood==='sad'?'❀':['✦','♥','♥','❀','❀','✦','✧','★'][j])+'</i>').join('')
       words.innerHTML='<small>'+(night?'THROUGH THE MOONVEIL':'A LITTLE DREAM')+' &nbsp; · &nbsp; '+stamp(index+1)+' / '+stamp(pages.length)+'</small><h2>'+title+'</h2><div>'+line+'</div>'+reply.split('|').map(x=>'<aside>'+x+'</aside>').join('')
       booth.querySelector('.back').disabled=!index
       booth.querySelector('.next').textContent=index===pages.length-1?(replay?'Return ›':night?'Back to the shop ›':'Open shop ›'):'Next ›'
@@ -468,7 +468,7 @@ window.previewHugStory=function(kind,onDone=()=>{}){
   const data=window.hugStory,save={},persist=()=>{},clear=()=>{},update=()=>{booth.remove();onDone()};
   let reading=false;
   const booth=document.createElement('dialog');booth.className='storybook';document.body.append(booth);
-  const photos=Object.fromEntries(['promise55','moonveil55'].map(sheet=>{const photo=new Image();photo.src=sheet+'.webp';return [sheet,photo]}));
+  const photos=Object.fromEntries(Array.from({length:31},(_,i)=>'chapter-art-'+(i+1)).map(sheet=>{const photo=new Image();photo.src=sheet+'.svg';return [sheet,photo]}));
   return story(kind,true);
   function story(kind='intro',replay=false){
     if(reading||booth.open)return false
@@ -490,7 +490,7 @@ window.previewHugStory=function(kind,onDone=()=>{}){
       const [title,line,reply,sheet,tile,_seconds,mood]=pages[index]
       booth.dataset.scene=index;booth.dataset.mood=mood
       if(n>0)sound.fx(night&&index===3?'portal':'paper')
-      art.innerHTML='<div class="memory" style="background-image:url('+sheet+'.webp);background-position:'+tile%3*50+'% '+Math.floor(tile/3)*50+'%"></div>'+Array.from({length:night?5:8},(_,j)=>'<i style="--j:'+j+';left:'+((j*43+6)%90)+'%">'+(night?'✦':mood==='sad'?'❀':['✦','♥','♥','❀','❀','✦','✧','★'][j])+'</i>').join('')
+      art.innerHTML='<div class="memory" style="background-image:url('+sheet+'.svg);background-size:cover;background-position:center"></div>'+Array.from({length:night?5:8},(_,j)=>'<i style="--j:'+j+';left:'+((j*43+6)%90)+'%">'+(night?'✦':mood==='sad'?'❀':['✦','♥','♥','❀','❀','✦','✧','★'][j])+'</i>').join('')
       words.innerHTML='<small>'+(night?'THROUGH THE MOONVEIL':'A LITTLE DREAM')+' &nbsp; · &nbsp; '+stamp(index+1)+' / '+stamp(pages.length)+'</small><h2>'+title+'</h2><div>'+line+'</div>'+reply.split('|').map(x=>'<aside>'+x+'</aside>').join('')
       booth.querySelector('.back').disabled=!index
       booth.querySelector('.next').textContent=index===pages.length-1?(replay?'Return ›':night?'Back to the shop ›':'Open shop ›'):'Next ›'
