@@ -9,7 +9,7 @@ export const bumpers=[{x:68,y:306,r:26,kind:'drum'},{x:292,y:306,r:26,kind:'drum
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n))
 export function flipperEnd(f,angle){return {x:f.x+f.side*86*Math.cos(angle),y:f.y+86*Math.sin(angle)}}
 export function pinball(r=Math.random,extra=0,team=[0,1,3]){
- const s={phase:1,hp:36,max:36,balls:3+extra,score:0,time:0,state:'ready',active:[],shield:0,charge:0,flip:[.58,.58],pressed:[false,false],events:[],hit:0,phaseTime:0,playTime:0,flash:0,bumpHits:0,attack:null,nextAttack:2.2,serveIndex:0,defeated:[],intro:0,winTime:0}
+ const s={phase:1,hp:36,max:36,balls:3+extra,score:0,time:0,state:'ready',active:[],shield:0,charge:0,flip:[.58,.58],pressed:[false,false],events:[],hit:0,phaseTime:0,playTime:0,flash:0,bumpHits:0,attack:null,nextAttack:2.2,serveIndex:0,defeated:[],intro:0,winTime:0,armor:[3,3,3],combo:0,comboTime:0,guard:0,pickups:[],multiUsed:false}
  const emit=(kind,x=180,y=160,extra={})=>s.events.push({kind,x,y,...extra})
  const boss=()=>({x:180+Math.sin(s.phaseTime*(s.phase===3?1.24:s.phase===2?.94:.57))*(s.phase===3?69:s.phase===2?48:22),y:161+(s.phase===3?18*Math.sin(s.phaseTime*.87)+35:4*Math.sin(s.phaseTime*.78)),r:47})
  const props=()=>bumpers.map((p,i)=>({...p,x:p.x+(s.phase>1&&p.kind==='drum'?Math.sin(s.phaseTime*1.45+i*3.14)*26:p.kind==='cake'?Math.sin(s.phaseTime*(s.phase===3?1.5:.8))*25:0),y:p.y+(s.phase===3&&p.kind==='cannon'?Math.cos(s.phaseTime*1.4+i)*14:0)}))
@@ -22,7 +22,7 @@ export function pinball(r=Math.random,extra=0,team=[0,1,3]){
  }
  function damage(){
   if(s.hit>0)return
-  s.hp=Math.max(0,s.hp-2);s.score+=1000;s.hit=1.18;s.flash=.45;emit('hurt',boss().x,boss().y)
+  const damageAmount=s.combo>=8?4:2;s.hp=Math.max(0,s.hp-damageAmount);s.score+=1000;s.hit=1.18;s.flash=.45;emit('hurt',boss().x,boss().y,{amount:damageAmount})
   if(s.hp===0){s.state='won';s.winTime=s.time;emit('win');return}
   const phase=1+Math.floor((s.max-s.hp)/12)
   if(phase>s.phase){s.phase=phase;s.phaseTime=0;s.attack=null;s.nextAttack=s.playTime+1.65;emit('phase')
@@ -45,11 +45,11 @@ export function pinball(r=Math.random,extra=0,team=[0,1,3]){
   return collideCircle(b,{x:cx,y:cy,r},.87,boost)
  }
  function tear(b,x,y){
-  if(b.hurt>0)return
+  if(b.hurt>0||s.guard>0)return
   b.hurt=1.10;b.flash=.33
   const available=[2,3,4,5].filter(i=>!b.loose.includes(i))
   if(!available.length){b.dead=true;emit('destroy',b.x,b.y,{id:b.id});return}
-  const limb=available[Math.floor(r()*available.length)];b.loose.push(limb)
+  const limb=available[Math.floor(r()*available.length)];b.loose.push(limb);s.pickups.push({x:clamp(b.x,35,325),y:clamp(b.y+45,220,510),limb,id:b.id,life:18})
   emit('tear',b.x,b.y,{id:b.id,limb})
   b.charge=0;b.vx=clamp((b.x-x)*19,-560,560)||120;b.vy=Math.max(320,b.vy+210)
  }
@@ -74,7 +74,7 @@ export function pinball(r=Math.random,extra=0,team=[0,1,3]){
   const speeds=[]
   for(let i=0;i<2;i++){const prev=s.flip[i],goal=s.pressed[i]?-.73:.58;s.flip[i]+=clamp(goal-prev,-16*dt,11*dt);speeds.push((s.flip[i]-prev)/dt)}
   if(s.state!=='play')return
-  s.phaseTime+=dt;s.playTime+=dt
+  s.phaseTime+=dt;s.playTime+=dt;s.guard=Math.max(0,s.guard-dt);s.comboTime-=dt;if(s.comboTime<=0)s.combo=0;for(const p of s.pickups)p.life-=dt;s.pickups=s.pickups.filter(p=>p.life>0)
   if(!s.attack&&s.playTime>=s.nextAttack)attack()
   if(s.attack){const a=s.attack;a.t+=dt
    if(a.t>=a.warn&&!a.hit){a.hit=true;emit('impact',a.x,a.y,{kindAttack:a.kind})}
@@ -87,14 +87,15 @@ export function pinball(r=Math.random,extra=0,team=[0,1,3]){
    b.x+=b.vx*dt;b.y+=b.vy*dt;b.spin+=(b.vx*.048+(b.vy>0?2:-2))*dt
    for(const l of rails)segment(b,...l,4)
    for(const p of props())if(collideCircle(b,p,b.charge>0?1.03:.78,b.charge>0?(p.kind==='cannon'?180:100+s.phase*15):20)){
-    s.score+=125;s.bumpHits++;if(b.charge>0)b.charge=Math.max(b.charge,2.0);emit('bumper',p.x,p.y,{prop:p.kind})
+    s.combo++;s.comboTime=5;s.score+=125*Math.min(5,1+Math.floor(s.combo/3));s.bumpHits++;if(s.combo===6){s.guard=8;emit('guard',p.x,p.y)}if(s.combo===10&&!s.multiUsed){s.multiUsed=true;for(let k=0;k<2;k++)s.active.push(spawn(team[(s.serveIndex+k)%team.length]??0,150+k*60,420,k?220:-220,-530));emit('multi',180,420)}if(b.charge>0)b.charge=Math.max(b.charge,2.0);emit('bumper',p.x,p.y,{prop:p.kind})
     if(p.kind==='cannon'&&b.charge>0){b.vy=Math.min(-500,b.vy);b.vx+=(p.x<180?1:-1)*130}
    }
    // His torso is the boss, not a target icon. A charged hit tears real stitches.
+   for(const p of s.pickups)if(p.life>0&&b.loose.includes(p.limb)&&Math.hypot(b.x-p.x,b.y-p.y)<b.r+14){b.loose=b.loose.filter(l=>l!==p.limb);p.life=0;emit('repair',p.x,p.y)}
    const speed=Math.hypot(b.vx,b.vy)
    if(collideCircle(b,j,.95,165)){
     if(b.charge>0&&s.hit<=0){
-     damage();b.charge=0;b.vy=Math.max(510,Math.abs(b.vy));b.vx+=j.x<b.x?90:-90
+     if(s.armor[s.phase-1]>0){s.armor[s.phase-1]--;s.hit=.45;s.score+=350;emit('armor',j.x,j.y)}else damage();b.charge=0;b.vy=Math.max(510,Math.abs(b.vy));b.vx+=j.x<b.x?90:-90
     }else {emit('blocked',j.x,j.y);b.vy=Math.max(260,Math.abs(b.vy));b.vx+=j.x<b.x?80:-80}
    }
    if(s.state==='won')return
@@ -116,9 +117,10 @@ export function pinball(r=Math.random,extra=0,team=[0,1,3]){
    if(b.x<16){b.x=16;b.vx=Math.abs(b.vx)}if(b.x>344){b.x=344;b.vx=-Math.abs(b.vx)}if(b.y<15){b.y=15;b.vy=Math.abs(b.vy)}
   }
   // Distinct plushies in multiball collide with one another.
-  if(s.active.length>1){const [p,q]=s.active,dx=p.x-q.x,dy=p.y-q.y,d=Math.hypot(dx,dy),rad=p.r+q.r
+  for(let i=0;i<s.active.length;i++)for(let k=i+1;k<s.active.length;k++){const p=s.active[i],q=s.active[k],dx=p.x-q.x,dy=p.y-q.y,d=Math.hypot(dx,dy),rad=p.r+q.r
    if(d>0&&d<rad){const nx=dx/d,ny=dy/d,v=(p.vx-q.vx)*nx+(p.vy-q.vy)*ny;p.x+=nx*(rad-d)/2;q.x-=nx*(rad-d)/2;p.y+=ny*(rad-d)/2;q.y-=ny*(rad-d)/2;if(v<0){p.vx-=v*nx;p.vy-=v*ny;q.vx+=v*nx;q.vy+=v*ny}}
   }
+  for(const b of s.active)if(b.y>=650&&s.guard>0&&!b.dead){b.y=635;b.vy=-680;s.guard=0;emit('guard',b.x,b.y)}
   for(const b of s.active)if(b.y>=680||b.dead){s.defeated.push(b.id);emit('drain',b.x,Math.min(640,b.y),{id:b.id})}
   s.active=s.active.filter(b=>b.y<680&&!b.dead)
   if(!s.active.length){s.balls--;s.attack=null;s.state=s.balls>0?'ready':'lost'}
