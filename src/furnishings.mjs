@@ -3,7 +3,7 @@ export const additions={
  bed:['Bunny canopy bed',3,4,220,'Home'],display:['Collector display shelf',3,1,180,'Shop'],
  dresser:['Ribbon dresser',2,1,110,'Home'],wardrobe:['Strawberry wardrobe',2,1,170,'Home'],vanity:['Heart vanity',2,1,145,'Home'],nightstand:['Marshmallow nightstand',1,1,70,'Home'],
  sofa:['Peach loveseat',3,2,155,'Home'],rocker:['Panda rocking chair',2,2,125,'Home'],beanbag:['Frog beanbag',2,2,75,'Home'],benchseat:['Bunny bench',3,1,95,'Home'],
- dining:['Picnic dining table',3,2,130,'Home'],chair:['Flower dining chair',1,1,65,'Home'],coffee:['Cookie coffee table',2,2,85,'Home'],ottoman:['Pumpkin pouf',1,1,55,'Home'],
+ dining:['Picnic dining table',3,2,130,'Home'],chair:['Flower dining chair',1,1,65,'Home'],coffee:['Cookie coffee table',2,2,85,'Home'],ottoman:['Bunny umbrella stand',1,1,55,'Decor'],
  bath:['Duck bubble bathtub',3,2,190,'Home'],sink:['Shell washbasin',1,1,110,'Home'],fridge:['Berry refrigerator',2,1,180,'Home'],stove:['Mint baking range',2,1,165,'Home'],
  toaster:['Toast puppy toaster',1,1,75,'Home'],kettle:['Whale tea kettle',1,1,65,'Home'],washer:['Bubble washing machine',2,1,160,'Home'],
  cart:['Gift wrap trolley',2,1,95,'Shop'],case:['Glass cupcake case',2,1,160,'Shop'],roundrack:['Carousel merchandise stand',2,2,155,'Shop'],clothes:['Costume rack',3,1,125,'Shop'],
@@ -19,3 +19,4 @@ export const additions={
 export const extraFloors=['quilt','lilypad']
 export const department=(t)=>additions[t]?.[4]||(['counter','shelf','desk','bench','portal','books'].includes(t)?'Shop':['cloud','heart','tea','cake'].includes(t)?'Home':t==='music'?'Fun':'Decor')
 export const lightTypes=['lamp','moon','lantern','mushlamp','jellylamp']
+

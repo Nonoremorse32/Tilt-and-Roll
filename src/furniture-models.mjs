@@ -1,15 +1,79 @@
 import * as THREE from 'three'
 const earShape=new THREE.Shape();earShape.moveTo(-.5,-.5);earShape.lineTo(.5,-.5);earShape.lineTo(0,.5);earShape.closePath()
 const catEar=new THREE.ExtrudeGeometry(earShape,{depth:.55,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.07,bevelThickness:.05});catEar.translate(0,0,-.275)
+function softExtrude(shape,depth=.20,bevel=.055){
+ const geo=new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:true,bevelThickness:bevel,bevelSize:bevel,bevelSegments:2,curveSegments:24,steps:1})
+ geo.translate(0,0,-depth/2);return geo
+}
+const starShape=new THREE.Shape()
+for(let j=0;j<10;j++){const a=Math.PI/2+j*Math.PI/5,r=j%2?.45:1;const x=r*Math.cos(a),y=r*Math.sin(a);j?starShape.lineTo(x,y):starShape.moveTo(x,y)}
+starShape.closePath()
+const starGeo=softExtrude(starShape,.20,.045)
+const heartShape=new THREE.Shape();heartShape.moveTo(0,-.82);heartShape.bezierCurveTo(-.18,-.65,-.85,-.20,-.82,.27);heartShape.bezierCurveTo(-.80,.72,-.30,.83,0,.42);heartShape.bezierCurveTo(.30,.83,.80,.72,.82,.27);heartShape.bezierCurveTo(.85,-.20,.18,-.65,0,-.82);heartShape.closePath()
+const heartGeo=softExtrude(heartShape,.32,.09)
+const moonShape=new THREE.Shape();moonShape.moveTo(0,.94)
+moonShape.bezierCurveTo(.74,.86,1.05,.32,.88,-.20)
+moonShape.bezierCurveTo(.74,-.73,.31,-.92,0,-.94)
+moonShape.bezierCurveTo(.44,-.51,.48,.49,0,.94);moonShape.closePath()
+const moonGeo=softExtrude(moonShape,.26,.055)
+const archGeos=Array.from({length:5},(_,j)=>new THREE.TorusGeometry(.76-j*.125,.069,12,40,Math.PI))
+const taperedPot=new THREE.CylinderGeometry(.5,.37,1,32)
+const cupcakeLiner=new THREE.CylinderGeometry(.5,.36,1,40)
+const umbrellaFold=new THREE.ConeGeometry(.5,1,10)
+// Tapered, curved leaves and tulip petals, with both faces and a subtly rounded surface.
+function botanicalGeo(petal=false){
+ const vertices=[],indices=[],segments=16,across=8,plane=(segments+1)*(across+1)
+ for(let side=0;side<2;side++)for(let j=0;j<=segments;j++){
+  const t=j/segments
+  const width=petal?Math.max(.015,.47*Math.pow(Math.sin(Math.PI*t),.64)):.48*Math.pow(Math.sin(Math.PI*t),.82)
+  for(let k=0;k<=across;k++){
+   const u=2*k/across-1
+   const z=petal?.39*Math.sin(Math.PI*t*.80)+.09*(1-u*u)*Math.sin(Math.PI*t):.29*t*t+.12*(1-u*u)*Math.sin(Math.PI*t)
+   vertices.push(width*u,t,z+(side?.018:-.018))
+  }
+ }
+ for(let side=0;side<2;side++)for(let j=0;j<segments;j++)for(let k=0;k<across;k++){
+  const a=side*plane+j*(across+1)+k,b=a+1,c=a+across+1,d=c+1
+  if(side)indices.push(a,b,c,b,d,c);else indices.push(a,c,b,b,c,d)
+ }
+ for(let j=0;j<segments;j++)for(const k of [0,across]){
+  const a=j*(across+1)+k,b=a+across+1;indices.push(a,b,a+plane,b,b+plane,a+plane)
+ }
+ const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geo.setIndex(indices);geo.computeVertexNormals();return geo
+}
+const leafGeo=botanicalGeo(false),petalGeo=botanicalGeo(true)
 // Hand-built miniature furniture. All measurements are in floor-grid units.
 export function detailed(g,t,H){
- const {group,box,ball,drum,ring,flower,teddy,paw,bow,star}=H
+ const {group,box,ball,drum,ring,flower,teddy,paw,bow}=H
  const C=0xfff1d2,W=0xfffcf4,P=0xf9789a,R=0xc94e76,M=0x76d5bb,T=0x299d98,B=0x9cdaf2,L=0xb7a2eb,Y=0xffce65,A=0xc48953,D=0x633849,G=0x67b66c,S=0x6c9bb5
  const b=(x,y,z,w,h,d,c)=>box(g,x,y,z,w,h,d,c,true)
  const e=(x,y,z,w,h,d,c)=>ball(g,x,y,z,w,h,d,c)
  const c=(x,y,z,r,h,col)=>drum(g,x,y,z,r,h,col)
  const r=(x,y,z,rad,th,col)=>ring(g,x,y,z,rad,th,col)
  const f=(x,y,z,s,col=P)=>flower(g,x,y,z,s,col)
+ const sculpt=(geo,x,y,z,w,h,d,col,parent=g)=>{const o=box(parent,x,y,z,w,h,d,col,true);o.geometry=geo;return o}
+ const star=(parent,x,y,z,rad,col)=>sculpt(starGeo,x,y,z,rad,rad,rad,col,parent)
+ const leaf=(a,b,width,color,twist=0)=>{
+  const dir=new THREE.Vector3(...b).sub(new THREE.Vector3(...a))
+  const o=sculpt(leafGeo,...a,width,dir.length(),width,color)
+  o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());o.rotateY(twist);return o
+ }
+ const pot=(x,y,z,rad,ht,col)=>{
+  sculpt(taperedPot,x,y+ht/2,z,rad*2,ht,rad*2,col)
+  c(x,y+ht+.007,z,rad*.92,.04,0x8f6548);r(x,y+ht,z,rad*.92,.035,C).rotation.x=-Math.PI/2
+ }
+ const tulip=(a,b,width,color,inner,t=0)=>{
+  const mid=[a[0]+(b[0]-a[0])*.42,a[1]+(b[1]-a[1])*.52,a[2]+(b[2]-a[2])*.31]
+  chain([a,mid,b],.023,0x4f9f56)
+  const dx=b[0]-a[0],dz=b[2]-a[2]
+  // Lean the leaves outward at different heights; no repeated comb pattern.
+  const base=[mid[0],mid[1]-.035,mid[2]]
+  leaf(base,[base[0]+Math.cos(t)*.31,base[1]+.27,base[2]+Math.sin(t)*.32],.18,0x65b96c,t*.6)
+  if(t!==1.2){const q=[mid[0]-.015,mid[1]+.14,mid[2]+.02];leaf(q,[q[0]-Math.cos(t)*.23,q[1]+.24,q[2]-Math.sin(t)*.22],.14,0x3f9b5c,-t*.3)}
+  const bloom=group(g,...b);bloom.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(dx*.75,.9,dz*.75).normalize())
+  ball(bloom,0,width*.26,0,width*.36,width*.42,width*.36,inner)
+  for(let j=0;j<6;j++){const angle=t+j*Math.PI/3;const o=sculpt(petalGeo,Math.sin(angle)*width*.08,0,Math.cos(angle)*width*.08,width*.77,width*(j%2?1.05:1.18),width*.88,j%2?inner:color,bloom);o.rotation.y=angle}
+ }
  const rod=(a,b,r,col=A)=>{
   const d=new THREE.Vector3(...b).sub(new THREE.Vector3(...a))
   const m=c((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,r,d.length()+r*.8,col)
@@ -21,8 +85,8 @@ export function detailed(g,t,H){
  const stem=(x,y,z,ht,col=G)=>{c(x,y+ht/2,z,.035,ht,col);e(x+.13,y+ht*.4,z,.17,.075,.08,col).rotation.z=.5}
  const feet=(w,d,y=.17)=>{for(const x of [-w/2+.13,w/2-.13])for(const z of [-d/2+.13,d/2-.13]){b(x,y+.012,z,.19,y*2+.04,.20,A);b(x,.055,z,.24,.12,.24,C)}}
  const face=(x,y,z,s,col=D)=>{for(const k of [-1,1]){e(x+k*s*.25,y,z,s*.075,s*.10,s*.045,col);e(x+k*s*.39,y-s*.16,z,s*.10,s*.055,s*.035,P)}e(x,y-s*.13,z,s*.07,s*.045,s*.04,col)}
- const heart=(x,y,z,s,col=P)=>{for(const k of [-1,1])e(x+k*s*.22,y+s*.17,z,s*.31,s*.31,s*.14,col);b(x,y-s*.04,z,s*.65,s*.65,s*.23,col).rotation.z=Math.PI/4}
- const ear=(x,y,z,s,col=C)=>{e(x,y,z,s*.16,s*.43,s*.13,col);e(x,y,z+s*.10,s*.085,s*.28,s*.04,P)}
+ const heart=(x,y,z,s,col=P)=>sculpt(heartGeo,x,y,z,s*.61,s*.63,s*.70,col)
+ const ear=(x,y,z,s,col=C)=>{e(x,y,z,s*.20,s*.43,s*.15,col);e(x,y,z+s*.118,s*.118,s*.30,s*.052,P)}
  const drawer=(y,w,z,col=M)=>{b(0,y,z,w,.39,.09,col);for(const k of [-1,1])e(k*w*.28,y,z+.07,.065,.065,.046,Y)}
  const cup=(x,y,z,col=P)=>{c(x,y,z,.16,.23,col);c(x,y+.12,z,.13,.025,D);r(x+.17,y,z,.09,.025,col);c(x,y-.13,z,.22,.04,C)}
  const books=(x,y,z,n)=>{for(let j=0;j<n;j++){const h=.43+(j%2)*.07;b(x+j*.19,y+h/2,z,.176,h,.45,[P,M,Y,L,B][j%5]);b(x+j*.19,y+.12,z+.224,.14,.045,.025,C);b(x+j*.19,y+h-.09,z+.224,.13,.035,.025,Y)}}
@@ -44,16 +108,24 @@ export function detailed(g,t,H){
   for(const k of [-1,1]){b(k*1.36,1.56,0,.13,2.84,.87,M);b(k*1.37,2.91,0,.24,.23,.94,Y)}
   for(let j=0;j<3;j++){b(0,.32+j*1.02,0,2.8,.14,.88,C);b(0,.37+j*1.02,.43,2.8,.045,.045,Y)}
   b(0,2.88,0,2.91,.22,.94,M);b(0,3.05,.33,.83,.20,.16,M);star(g,0,3.1,.43,.28,Y);break}
- case 'dresser':cabinet(1.8,1.22,.72,P);for(let j=0;j<3;j++)drawer(.43+j*.40,1.63,.373,j%2?C:L);bow(g,0,1.37,.41,.5);break
- case 'wardrobe':cabinet(1.82,2.27,.72,R);for(const k of [-1,1]){b(k*.44,1.32,.38,.84,2.0,.11,P);e(k*.13,1.18,.47,.058,.07,.05,Y);b(k*.45,1.56,.443,.63,.82,.035,C);for(let j=0;j<3;j++)e(k*.45+(j-1)*.16,1.59,.465,.04,.08,.025,Y)}for(const k of [-1,1]){e(k*.38,2.61,0,.18,.16,.17,R);for(let j=-1;j<=1;j++)e(k*.38+j*.07,2.66,.15,.018,.022,.014,Y);for(let j=-1;j<=1;j++)e(k*.38+j*.075,2.75,0,.095,.045,.08,G)}break
+ case 'dresser':cabinet(1.8,1.22,.72,P);for(let j=0;j<3;j++)drawer(.43+j*.40,1.63,.373,j%2?C:L);bow(g,0,1.21,.431,.46);break
+ case 'wardrobe':cabinet(1.82,2.27,.72,R);for(const k of [-1,1]){b(k*.44,1.32,.38,.84,2.0,.11,P);e(k*.13,1.18,.47,.058,.07,.05,Y);b(k*.45,1.56,.443,.63,.82,.035,C);for(let j=0;j<3;j++)e(k*.45+(j-1)*.16,1.59,.465,.04,.08,.025,Y)}for(const k of [-1,1]){e(k*.45,1.61,.465,.17,.21,.030,R);for(let j=-1;j<=1;j++)e(k*.45+j*.075,1.60+.026*(j===0),.494,.014,.025,.012,Y);for(let j=-1;j<=1;j++)e(k*.45+j*.075,1.80,.48,.083,.043,.021,G).rotation.z=-j*.32}break
  case 'vanity':feet(1.84,.85,.47);b(0,1.0,0,1.9,.16,.89,P);drawer(.83,1.55,.43,L);b(0,1.28,-.32,.23,.48,.16,Y);e(0,1.82,-.32,.78,.74,.12,Y);e(0,1.82,-.20,.68,.64,.07,B);b(-.21,1.91,-.125,.075,.67,.025,W).rotation.z=-.35;heart(0,2.42,-.19,.38);cup(.66,1.23,.13);break
- case 'nightstand':cabinet(.86,.78,.8,C);drawer(.50,.72,.42,P);drawer(.92,.72,.42,M);star(g,0,1.12,0,.19,Y);break
+ case 'nightstand':cabinet(.86,.78,.72,C);drawer(.50,.72,.39,P);drawer(.86,.72,.39,M);star(g,0,.86,.455,.13,Y);break
  case 'sofa':case 'cloud':{
-  const cloud=t==='cloud';feet(2.7,1.62,.15);b(0,.42,0,2.81,.64,1.76,cloud?L:P)
-  for(const k of [-1,1]){cushion(k*.56,.80,.12,1.08,1.12,cloud?W:0xffc9b4);e(k*1.15,.91,.04,.31,.5,.78,cloud?C:P);e(k*.68,1.24,-.62,.69,.61,.29,cloud?C:0xffb498)}
-  if(cloud)e(0,1.52,-.62,.7,.63,.31,W);else{heart(-.72,1.03,.2,.42,R);heart(.72,1.03,.2,.42,Y)}
+  const cloud=t==='cloud',base=cloud?L:P,seat=cloud?0xfff7e9:0xffccba,back=cloud?W:0xffb49d
+  feet(2.70,1.61,.15);b(0,.37,0,2.78,.50,1.72,base);b(0,.65,.06,2.48,.25,1.42,base)
+  for(const k of [-1,1]){
+   b(k*.56,.84,.18,1.11,.31,1.18,seat);b(k*.56,1.28,-.59,1.18,1.10,.49,back)
+   b(k*1.18,.93,.07,.40,.59,1.48,cloud?C:P);e(k*1.18,1.16,.08,.211,.18,.70,cloud?C:P)
+   if(!cloud){e(k*.58,1.05,-.13,.31,.28,.15,k===-1?R:Y);heart(k*.58,1.07,.01,.29,k===-1?0xffb6bd:0xffe8ad)}
+  }
+  if(cloud){e(-.69,1.67,-.57,.57,.38,.30,W);e(0,1.78,-.59,.58,.45,.33,W);e(.69,1.67,-.57,.57,.38,.30,W)}
   break}
- case 'heart':chair(P,R);heart(0,1.53,-.36,1.18,R);cushion(0,.88,.15,1.45,1.13,0xffbad2);break
+ case 'heart':{
+  feet(1.57,1.43,.28);b(0,.64,0,1.64,.29,1.44,P);b(0,.86,.12,1.49,.24,1.18,0xffc7d6)
+  for(const k of [-1,1]){rod([k*.55,.67,-.53],[k*.55,1.43,-.53],.095,R);b(k*.69,1.01,.04,.22,.16,1.0,R);b(k*.69,.78,.20,.13,.40,.15,R)}
+  heart(0,1.48,-.50,1.24,R);heart(0,1.48,-.35,1.08,P);break}
  case 'rocker':{
   for(const k of [-1,1]){
    chain(Array.from({length:13},(_,j)=>{const z=-.82+j*.137;return [k*.7,.10+.24*(z/.82)**2,z]}),.085,A)
@@ -63,14 +135,43 @@ export function detailed(g,t,H){
   b(0,.65,0,1.55,.24,1.4,C);b(0,1.16,-.54,1.51,1.0,.27,D)
   e(0,1.42,-.38,.68,.53,.23,W);for(const k of [-1,1]){e(k*.45,1.83,-.51,.24,.23,.18,D);e(k*.25,1.52,-.16,.16,.19,.075,D).rotation.z=k*.25;e(k*.25,1.54,-.09,.06,.08,.03,W)}
   e(0,1.32,-.13,.105,.07,.05,D);cushion(0,.83,.16,1.30,1.0,W);break}
- case 'beanbag':e(0,.61,0,.91,.64,.87,G);e(0,.94,-.44,.74,.61,.5,M);for(const k of [-1,1]){e(k*.54,1.34,-.44,.25,.29,.23,G);e(k*.54,1.40,-.23,.14,.17,.07,W);e(k*.54,1.4,-.17,.06,.09,.035,D)}e(0,.94,.72,.54,.24,.13,M);for(const k of [-1,1])e(k*.32,.95,.831,.10,.052,.025,P);for(let j=-3;j<=3;j++)e(j*.045,.895+.011*j*j,.846,.033,.026,.025,D);break
+ case 'beanbag':{
+  e(0,.42,.02,.89,.44,.86,0x63b86e);e(0,.78,.18,.73,.22,.58,0x94d68a)
+  e(0,1.13,-.40,.79,.57,.49,0x77c982)
+  for(const k of [-1,1]){
+   e(k*.52,1.57,-.34,.26,.28,.23,0x5eb66d);e(k*.52,1.62,-.15,.155,.17,.085,W);e(k*.52,1.63,-.081,.072,.099,.035,D);e(k*.52-.025,1.67,-.052,.026,.035,.017,W)
+   e(k*.42,1.18,.021,.11,.06,.035,P)
+  }
+  for(let j=-3;j<=3;j++)e(j*.045,1.11+.009*j*j,.08,.027,.026,.022,D)
+  break}
  case 'benchseat':feet(2.72,.87,.27);b(0,.62,0,2.85,.21,.88,M);b(0,1.05,-.34,2.74,.72,.15,C);for(const k of [-1,1])ear(k*.91,1.66,-.34,.79);face(0,1.19,-.258,.7);break
  case 'dining':feet(2.65,1.6,.52);b(0,1.1,0,2.83,.21,1.83,A);for(let j=-3;j<=3;j++)b(j*.38,1.23,0,.18,.026,1.63,C);cup(-.79,1.4,0,P);cup(.79,1.4,0,M);c(0,1.39,0,.13,.29,M);rod([0,1.48,0],[0,1.76,0],.035,G);f(0,1.78,0,.20,Y);break
- case 'chair':feet(.81,.81,.25);b(0,.60,0,.86,.24,.86,Y);b(0,1.04,-.31,.18,.82,.19,G);e(0,1.42,-.30,.37,.37,.13,G);f(0,1.42,-.22,.48,P);b(0,.75,.04,.74,.10,.72,C);break
+ case 'chair':feet(.81,.81,.25);b(0,.60,0,.86,.24,.86,Y);b(0,.75,.04,.75,.12,.73,C);b(0,1.05,-.32,.18,.82,.19,G)
+  for(let j=0;j<6;j++){const a=j*Math.PI/3;e(Math.sin(a)*.28,1.39+Math.cos(a)*.28,-.30,.195,.21,.12,P).rotation.z=-a}
+  e(0,1.39,-.23,.23,.22,.13,Y);e(0,1.39,-.125,.15,.15,.045,C);break
  case 'coffee':feet(1.65,1.65,.28);c(0,.65,0,.92,.25,A);c(0,.80,0,.88,.08,0xf0c287);for(let j=0;j<9;j++){let a=j*2.4; e(Math.cos(a)*(.28+j*.05),.85,Math.sin(a)*(.28+j*.05),.10,.027,.08,D)}break
  case 'tea':c(0,.12,0,.8,.17,C);e(0,.49,0,.60,.47,.60,P);r(.63,.63,0,.28,.085,R);c(0,.99,0,.92,.17,C);cup(0,1.2,0,M);break
- case 'ottoman':c(0,.10,0,.42,.18,A);e(0,.43,0,.43,.41,.43,0xf6a653);for(let j=0;j<9;j++){const a=j*Math.PI*2/9;e(.15*Math.cos(a),.41,.15*Math.sin(a),.28,.39,.28,j%2?0xffb75b:0xf6a653)}b(0,.81,0,.11,.19,.11,G).rotation.z=.25;for(const k of [-1,1])e(k*.10,.79,0,.12,.055,.08,G);break
- case 'cake':c(0,.33,0,.42,.63,P);for(let j=0;j<14;j++){const a=j*Math.PI/7;e(.40*Math.cos(a),.33,.40*Math.sin(a),.055,.27,.055,R)}e(0,.68,0,.47,.20,.47,C);e(0,.86,0,.35,.16,.35,W);e(0,1.02,0,.13,.13,.13,R);break
+ case 'ottoman':{
+  // Bunny umbrella stand: a ceramic opening with two closed umbrellas.
+  c(0,.055,0,.335,.105,L);e(0,.36,0,.34,.33,.32,C);c(0,.59,0,.31,.15,C)
+  c(0,.665,0,.265,.025,D);r(0,.665,0,.276,.047,P).rotation.x=-Math.PI/2
+  face(0,.41,.302,.52);for(const k of [-1,1]){const q=e(k*.22,.69,.20,.12,.23,.12,C);q.rotation.z=-k*.21;e(k*.22,.72,.287,.066,.14,.037,P).rotation.z=-k*.21}
+  for(const [x,z,h,color] of [[-.14,-.045,1.22,L],[.14,-.10,1.46,M]]){
+   const a=[x*.55,.46,z],tip=[x,h+.05,z-.035];rod(a,tip,.028,A)
+   // Closed umbrella canopy narrows upward to its wrap; the handle curves.
+   const cover=sculpt(umbrellaFold,x,.90+(h-1.22)*.49,z,.25,.64+(h-1.22)*.12,.25,color);cover.rotation.z=Math.PI-x*.25
+   c(x,1.01+(h-1.22)*.5,z,.076,.054,C)
+   chain(Array.from({length:9},(_,j)=>{const q=Math.PI*j/8;return [x+.105*(1-Math.cos(q)),h+.055+.105*Math.sin(q),z-.035]}),.028,R)
+  }
+  break}
+ case 'cake':{
+  // Cupcake-inspired upholstered stool, with a wide flat padded top.
+  c(0,.055,0,.335,.11,A);sculpt(cupcakeLiner,0,.31,0,.81,.49,.81,P)
+  for(let j=0;j<15;j++){const a=j*Math.PI*2/15;rod([.30*Math.cos(a),.105,.30*Math.sin(a)],[.397*Math.cos(a),.52,.397*Math.sin(a)],.032,R)}
+  c(0,.548,0,.415,.135,C);e(0,.651,0,.456,.159,.456,0xffc6d7)
+  r(0,.608,0,.419,.023,W).rotation.x=-Math.PI/2
+  e(0,.37,.37,.101,.09,.038,R);e(0,.45,.37,.038,.055,.023,G).rotation.z=-.34
+  break}
  case 'bath':{
   feet(2.54,1.49,.13);b(0,.40,0,2.70,.60,1.66,C);b(0,.65,0,2.76,.17,1.73,Y)
   // Recessed blue basin and thick rounded rim, rather than a solid yellow slab.
@@ -90,7 +191,17 @@ export function detailed(g,t,H){
   rod([-.87,1.27,-.31],[-.87,1.51,-.31],.045,A);rod([-.87,1.27,.31],[-.87,1.51,.31],.045,A);rod([-.87,1.51,-.31],[-.87,1.51,.31],.045,Y)
   for(let j=0;j<3;j++){const x=-.55+j*.55;b(x,1.52,0,.42,.38,.55,[P,Y,L][j]);b(x,1.52,.281,.09,.38,.026,C);b(x,1.714,0,.09,.035,.56,C);bow(g,x,1.77,0,.34)}break}
  case 'case':cabinet(1.84,.66,.84,M);for(const k of [-1,1])for(const l of [-1,1])b(k*.85,1.20,l*.38,.09,.92,.09,Y);b(0,1.65,0,1.8,.10,.85,C);b(0,1.15,-.39,1.75,.82,.05,B);glass(0,1.17,.42,1.75,.79,.025);for(const k of [-1,1])glass(k*.88,1.17,0,.025,.79,.84);for(let j=0;j<3;j++){const x=(j-1)*.54;c(x,.96,.05,.19,.20,A);e(x,1.13,.05,.22,.16,.21,[P,C,L][j]);e(x,1.28,.05,.065,.065,.065,R)}break
- case 'roundrack':c(0,.13,0,.89,.23,M);c(0,1.22,0,.09,2.20,Y);for(let j=0;j<3;j++){c(0,.44+j*.65,0,.83,.13,C);for(let k=0;k<5;k++){const a=k*1.257;bow(g,Math.sin(a)*.57,.61+j*.65,Math.cos(a)*.57,.45)}}e(0,2.42,0,.19,.22,.19,P);break
+ case 'roundrack':{
+  c(0,.13,0,.89,.23,M);c(0,1.22,0,.09,2.20,Y)
+  for(let j=0;j<3;j++){const y=.44+j*.65;c(0,y,0,.83,.13,C);r(0,y+.025,0,.81,.025,Y).rotation.x=-Math.PI/2
+   for(let k=0;k<4;k++){const a=k*Math.PI/2+j*.45,x=.50*Math.cos(a),z=.50*Math.sin(a)
+    const hue=[P,L,M,Y][(j+k)%4]
+    const o=group(g,x,y+.061,z);o.rotation.y=-a
+    if((j+k)%3===0)teddy(o,0,0,0,.32,hue,k%2===0)
+    else{box(o,0,.145,0,.30,.29,.26,hue,true);box(o,0,.30,0,.315,.048,.28,C,true);box(o,0,.15,.135,.063,.28,.023,C,true);box(o,0,.326,0,.06,.024,.28,hue,true);bow(o,0,.36,0,.28)}
+   }
+  }
+  e(0,2.42,0,.19,.22,.19,P);break}
  case 'clothes':for(const k of [-1,1]){b(k*1.29,.12,0,.28,.18,.86,A);b(k*1.29,1.33,-.18,.13,2.56,.13,M)}b(0,2.54,-.18,2.71,.12,.12,Y);for(let j=0;j<4;j++){const x=-.97+j*.64;r(x,2.44,-.18,.12,.025,A);rod([x,2.30,-.18],[x,2.20,-.08],.025,A);rod([x-.20,2.19,-.08],[x,2.30,-.18],.027,A);rod([x+.20,2.19,-.08],[x,2.30,-.18],.027,A);b(x,1.92,-.08,.41,.72,.14,[P,B,L,Y][j]);for(const k of [-1,1])b(x+k*.24,2.06,-.08,.19,.25,.15,[P,B,L,Y][j]).rotation.z=-k*.36;b(x,1.57,-.08,.54,.27,.18,[R,S,L,A][j])}break
  case 'basket':{
   b(0,.25,0,1.81,.42,.80,A);b(0,.55,-.36,1.83,.43,.13,A);for(const k of [-1,1])b(k*.84,.55,0,.13,.43,.82,A);b(0,.43,.36,1.83,.25,.13,A)
@@ -174,12 +285,38 @@ export function detailed(g,t,H){
   c(0,.11,0,.43,.21,A);c(0,.22,0,.39,.045,G);glassSphere(0,.58,0,.42,.45,.42);r(0,.23,0,.39,.035,Y).rotation.x=-Math.PI/2
   for(let j=0;j<3;j++){const x=(j-1)*.22,z=j%2?-.10:.08,h=.27+(j%2)*.17;c(x,.23+h/2,z,.052,h,C);e(x,.23+h,z,.15,.12,.15,R);e(x-.055,.30+h,z+.065,.039,.033,.039,W);e(x+.06,.26+h,z+.12,.036,.034,.032,W)}
   for(let j=0;j<6;j++)e(.28*Math.cos(j),.26,.28*Math.sin(j),.07,.04,.07,M);break}
- case 'cactus':for(let j=0;j<3;j++){const x=(j-1)*.29,h=.42+j%2*.18;c(x,.16,0,.143,.29,[P,Y,L][j]);e(x,.43+h/2,0,.12,h*.64,.12,G);for(const k of [-1,1])e(x+k*.11,.49,0,.07,.16,.07,M).rotation.z=-k*.4;f(x,.43+h,0,.12,P)}break
+ case 'cactus':{
+  b(0,.055,0,.91,.11,.74,A);b(0,.11,0,.87,.045,.69,C)
+  // Three different species in an asymmetrical arrangement, with proper soil and rims.
+  pot(-.25,.13,.14,.177,.26,P);pot(.02,.13,-.21,.175,.26,Y);pot(.27,.13,.14,.175,.26,L)
+  // Round barrel cactus, tiny soft rib ridges and a single pink bud.
+  e(-.25,.52,.14,.134,.16,.133,0x4eac69)
+  for(let j=0;j<7;j++){const a=j*Math.PI*2/7;e(-.25+.092*Math.cos(a),.53,.14+.09*Math.sin(a),.043,.145,.043,0x79c77b)}
+  e(-.26,.68,.15,.056,.052,.054,P);e(-.26,.713,.15,.032,.025,.03,Y)
+  // Upright saguaro, branches curve upward and meet the main stem.
+  e(.02,.70,-.21,.098,.36,.098,0x4aa66b)
+  chain([[-.037,.59,-.21],[-.13,.59,-.21],[-.165,.64,-.21],[-.166,.76,-.21]],.047,0x62bd75)
+  e(-.166,.755,-.21,.047,.067,.047,0x62bd75)
+  chain([[.073,.76,-.21],[.15,.78,-.21],[.18,.84,-.21],[.18,.95,-.21]],.043,0x62bd75);e(.18,.95,-.21,.043,.058,.043,0x62bd75)
+  for(let j=0;j<5;j++)e(.02,.48+j*.12,-.12,.016,.016,.013,C)
+  // Prickly pear with gently angled, visibly joined pads.
+  e(.27,.53,.14,.111,.16,.065,0x77c985)
+  e(.21,.75,.14,.081,.127,.055,0x79ce86).rotation.z=.36
+  e(.35,.68,.14,.084,.118,.055,0x62b87b).rotation.z=-.47
+  for(const [x,y,z] of [[.24,.50,.20],[.31,.61,.20],[.20,.76,.19],[.37,.71,.19]])e(x,y,z,.014,.014,.011,C)
+  e(.20,.84,.14,.047,.04,.04,R);break}
  case 'bonsai':{
-  b(0,.24,0,1.78,.43,.81,B);b(0,.46,0,1.72,.1,.77,A)
-  rod([-.16,.47,0],[-.09,.91,0],.09,A);rod([-.09,.91,0],[.14,1.29,0],.075,A)
-  for(let j=0;j<7;j++){const a=j*2.4,x=.57*Math.cos(a),y=1.45+.24*Math.sin(a),z=.15*Math.sin(a);rod([.03,.99,0],[x,y,z],.045,A);e(x,y,z,.33,.27,.29,j%2?P:0xffcbd1);f(x,y+.20,z+.13,.12,W)}
-  for(let j=0;j<8;j++)e(.66*Math.cos(j*2.4),.49,.25*Math.sin(j*2.4),.08,.045,.065,P);break}
+  b(0,.22,0,1.78,.39,.81,B);b(0,.42,0,1.73,.12,.77,A)
+  rod([-.23,.43,.05],[-.16,.80,.02],.11,A);rod([-.16,.80,.02],[.10,1.10,-.02],.083,A);rod([.10,1.10,-.02],[.19,1.41,-.08],.065,A)
+  for(const [x,y,z,w,tw] of [[-.52,1.20,.05,.33,1],[-.31,1.52,-.14,.33,2],[.13,1.66,-.08,.34,3],[.47,1.39,.10,.32,4],[.62,1.18,-.10,.24,5]]){
+   const base=[-.10,y>.14+1.3?1.04:.81,0],end=[x,y,z]
+   rod(base,[x*.65,y-.18,z*.45],.049,A);rod([x*.65,y-.18,z*.45],end,.035,A)
+   for(let j=0;j<5;j++){const a=j*2.4+tw;const px=x+Math.cos(a)*w*.48,py=y+.055*Math.sin(a*2),pz=z+Math.sin(a)*w*.39
+    e(px,py,pz,w*.54,w*.49,w*.48,j%2?0xffbacf:0xf490ad)
+    f(px,py+.10+(j%2)*.035,pz+.08,.105+j%2*.02,j%2?W:0xffc7df)
+   }
+  }
+  for(let j=0;j<5;j++)e(-.60+j*.29,.489,.13*Math.sin(j*2),.065,.022,.049,P);break}
  case 'fountain':{
   c(0,.16,0,.92,.30,M);c(0,.32,0,.82,.10,B);r(0,.37,0,.85,.08,C).rotation.x=-Math.PI/2;c(0,.63,0,.17,.62,A);c(0,.95,0,.51,.13,C);c(0,1.03,0,.42,.045,B)
   e(0,1.21,0,.23,.20,.22,Y);e(0,1.43,.05,.18,.18,.17,Y);e(0,1.39,.22,.14,.06,.12,0xf49155);for(const k of [-1,1])e(k*.10,1.47,.17,.035,.045,.028,D)
@@ -210,14 +347,42 @@ export function detailed(g,t,H){
   e(0,.95,.60,.32,.58,.12,D);r(0,1.69,.42,.20,.053,Y);e(0,1.69,.43,.16,.16,.05,B);b(0,.37,.63,.55,.10,.12,M);for(const k of [-1,1])star(g,k*.43,1.35,.49,.13,L);break}
  // Reworked existing ornament models.
  case 'moon':{
-  c(0,.075,0,.36,.145,L);rod([.19,.12,0],[.19,.53,0],.065,Y)
-  for(let j=0;j<=24;j++){const a=(-1.32+j*2.64/24),rad=.39;const w=.055+.12*Math.sin(j*Math.PI/24);e(.015+rad*Math.cos(a),.91+rad*Math.sin(a),0,w,w+.035,.13,Y)}
-  rod([.31,.92,0],[-.18,1.08,0],.024,Y);star(g,-.17,1.08,.025,.17,W);break}
- case 'rainbow':for(const k of [-1,1]){e(k*.67,.16,0,.30,.16,.27,W);e(k*.58,.23,0,.22,.23,.25,W);e(k*.78,.19,0,.19,.17,.24,C)}for(let j=0;j<5;j++){const rad=.81-j*.13;chain(Array.from({length:25},(_,k)=>{const a=k*Math.PI/24;return [rad*Math.cos(a),.19+rad*Math.sin(a),0]}),.076,[R,Y,M,B,L][j])}break
+  c(0,.075,0,.36,.145,L);rod([-.19,.13,0],[-.19,.53,0],.062,Y)
+  sculpt(moonGeo,-.19,.94,0,.68,.46,.56,Y)
+  // A little charm hangs from the upper crescent instead of projecting on a stick.
+  rod([-.18,1.35,0],[-.18,1.16,0],.016,Y);star(g,-.18,1.03,.02,.155,W)
+  break}
+ case 'rainbow':{
+  for(let j=0;j<5;j++)sculpt(archGeos[j],0,.28,0,1,1,1.4,[R,Y,M,B,L][j])
+  for(const k of [-1,1]){
+   e(k*.65,.176,0,.31,.17,.31,W)
+   e(k*.74,.29,.015,.21,.24,.24,W)
+   e(k*.55,.30,.015,.23,.25,.25,W)
+   e(k*.45,.18,.07,.18,.17,.21,C)
+   e(k*.84,.18,.07,.13,.14,.19,W)
+  }
+  break}
  case 'clock':b(0,.12,0,.76,.22,.65,A);b(0,.30,-.04,.30,.21,.18,A);e(0,.72,0,.44,.48,.21,A);for(const k of [-1,1]){e(k*.30,1.08,0,.16,.17,.13,A);e(k*.30,1.10,.105,.085,.10,.045,P)}e(0,.74,.19,.35,.36,.065,C);for(let j=0;j<12;j++){const a=j*Math.PI/6;e(.29*Math.sin(a),.74+.29*Math.cos(a),.246,.023,.025,.018,D)}b(0,.85,.26,.035,.23,.04,D);b(.09,.74,.26,.18,.035,.04,D);e(0,.74,.28,.035,.035,.025,R);break
  case 'books':feet(1.81,.85,.12);b(0,1.19,-.36,1.81,2.09,.13,A);for(const k of [-1,1])b(k*.84,1.19,0,.14,2.1,.84,M);for(let j=0;j<3;j++){b(0,.21+j*.66,0,1.78,.12,.86,C);books(-.63,.257+j*.66,.05,7)}b(0,2.28,0,1.92,.16,.93,P);star(g,0,2.41,.45,.15,Y);break
- case 'flowers':c(0,.22,0,.39,.42,A);for(let j=0;j<12;j++)e(.39*Math.cos(j*.524),.22,.39*Math.sin(j*.524),.045,.19,.045,C);r(0,.48,0,.37,.06,A).rotation.x=-Math.PI/2;for(let j=-2;j<=2;j++){stem(j*.13,.46,0,.33+.09*(2-Math.abs(j)));e(j*.13,1-.08*Math.abs(j),0,.13,.19,.13,[P,Y,R,Y,L][j+2])}break
- case 'plant':c(0,.28,0,.37,.55,P);c(0,.57,0,.43,.13,C);c(0,.63,0,.34,.06,A);for(let j=-1;j<=1;j++){stem(j*.15,.64,0,.40+.17*(1-Math.abs(j)));f(j*.18,1.14+.12*(1-Math.abs(j)),.08,.20,j?W:Y)}face(0,.3,.36,.42);break
+ case 'flowers':{
+  // Hand-woven basket, soil inside the rim, and four separate blooms.
+  sculpt(taperedPot,0,.223,0,.78,.42,.78,A);c(0,.13,0,.31,.065,A);c(0,.42,0,.33,.06,0x936346)
+  for(let j=0;j<14;j++){
+   const a=j*2*Math.PI/14;rod([.29*Math.cos(a),.08,.29*Math.sin(a)],[.37*Math.cos(a),.44,.37*Math.sin(a)],.024,0xe8b37d)
+  }
+  for(const y of [.14,.25,.36])r(0,y,0,.29+(y-.08)*.22,.022,0xf0ca97).rotation.x=-Math.PI/2
+  r(0,.45,0,.372,.049,A).rotation.x=-Math.PI/2
+  // Stagger flowers in depth, angle, height, and palette instead of lining them up.
+  tulip([-.12,.43,.075],[-.30,.89,.16],.270,0xe86c94,0xffb9cc,2.1)
+  tulip([-.035,.43,-.09],[-.11,1.20,-.17],.282,0xf4ad42,0xffde85,4.1)
+  tulip([.13,.43,-.04],[.27,1.035,-.11],.265,0xb28bdf,0xe1c5f8,1.2)
+  tulip([.07,.43,.12],[.13,.79,.25],.235,0xe96772,0xffad9f,5.1)
+  break}
+ case 'plant':{
+  pot(0,.01,0,.41,.56,P);face(0,.28,.368,.45)
+  const stems=[[[0,.55,0],[-.23,1.01,.12],.18,0xffffff],[[.04,.55,-.04],[.13,1.20,-.06],.205,0xfff3cd],[[-.06,.54,.03],[.26,.88,.17],.16,W]]
+  for(let j=0;j<stems.length;j++){const [a,b,s,color]=stems[j];const q=[a[0],.77+j*.04,a[2]];chain([a,q,b],.027,G);leaf(q,[b[0]-.12*(j-1),q[1]+.16,b[2]+.19],.16,G,j);f(...b,s,color)}
+  leaf([0,.59,0],[-.31,.78,-.13],.19,0x57ae6b,2.4);break}
  case 'music':b(0,.23,0,.86,.43,.74,L);b(0,.46,0,.86,.11,.74,Y);b(0,.82,-.33,.86,.61,.11,P);b(0,.82,-.26,.73,.48,.03,B);c(0,.58,0,.29,.08,A);teddy(g,0,.63,0,.48,C,true);r(.45,.23,0,.10,.025,Y);break
  default:return false
  }
