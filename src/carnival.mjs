@@ -127,11 +127,12 @@ export function carnivalLayout(height,r=Math.random,width=22,level=1){
   }
  }
  // Intermittent mechanics are clearly marked and never cover the entire course.
- if(level>1)for(let z=0;z<5;z++)for(let j=0;j<5;j++){
+ for(let z=0;z<5;z++)for(let j=0;j<5;j++){
   const d=zones[z].start+(1.65+j*2.75+r()*.35)*height
   const dir=(j+z)%2?1:-1,x=level===4?dir*.19:0
-  features.push({id:z*5+j,kind:level===2?'turntable':level===3?'current':'kickpad',d,x,dir,radius:level===2?3.6:level===3?4.5:1.6,length:level===3?height*.38:level===2?7.2:3.2})
+  features.push({id:z*5+j,kind:level===1?'ramp':level===2?'turntable':level===3?'current':'kickpad',d,x,dir,radius:level===1?1.65:level===2?3.6:level===3?4.5:1.6,length:level===1?3.2:level===3?height*.38:level===2?7.2:3.2})
  }
+ for(let z=0;z<5;z++)for(let j=0;j<5;j++){const d=zones[z].start+(2.2+j*2.7)*height;const x=lanes.find(v=>Math.abs(v)>.1&&clear(v,d,1.5));if(x!==undefined&&!features.some(f=>Math.abs(f.d-d)<4))add(j%2?'bottles':'balloonGame',x,d,1,z*5+j,{r:.85,jumpable:true,breakable:true})} scenery.sort((a,b)=>a.d-b.d)
  const count=6+Math.floor(r()*4)
  for(let i=0;i<count;i++){
   const d=(i+.65)*finish/count
