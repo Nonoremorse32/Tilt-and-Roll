@@ -1,6 +1,6 @@
 import {carnivalLevels} from './carnival.mjs'
 import {normalizeCycle,isNight} from './day-cycle.mjs'
-import {department} from './furnishings.mjs'
+import {department,rewardAvailable} from './furnishings.mjs'
 import {catalog,furniturePrices,buyFurniture,appeal,freshPlan,price as roomPrice} from './plan.mjs'
 import {browse} from './scrapbook.mjs'
 import {routes,tips,unlocked} from './store.mjs'
@@ -49,7 +49,7 @@ function draw(){
  }else if(page===10){
   html='<h2>Gift shop</h2><p>Each mystery gift contains three matching-rarity parts.</p>'+btn('buy','Buy a Level '+s.level+' present · $75',s.coins<75)
  }else if(page===8){
-  const entries=Object.entries(furniturePrices).filter(([key])=>departmentTab==='All'||department(key)===departmentTab).sort((a,b)=>a[1]-b[1])
+  const entries=Object.entries(furniturePrices).filter(([key])=>rewardAvailable(s,key)&&(departmentTab==='All'||department(key)===departmentTab)).sort((a,b)=>a[1]-b[1])
   const pages=Math.ceil(entries.length/12);catalogPage=Math.min(catalogPage,pages-1)
   html='<div class="catalogTabs">'+departments.map((v,j)=>btn('dept'+j,v,v===departmentTab)).join('')+'</div><div class="catalogPager">'+btn('catalogPrev','‹',catalogPage===0)+'<b>'+entries.length+' items · '+(catalogPage+1)+'/'+pages+'</b>'+btn('catalogNext','›',catalogPage>=pages-1)+'</div><div class="furnitureCatalog">'
   for(const [key,cost] of entries.slice(catalogPage*12,catalogPage*12+12))html+=btn('furn_'+key,productPreview(key)+'<b>'+catalog[key][0]+'</b><strong>$'+cost+'</strong>',s.coins<cost)
