@@ -778,7 +778,7 @@ import {isNight,normalizeCycle,sleepCycle} from './day-cycle.mjs'
 }
 
 
-const {carnivalLayout,carnivalMotion,visibleScenery}=await import('./carnival.mjs')
+const {carnivalLayout,carnivalMotion,visibleScenery,carnivalForce,carnivalLevels}=await import('./carnival.mjs')
 for(let i=0;i<100;i++){
  const c=carnivalLayout(40)
  assert.equal(c.finish,76.5*40)
@@ -810,3 +810,25 @@ let duck={kind:'duck',x:0,home:0};carnivalMotion(duck,1,15,4,.1);assert(duck.x>0
  assert.equal(q.takeSceneryImpact(),null)
  console.log('Carnival: full length, tougher randomized formations, scenery contacts, jump clearance and hazard timing passed')
 }
+
+for(let level=1;level<=4;level++){
+ for(let i=0;i<50;i++){
+  const c=carnivalLayout(40,Math.random,22,level)
+  assert.equal(c.finish,3060);assert.equal(c.level,level)
+  assert.equal(c.zones[0].name,carnivalLevels[level-1].zones[0])
+  assert(c.gifts.length>=6&&c.gifts.length<=9)
+  assert(c.blades.length>=115+(level-1)*10&&c.blades.length<=200)
+  assert(c.blades.every(b=>Number.isFinite(b.radius)&&b.level===level))
+  assert(c.scenery.every(b=>b.r>0||b.rx>0&&b.ry>0))
+  assert.equal(c.features.length,level===1?0:25)
+  if(level>1){
+   const f=c.features[0],v=carnivalForce(c,f.d,f.x*22,22)
+   assert(v&&v.force*f.dir>0&&v.boost>=1)
+   assert.equal(carnivalForce(c,-50,0,22),null)
+   assert(c.blades.some(b=>carnivalLevels[level-1].hazards.includes(b.kind)))
+  }
+  for(const b of c.blades){const q={...b,home:b.x,x:b.x*22,y:-b.d};carnivalMotion(q,5,22,0,1/120);assert(Number.isFinite(q.x)&&Number.isFinite(q.y))}
+ }
+}
+assert.equal(new Set(carnivalLevels.map(l=>l.music)).size,4)
+console.log('Four unique full-length carnival courses, progressive threats, themed props, distinct music keys, and movement mechanics passed')

@@ -1,3 +1,4 @@
+import {carnivalLevels} from './carnival.mjs'
 import {normalizeCycle,isNight} from './day-cycle.mjs'
 import {department} from './furnishings.mjs'
 import {catalog,furniturePrices,buyFurniture,appeal,freshPlan,price as roomPrice} from './plan.mjs'
@@ -84,7 +85,7 @@ function draw(){
  }else if(page===5){
   html='<h2>Test Levels</h2><p>Practice any level with your team. Gifts, records and unlocks stay in the main game.</p>'
   for(let j=0;j<5;j++)html+=btn('trial'+(j+1),(j+1)+' · '+routes[j]+'<small>'+tips[j]+'</small>')
-  html+=btn('carnivalTest','Mission 2 · Cotton Candy Avenue<small>Carnival · five attractions, moving hazards and solid scenery</small>')
+  html+='<h3>Mission 2 · Sugarplum Carnival</h3>'+carnivalLevels.map((l,i)=>btn('carnivalTest'+(i+1),'M2 · L'+(i+1)+' · '+l.name+'<small>'+l.tip+'</small>')).join('')
   html+=btn('play','Return to campaign · Level '+s.level)+'<p>Starting a level replaces this run.</p><a href="#test">Original saw course</a>'
  }else{
   html='<h2>Trophy cabinet</h2><p>Finish for bronze (+1 gift), beat or match 2:45 for silver (+3) or 1:45 for gold (+5). Only the highest reward pays out.</p>'
@@ -150,7 +151,7 @@ export function workshop(start,canTravel=()=>true,findMirror=null){
   if(a==='buy'&&s.coins>=75){s.coins-=75;s.boxes.push({rank:rarity(s.level,false,Math.random(),s)});msg='Added one mystery present.'}
   if(a==='open'){unwrap(s,s.boxes.slice(),persist,draw,'Back to chest',false);return}
   if(a==='all'){unwrapAll(s,persist,draw);return}
-  if(a==='carnivalTest'){D.close();start('carnival');return}
+  if(a.startsWith('carnivalTest')){D.close();start('carnival'+n);return}
   if(a.startsWith('trial')&&n>=1&&n<=5){D.close();start(n);return}
   if(a==='play'||a.startsWith('level')){
    if(n&&!unlocked(s,n)||!ticket())return

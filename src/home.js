@@ -1,3 +1,4 @@
+import {carnivalLevels} from './carnival.mjs'
 import {isNight,sleepCycle} from './day-cycle.mjs'
 import {additions,department,lightTypes} from './furnishings.mjs'
 import {furnitureActivity,showDisplay} from './furniture-activity.mjs'
@@ -28,7 +29,7 @@ const icon=name=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+icons[n
 const btn=(id,symbol,label='',title=label)=>'<button id="'+id+'" aria-label="'+title+'">'+icon(symbol)+label+'</button>'
 ui.innerHTML='<div class="hud">'+btn('drawer','menu','','Menu')+'<div class="brand"><small id="phase" role="status"></small>Hug & Stitch</div><span id="money">'+icon('bag')+'<b></b></span></div><div id="napCurtain" aria-live="polite"></div><div id="handles"></div><div class="tools">'+btn('center','focus','','Center view')+btn('plus','plus','','Zoom in')+btn('minus','minus','','Zoom out')+btn('undo','undo','','Undo layout change')+'</div><div id="guide"></div><div id="action"></div><div id="dock"><div id="playbar">'+btn('animals','bag','Collection')+btn('build','hammer','Build')+'</div><div id="tray"><div id="tabs"><button>Rooms</button><button>Furniture</button><button>Decor</button><button>Outside</button>'+btn('done','check','Done')+'</div><div id="stock"></div></div></div>'
 const launch=(n=0)=>{
- if(n){if(store.occupied())return hint('Finish serving your current customers first');persist();return travel(n==='carnival'?'#carnival':n==='test'?'#test':'#trial'+n)}
+ if(n){if(store.occupied())return hint('Finish serving your current customers first');persist();return travel(typeof n==='string'&&n.startsWith('carnival')?'#'+n:n==='test'?'#test':'#trial'+n)}
  if(!isNight(save)||store.occupied())return hint('Missions are only available after closing at night')
  persist();travel(n==='test'?'#test':n?'#trial'+n:'#mission')
 }
@@ -471,7 +472,13 @@ function arrive(){
   if(!isNight(save))return hint(save.firstNightSeen?'Just a mirror for now · Nap until night':'The old mirror from our favorite toy shop')
   if(store.occupied())return hint('Close up and finish serving first')
   if(guide?.portal())return
-  if(ticket()){ui.classList.add('travel');setTimeout(()=>launch(),480)}
+  if(ticket()){
+   if(save.records?.[4]){
+    const d=document.createElement('dialog');d.className='snugBrief';d.innerHTML='<h2>Through the mirror</h2><p>Choose your mission.</p><button data-mission="1">Mission 1 · Hug & Stitch</button><h3>Mission 2 · Sugarplum Carnival</h3>'+carnivalLevels.map((l,i)=>'<button data-mission="'+(i+2)+'" '+(i&&!save.carnivalRecords?.[i-1]?'disabled':'')+'>Level '+(i+1)+' · '+l.name+(save.carnivalRecords?.[i]?' ✓':'')+'</button>').join('')+'<button data-leave>Back</button>'
+    d.onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const m=+b.dataset.mission;d.close();if(m){ui.classList.add('travel');setTimeout(()=>launch(m===1?0:'carnival-run'+(m-1)),480)}}
+    d.onclose=()=>d.remove();document.body.append(d);d.showModal()
+   }else{ui.classList.add('travel');setTimeout(()=>launch(),480)}
+  }
   return
  }
  if(item?.type==='lamp'||item?.type==='plant'){

@@ -15,7 +15,7 @@ export function stamina(size=2,cooldown=10){
 }
 // Passing over a saw never deactivates it. Test its current position at touchdown.
 export function contactSlot(r,s,air){
- if(air&&s.kind!=='brush')return 0
+ if(air&&s.kind!=='brush'&&!s.high)return 0
  if(s.kind==='stomp'||s.kind==='sweep'||s.kind==='brush'){
   const root=r.bodies[r.solo?1:0].getWorldCenter()
   const slot=r.contact(s.x,s.y,s.radius*.96)
@@ -96,3 +96,4 @@ export function moves(size,cooldown){
  }
  return m
 }
+

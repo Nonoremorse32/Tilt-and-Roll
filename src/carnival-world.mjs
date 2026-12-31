@@ -258,10 +258,91 @@ export function carnivalWorld(renderer,deck,board){
    S(X,Y,1.30,.19,.19,.20,gold)
   }
  }
- const objects={fountain,wheel,carousel,pond,tea:teacups,tent,stage}
- function gate(y,w,t,exit=false){
+ // Sculpted attractions unique to the later carnival levels.
+ function gear(x,y,z,r,t,col=gold){
+  C(x,y,z,r*1.65,r*1.65,.38,col);C(x,y,z+.23,r*.72,r*.72,.17,plum)
+  for(let j=0;j<12;j++){const a=t+j*TAU/12;B(x+cos(a)*r*.89,y+sin(a)*r*.89,z,r*.35,r*.29,.40,col,a)}
+  O(x,y,z+.35,r*.65,r*.65,1.1,cream)
+ }
+ function clock(x,y,r,t){
+  sh(x,y,r,r*.72);C(x,y,.30,r*1.55,r*1.55,.6,wood);C(x,y,1.37,r*1.25,r*1.25,2.1,plum)
+  C(x,y,2.54,r*1.23,r*1.23,.25,gold);C(x,y,2.72,r*1.08,r*1.08,.13,cream)
+  for(let j=0;j<12;j++){const a=j*TAU/12;D(x+cos(a)*r*.44,y+sin(a)*r*.44,.095,.095,ink,2.83)}
+  beam(x,y,2.88,x+sin(t*.9)*r*.38,y+cos(t*.9)*r*.38,2.88,.11,ink)
+  beam(x,y,2.9,x+cos(t*.15)*r*.25,y+sin(t*.15)*r*.25,2.9,.16,rose)
+  S(x,y,2.96,.27,.27,.20,gold)
+ }
+ function gearworks(x,y,r,t){
+  sh(x,y,r,.8*r);B(x,y,.33,r*1.64,r*1.38,.66,plum);B(x,y,1.18,r*1.42,r*1.13,1.15,cream)
+  for(let k of [-1,1])gear(x+k*r*.40,y,1.95,r*.45,k*t*.8,k<0?gold:rose)
+  C(x,y,2.05,.48,.48,1.6,mint);S(x,y,2.95,.6,.6,.6,gold)
+ }
+ function ticket(x,y,r,t){booth(x,y,2,3);for(let i=-2;i<=2;i++)B(x+i*.48,y-.72,1.6,.4,.16,.26,gold);B(x,y,3.2,2.4,.26,.38,plum);for(let i=-2;i<=2;i++)S(x+i*.4,y-.14,3.3,.14,.14,.14,gold)}
+ function stable(x,y,r,t){
+  sh(x,y,r,r*.7);B(x,y,.24,r*1.64,r*1.38,.48,wood);B(x,y+.88,1.3,r*1.48,.34,2.15,cream)
+  for(let i=-1;i<=1;i++){const X=x+i*r*.50;S(X,y-.24,1.1,1.20,.74,.82,palette[(i+6)%6]);S(X+.40,y-.26,1.60,.65,.56,.76,palette[(i+6)%6]);S(X+.66,y-.30,1.57,.43,.40,.34,cream);S(X+.42,y-.54,1.78,.12,.12,.12,ink);C(X,y,1.4,.12,.12,2.6,gold)}
+  B(x,y+.19,2.75,r*1.72,r*1.44,.24,plum,0,.12)
+ }
+ function lighthouse(x,y,r,t){
+  sh(x,y,r*.8,r*.66);C(x,y,.32,r*1.45,r*1.45,.64,wood)
+  for(let j=0;j<6;j++)C(x,y,.66+j*.46,r*(.91-j*.067),r*(.91-j*.067),.47,j%2?cream:rose)
+  C(x,y,3.54,r*.93,r*.93,.20,ink);C(x,y,3.85,r*.65,r*.65,.54,0xffdc86);K(x,y,4.38,r*.98,r*.98,.7,mint)
+  const a=t*.9;for(let j=0;j<3;j++)D(x+cos(a)*(.8+j*.55),y+sin(a)*(.8+j*.55),.30,.21,0xffe89d,3.9)
+ }
+ function boatdock(x,y,r,t){
+  sh(x,y,r,r*.78);B(x,y,.27,r*1.64,r*1.38,.54,wood)
+  for(let j=-3;j<=3;j++)B(x,y+j*r*.18,.59,r*1.58,.34,.13,j%2?0xd3a578:cream)
+  for(let k of [-1,1]){S(x+k*r*.40,y,1.0,1.75,2.52,.65,k<0?rose:mint);S(x+k*r*.40,y+.19,1.32,1.29,1.61,.34,ink);B(x+k*r*.40,y-.22,1.48,1.03,.37,.31,cream);O(x+k*r*.40,y+.60,1.54,.51,.51,1.0,gold)}
+ }
+ function flume(x,y,r,t){
+  sh(x,y,r,r*.8);B(x,y,.31,r*1.64,r*1.38,.62,wood);B(x,y,1.02,r*.87,r*1.32,.23,blue,0,.18)
+  for(let k of [-1,1]){B(x+k*r*.60,y,1.15,.24,r*1.34,.58,cream,0,.18);for(let j=-1;j<=1;j++)C(x+k*r*.6,y+j*r*.44,.61,.24,.24,1.22,wood)}
+  for(let j=0;j<5;j++){const q=(t*.55+j*.2)%1;S(x+.12*sin(j),y+(q-.5)*r*1.1,1.32+.4*q,.28,.44,.20,0xb3f6f3)}
+  S(x,y-.55,1.28,r*.65,.78,.65,wood);O(x,y-.85,1.28,.66,.66,1.0,cream,0,Math.PI/2)
+ }
+ function bubble(x,y,r,t){
+  sh(x,y,r*.77,r*.65);C(x,y,.24,r*1.55,r*1.55,.48,mint);C(x,y,.55,r*1.34,r*1.34,.21,cream)
+  for(let i=0;i<8;i++){const a=i*TAU/8+t*.5,z=.82+(i%3)*.42+.25*sin(t*1.8+i);S(x+cos(a)*r*.47,y+sin(a)*r*.47,z,.76,.73,.78,[blue,0xbcece8,0xe8c7f0][i%3]);S(x+cos(a)*r*.47-.16,y+sin(a)*r*.47-.16,z+.28,.19,.19,.13,cream)}
+  S(x,y,1.26,1.58,1.58,1.6,blue);O(x,y,1.62,1.40,1.40,1,cream,.2,.42)
+ }
+ function arcade(x,y,r,t){
+  sh(x,y,r,r*.78);B(x,y,.33,r*1.64,r*1.38,.66,plum)
+  for(let j of [-1,1]){const X=x+j*r*.39;B(X,y,1.37,r*.69,r*1.06,2.08,0x504375);B(X,y-.39,2.07,r*.59,.20,.95,mint);B(X,y-.53,2.08,r*.48,.10,.67,0x152a4a);for(let k=0;k<7;k++)B(X+(k%3-1)*.17,y-.60,1.94+Math.floor(k/3)*.17,.12,.05,.11,palette[(k+Math.floor(t*3))%6]);B(X,y-.76,1.24,r*.64,.59,.26,rose);S(X-.28,y-.85,1.49,.24,.24,.21,gold);for(let k=0;k<3;k++)S(X+.13+k*.16,y-.85,1.43,.13,.13,.12,cream)}
+ }
+ function claw(x,y,r,t){
+  sh(x,y,r,r*.72);B(x,y,.47,r*1.64,r*1.36,.94,plum);B(x,y,2.85,r*1.66,r*1.39,.37,rose)
+  for(let k of [-1,1])for(let j of [-1,1])B(x+k*r*.75,y+j*r*.59,1.83,.16,.16,2.1,cream)
+  for(let j=0;j<5;j++){let a=j*TAU/5;mascot(x+cos(a)*r*.42,y+sin(a)*r*.31,j,t)}
+  const X=x+sin(t*.9)*r*.47;beam(X,y,2.67,X,y,2.03,.11,cream);S(X,y,1.96,.41,.41,.37,gold);for(let j=0;j<3;j++){const a=j*TAU/3;beam(X,y,1.96,X+cos(a)*.46,y+sin(a)*.46,1.66,.10,cream);beam(X+cos(a)*.46,y+sin(a)*.46,1.66,X+cos(a)*.21,y+sin(a)*.21,1.42,.10,cream)}
+ }
+ function pinball(x,y,r,t){
+  sh(x,y,r,r*.78);B(x,y,.62,r*1.64,r*1.35,1.12,plum);B(x,y,1.23,r*1.49,r*1.23,.15,0x263d62)
+  for(let j=0;j<5;j++){const a=j*TAU/5;C(x+cos(a)*r*.45,y+sin(a)*r*.37,1.45,.74,.74,.34,palette[j]);O(x+cos(a)*r*.45,y+sin(a)*r*.37,1.65,.60,.60,1,cream)}
+  S(x+sin(t*2)*r*.55,y+cos(t*3)*r*.4,1.54,.42,.42,.42,0xf6e9cc)
+  for(let side of [-1,1])B(x+side*r*.33,y-r*.42,1.43,.91,.25,.21,rose,side*.35*cos(t*3))
+ }
+ function prizetower(x,y,r,t){
+  sh(x,y,r*.75,r*.65);C(x,y,.32,r*1.50,r*1.50,.64,plum);C(x,y,1.18,.4,.4,1.7,gold)
+  for(let j=0;j<6;j++){const a=j*TAU/6+t*.32,X=x+cos(a)*r*.51,Y=y+sin(a)*r*.51;B(X,Y,1.05,.85,.85,.85,palette[j]);B(X,Y,1.05,.19,.88,.9,cream);B(X,Y,1.05,.88,.19,.9,cream)}
+  C(x,y,2.10,r*1.52,r*1.52,.22,cream);K(x,y,2.8,r*1.6,r*1.6,1.22,rose);S(x,y,3.5,.46,.46,.46,gold)
+ }
+ const objects={fountain,wheel,carousel,pond,tea:teacups,tent,stage,ticket,stable,clock,gearworks,lighthouse,boatdock,flume,bubble,arcade,claw,pinball,prizetower}
+
+ function gate(y,w,t,exit=false,level=1){
   // Two sculpted candy columns and a curved row of bulbs above them.
-  const col=exit?plum:rose
+  const col=exit?plum:[rose,plum,mint,0x5cd8ee][level-1]
+  if(level>1){
+   for(let k of [-1,1]){
+    const X=k*w*.37
+    B(X,y,.35,1.92,1.92,.70,level===3?wood:plum)
+    C(X,y,2.05,1.08,1.08,3.38,level===3?cream:col)
+    if(level===2){gear(X,y,3.94,.85,t*k*.65,gold);for(let j=0;j<4;j++)O(X,y,1.0+j*.61,1.12,1.12,.7,gold)}
+    if(level===3){for(let j=0;j<5;j++)C(X,y,.90+j*.54,1.16,1.16,.24,blue);S(X,y,3.94,.84,.84,.84,gold);O(X,y,4.13,.78,.78,.9,cream)}
+    if(level===4){B(X,y,2.0,.20,1.30,3.2,0x252d58);for(let j=0;j<6;j++)S(X,y-.60,1+j*.45,.22,.22,.22,palette[(j+Math.floor(t*5))%6]);B(X,y,3.99,1.4,1.4,.35,gold)}
+   }
+   for(let j=0;j<14;j++){const f=j/13,X=(f-.5)*w*.74,z=3.76+sin(f*Math.PI)*1.12;B(X,y,z,w*.059,.55,.48,level===3?cream:plum,.0,0,-.08*cos(f*Math.PI));S(X,y-.36,z,.30,.30,.30,level===2?gold:level===3?blue:palette[(j+Math.floor(t*5))%6])}
+   return
+  }
   for(let sign of [-1,1]){
    const x=sign*w*.37
    C(x,y,.35,1.95,1.95,.7,wood);C(x,y,1.98,1.17,1.17,3.35,cream)
@@ -289,20 +370,26 @@ export function carnivalWorld(renderer,deck,board){
   cam.position.y=-dist+(cy-h/2)/u
   for(const b of batches)b.count=0
   const lo=dist-cy/u-8,hi=dist+(h-cy)/u+9
-  const zones=map.zones
+  const zones=map.zones,level=map.level||1
+  scene.background.set([0x9bc49b,0x708fa1,0x64b5ce,0x343657][level-1]);sun.color.set(level===4?0xffcce7:level===2?0xffdfa4:0xffeddb)
   // Winding, overlapping plazas. No fixed rails, wall shelves, or repeating tile aisle.
   for(let i=Math.floor(lo/3.2);i<=Math.ceil(hi/3.2);i++){
-   const d=i*3.2,y=-d,z=zones.findIndex(v=>d<v.end),section=z<0?4:z,{center,half}=carnivalPath(d,width)
-   const col=[0xe4c3ad,0xe2aecb,0x9bc5c0,0xf0c9b0,0xcfb8df][section];for(const side of [-1,1]){const X=center+side*(half+.45);for(let j=0;j<4;j++){const yy=y+(j-1.5)*.78;B(X,yy,.12,.48,.70,.24,j%2?cream:rose,side*.10)}}
+   const d=i*3.2,y=-d,z=zones.findIndex(v=>d<v.end),section=z<0?4:z,{center,half}=carnivalPath(d,width,level)
+   const col=[[0xe4c3ad,0xe2aecb,0x9bc5c0,0xf0c9b0,0xcfb8df],[0xd5b1ba,0xd0aed8,0xb6aaca,0xc4acac,0xe7bec1],[0xd8b188,0xadd5df,0xcab88f,0x82bdc7,0xd7ba96],[0x53578b,0x555179,0x5e477d,0x434c78,0x665480]][level-1][section];for(const side of [-1,1]){const X=center+side*(half+.45);for(let j=0;j<4;j++){const yy=y+(j-1.5)*.78;B(X,yy,.12,.48,.70,.24,j%2?cream:rose,side*.10)}}
    D(center,y,half+.24,3.95,section===2?0x699c9c:0xb49a8e)
    D(center,y,half,3.77,col,.023)
    // Different surface construction in every attraction.
-   if(section===2){
+   if(level===4){
+    for(let j=0;j<8;j++){const X=center+(j-3.5)*half*.24;B(X,y,.05,half*.22,3.1,.08,(i+j)%2?0x53577d:0x454466);D(X,y,.32,.32,palette[(j+Math.abs(i))%6],.10);if((i+j)%4===0)O(X,y,.12,.64,.64,.85,cream)}
+   }else if(level===3||section===2){
     for(let j=0;j<4;j++){
      const Y=y+(j-1.5)*.82
      B(center,Y,.06,half*1.80,.76,.09,j%2?0xd9ad7f:0xe7c49a)
      for(const k of [-1,1])S(center+k*half*.85,Y,.14,.09,.09,.07,wood)
     }
+   }else if(level===2){
+    for(let j=0;j<5;j++){const X=center+(j-2)*half*.34;O(X,y,.05,.95,.95,.7,0xe7d6bc);D(X,y,.16,.16,0xf8e0aa,.058);for(let k=0;k<6;k++){const a=k*TAU/6+i*.4;B(X+cos(a)*.55,y+sin(a)*.55,.05,.20,.11,.04,0xf1c9b9,a)}}
+    for(const side of [-1,1])B(center+side*half*.90,y,.055,.22,3.2,.03,gold)
    }else if(section===1){
     for(let j=0;j<8;j++){const X=center+(j-3.5)*half*.23
      D(X,y,.76,.66,j%2===i%2?0xffdfd9:0xdfa2c5,.031)
@@ -322,14 +409,20 @@ export function carnivalWorld(renderer,deck,board){
    // Little stitched-flower beds and grass confetti are intentionally non-solid.
    for(const side of [-1,1]){
     const X=side*Math.min(width*.53,Math.max(width*.36,side*center+half+.55)),Y=y+side*.61
-    for(let j=0;j<3;j++)flower(X+sin(i*3+j)*.72,Y-1.25+j*.39,.26,palette[(j+Math.abs(i))%6])
+    for(let j=0;j<3;j++){if(level===3){D(X+sin(i*3+j)*.76,Y-1.25+j*.39,.47,.22,0xb1e7e7,.04);if((i+j)%3===0)D(X,Y+j*.34,.26,.19,green,.055)}else if(level===4){D(X+sin(i+j)*.52,Y+j*.40,.13,.13,palette[(j+Math.abs(i))%6],.06)}else flower(X+sin(i*3+j)*.72,Y-1.25+j*.39,.26,palette[(j+Math.abs(i))%6])}
    }
+  }
+  // Visible, non-solid movement surfaces: rotating disks, cool flowing streams, and flashing launch pads.
+  for(const f of map.features||[]){if(f.d<lo-12||f.d>hi+12)continue;const x=f.x*width,y=-f.d,r=f.radius
+   if(f.kind==='turntable'){C(x,y,.05,r*2,r*2,.10,plum);C(x,y,.115,r*1.82,r*1.82,.07,0xe1b9d8);O(x,y,.18,r*1.87,r*1.87,1,cream);for(let j=0;j<8;j++){const a=t*f.dir*.8+j*TAU/8;B(x+cos(a)*r*.55,y+sin(a)*r*.55,.18,r*.72,.22,.08,j%2?cream:gold,a);S(x+cos(a)*r*.82,y+sin(a)*r*.82,.21,.25,.25,.11,gold)}}
+   else if(f.kind==='current'){B(x,y,.12,r*2,f.length,.06,0x70bfd7);for(let j=0;j<5;j++)for(let k=0;k<4;k++){const X=x+((t*f.dir*.85+k*.25+10)%1-.5)*r*1.8,Y=y+(j-2)*f.length*.18;B(X,Y,.18,.67,.11,.03,cream,f.dir*.24);B(X+f.dir*.24,Y+.14,.18,.35,.09,.03,cream,-f.dir*.72)}}
+   else {C(x,y,.18,r*2,r*2,.36,plum);C(x,y,.38,r*1.8,r*1.8,.15,0x5be5ce);O(x,y,.52,r*1.64,r*1.64,1.5,gold);for(let j=0;j<3;j++)B(x+f.dir*(j-1)*.44,y,.52,.47,.16,.10,cream,f.dir*.67)}
   }
   // All solid scenery uses exactly the same authored positions as the physics.
   for(const v of visibleScenery(map.scenery,lo-6,hi+6)){
    const x=v.x*width,y=-v.d,n=v.n||0
    if(v.landmark){
-    D(x,y,v.size+.22,v.size+.22,0x84bd8d,.047)
+    D(x,y,v.size+.22,v.size+.22,[0x84bd8d,0xb193bb,0x67a9ba,0x65558b][level-1],.047)
     objects[v.kind](x,y,v.size,t)
    }else switch(v.kind){
     case 'tree':tree(x,y,n,t);break
@@ -343,10 +436,15 @@ export function carnivalWorld(renderer,deck,board){
     case 'prizeCart':prizeCart(x,y,n,t);break
     case 'popcorn':popcorn(x,y,n,t);break
     case 'bench':bench(x,y,n,t);break
+    case 'gearpost':C(x,y,.52,.40,.40,1.04,wood);gear(x,y,1.22,.57,t*.8);break
+    case 'reed':for(let j=0;j<5;j++){const q=j*TAU/5;beam(x,y,0,x+.3*cos(q),y+.3*sin(q),.9+.22*(j%3),.095,mint);S(x+.3*cos(q),y+.3*sin(q),1.03+.22*(j%3),.19,.19,.32,cream)}break
+    case 'buoy':C(x,y,.39,.78,.78,.78,rose);O(x,y,.69,.69,.69,1,cream);S(x,y,.92,.43,.43,.43,gold);break
+    case 'neon':C(x,y,.55,.38,.38,1.1,plum);B(x,y,1.49,1.10,.25,.66,0x272749);O(x,y,1.83,.89,.89,1,mint);S(x,y,1.83,.40,.40,.40,rose);break
+    case 'ticketstack':for(let j=0;j<5;j++)B(x,y,.15+j*.14,.78,.67,.13,j%2?cream:gold,.12*sin(j));break
    }
   }
-  if(lo<2&&hi>-5)gate(-1.5,width,t)
-  if(lo<map.finish+5&&hi>map.finish-5){gate(-map.finish,width,t,true);for(let j=0;j<12;j++)for(let k=0;k<2;k++)B((j-5.5)*width/13,-map.finish-1-k*.48,.07,width/13,.48,.05,(j+k)%2?cream:plum)}
+  if(lo<2&&hi>-5)gate(-1.5,width,t,false,level)
+  if(lo<map.finish+5&&hi>map.finish-5){gate(-map.finish,width,t,true,level);for(let j=0;j<12;j++)for(let k=0;k<2;k++)B((j-5.5)*width/13,-map.finish-1-k*.48,.07,width/13,.48,.05,(j+k)%2?cream:plum)}
   // Moving 3D hazards use exactly the collision position and timing.
   for(const s of saws){
    const d=dist-s.y;if(d<lo-2||d>hi+2)continue
@@ -358,12 +456,20 @@ export function carnivalWorld(renderer,deck,board){
     for(const j of [-1,0,1])O(x,y,r*.79+j*r*.43,r*1.72*(1-.18*Math.abs(j)),r*1.72*(1-.18*Math.abs(j)),.75,cream,s.angle*.4,0,.62)
    }else if(s.kind==='duck'){duck(x,y,.08,r*.88,t)}
    else if(s.kind==='mallet'){
-    const p=s.phase??0,live=p>.57&&p<.81
-    D(x,y,r*1.14,r*1.14,p>.31&&p<.57?gold:live?rose:0xd7bbac,.078)
+    const p=s.phase??0,live=s.live
+    D(x,y,r*1.14,r*1.14,p>.17&&p<.39?gold:live?rose:0xd7bbac,.078)
     C(x,y,live?.42:1.08,.34,.34,live?.68:1.9,wood)
     B(x,y,live?.65:2.18,r*1.95,r*1.36,.76,rose)
     B(x-r*.78,y,live?.65:2.18,.21,r*1.40,.83,cream);B(x+r*.78,y,live?.65:2.18,.21,r*1.40,.83,cream)
-   }else{
+   }else if(s.kind==='gear'){sh(x,y,r,r*.7);gear(x,y,.50,r,s.phase||0,rose)}
+   else if(s.kind==='swingseat'){const ax=s.home*width;C(ax,-s.d,.9,.37,.37,1.8,plum);beam(ax,-s.d,2.20,x,y,1.3,.18,cream);B(x,y,1.16,r*1.7,r*1.2,.55,rose);B(x,y+.45,1.63,r*1.7,.2,.65,gold);O(x,y,1.70,r*1.35,r*1.1,1.1,cream)}
+   else if(s.kind==='log'){sh(x,y,r,r*.7);B(x,y,.58,r*2,r*.88,.90,wood,s.phase*.2);for(let k of [-1,1]){O(x+k*r*.78,y,.62,.63,.63,.9,cream,0,Math.PI/2);B(x+k*.22,y,.98,.12,.70,.16,cream)}}
+   else if(s.kind==='bubbleball'){S(x,y,.85,r*1.85,r*1.85,r*1.85,blue);O(x,y,1.23,r*1.55,r*1.55,1,cream);S(x-.32,y-.32,1.45,.32,.32,.22,cream)}
+   else if(s.kind==='waterjet'){C(x,y,.20,r*1.7,r*1.7,.38,mint);O(x,y,.40,r*1.4,r*1.4,1,cream);if(s.live){for(let j=0;j<7;j++)S(x+.20*sin(j*2),y+.17*cos(j*3),.57+j*.35,.63-j*.05,.63-j*.05,.68,0x9aebfc)}else S(x,y,.52,.45,.45,.35,gold)}
+   else if(s.kind==='clawdrop'){C(x,y,.18,r*1.9,r*1.9,.16,s.live?rose:plum);const z=s.live?.76:3.0;beam(x,y,4.0,x,y,z,.13,cream);S(x,y,z+.15,.65,.65,.55,gold);for(let j=0;j<3;j++){const a=j*TAU/3;beam(x,y,z,x+cos(a)*r*.82,y+sin(a)*r*.82,z-.24,.19,cream);beam(x+cos(a)*r*.82,y+sin(a)*r*.82,z-.24,x+cos(a)*r*.44,y+sin(a)*r*.44,z-.58,.19,rose)}}
+   else if(s.kind==='bumper'){sh(x,y,r,r*.85);C(x,y,.30,r*1.95,r*1.95,.60,plum);C(x,y,.80,r*1.75,r*1.75,.38,rose);O(x,y,1.02,r*1.50,r*1.50,1,cream);S(x,y,1.12,.61,.61,.35,gold)}
+   else if(s.kind==='pinball'){sh(x,y,r,r*.75);S(x,y,r*.92,r*1.87,r*1.87,r*1.87,0xabbcd9);S(x-.25,y-.28,r*1.59,.42,.42,.26,cream);O(x,y,r*.94,r*1.78,r*1.78,.60,blue,s.phase,.34)}
+   else{
     const ax=s.home*width,ay=-s.d
     sh(ax,ay,.58,.44);C(ax,ay,.47,.65,.65,.94,plum)
     beam(ax,ay,.92,x,y,.92,.24,cream)
