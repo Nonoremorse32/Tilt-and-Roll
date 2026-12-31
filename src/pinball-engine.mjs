@@ -12,6 +12,10 @@ export function pinball(r=Math.random,extra=0,team=[0,1,3]){
  const s={phase:1,hp:36,max:36,balls:3+extra,score:0,time:0,state:'ready',active:[],shield:0,charge:0,flip:[.58,.58],pressed:[false,false],events:[],hit:0,phaseTime:0,playTime:0,flash:0,bumpHits:0,attack:null,nextAttack:2.2,serveIndex:0,defeated:[],intro:0,winTime:0,armor:[3,3,3],combo:0,comboTime:0,guard:0,pickups:[],multiUsed:false,caught:null,catchCooldown:12}
  const emit=(kind,x=180,y=160,extra={})=>s.events.push({kind,x,y,...extra})
  const boss=()=>({x:180+Math.sin(s.phaseTime*(s.phase===3?1.24:s.phase===2?.94:.57))*(s.phase===3?69:s.phase===2?48:22),y:161+(s.phase===3?18*Math.sin(s.phaseTime*.87)+35:4*Math.sin(s.phaseTime*.78)),r:47})
+ const weak=()=>{const j=boss(),i=Math.floor(s.phaseTime/10)%3;return {i,x:j.x,y:j.y+[-32,0,32][i],name:['HEAD','CHEST','BELLY'][i]}}
+ const attractions=()=>[{x:47,y:235,r:16,kind:'wheel'},{x:313,y:235,r:16,kind:'cups'},{x:180,y:280,r:14,kind:'ramp'},{x:42,y:385,r:13,kind:'gallery'},{x:318,y:385,r:13,kind:'prize'}].map((p,i)=>({...p,x:p.x+(s.phase>1?Math.sin(s.phaseTime*1.4+i)*12:0),y:p.y+(s.phase===3?Math.cos(s.phaseTime*1.8+i)*16:0)}))
+ const hazards=()=>s.phase===3?[{x:180+Math.sin(s.phaseTime*1.7)*85,y:485,r:12}]:[]
+ const gates=()=>s.phase===2?[[130,325,130+Math.sin(s.phaseTime*1.4)*35,350],[230,325,230-Math.sin(s.phaseTime*1.4)*35,350]]:[]
  const props=()=>bumpers.map((p,i)=>({...p,x:p.x+(s.phase>1&&p.kind==='drum'?Math.sin(s.phaseTime*1.45+i*3.14)*26:p.kind==='cake'?Math.sin(s.phaseTime*(s.phase===3?1.5:.8))*25:0),y:p.y+(s.phase===3&&p.kind==='cannon'?Math.cos(s.phaseTime*1.4+i)*14:0)}))
  function spawn(id,x,y,vx,vy){return {id,x,y,vx,vy,r:PB.r,spin:0,stuck:0,age:0,charge:2.2,hurt:0,loose:[],flash:0}}
  function launch(){
@@ -87,6 +91,9 @@ export function pinball(r=Math.random,extra=0,team=[0,1,3]){
    b.vy+=dt*(s.phase===3?598:460);b.vx*=Math.pow(.987,dt*60);b.vy*=Math.pow(.997,dt*60)
    b.x+=b.vx*dt;b.y+=b.vy*dt;b.spin+=(b.vx*.048+(b.vy>0?2:-2))*dt
    for(const l of rails)segment(b,...l,4)
+   for(const l of gates())segment(b,...l,5)
+   for(const p of hazards())if(collideCircle(b,p,.9,90))tear(b,p.x,p.y)
+   for(const p of attractions())if(collideCircle(b,p,.95,100)){s.score+=200;emit('attraction',p.x,p.y,{prop:p.kind});if(p.kind==='wheel')b.vx+=(p.x<180?1:-1)*180;if(p.kind==='cups')b.vx=-b.vx;if(p.kind==='ramp'){b.vy=-800;b.charge=5}if(p.kind==='gallery'){b.charge=5;s.combo+=2;s.comboTime=5}if(p.kind==='prize'&&s.hp>4)s.guard=Math.max(s.guard,3)}
    for(const p of props())if(collideCircle(b,p,b.charge>0?1.03:.78,b.charge>0?(p.kind==='cannon'?180:100+s.phase*15):20)){
     s.combo++;s.comboTime=5;s.score+=125*Math.min(5,1+Math.floor(s.combo/3));s.bumpHits++;if(s.combo===6&&s.hp>4){s.guard=8;emit('guard',p.x,p.y)}if(s.combo===10&&!s.multiUsed){s.multiUsed=true;for(let k=0;k<2;k++)s.active.push(spawn(team[(s.serveIndex+k)%team.length]??0,150+k*60,420,k?220:-220,-530));emit('multi',180,420)}if(b.charge>0)b.charge=Math.max(b.charge,2.0);emit('bumper',p.x,p.y,{prop:p.kind})
     if(p.kind==='cannon'&&b.charge>0){b.vy=Math.min(-500,b.vy);b.vx+=(p.x<180?1:-1)*130}
@@ -97,7 +104,7 @@ export function pinball(r=Math.random,extra=0,team=[0,1,3]){
    if(collideCircle(b,j,.95,165)){
     if(s.phase>1&&s.catchCooldown<=0&&!s.caught&&r()<.45){s.caught={ball:b,time:2.4,hits:0,last:-1};emit('catch',b.x,b.y);continue}
     if(b.charge>0&&s.hit<=0){
-     if(s.armor[s.phase-1]>0){s.armor[s.phase-1]--;s.hit=.45;s.score+=350;emit('armor',j.x,j.y)}else damage();b.charge=0;b.vy=Math.max(510,Math.abs(b.vy));b.vx+=j.x<b.x?90:-90
+     if(s.armor[s.phase-1]>0){s.armor[s.phase-1]--;s.hit=.45;s.score+=350;emit('armor',j.x,j.y)}else if(s.phase===1||Math.abs(b.y-weak().y)<44||s.combo>=8)damage();else emit('blocked',j.x,j.y);b.charge=0;b.vy=Math.max(510,Math.abs(b.vy));b.vx+=j.x<b.x?90:-90
     }else {emit('blocked',j.x,j.y);b.vy=Math.max(260,Math.abs(b.vy));b.vx+=j.x<b.x?80:-80}
    }
    if(s.state==='won')return
@@ -127,5 +134,5 @@ export function pinball(r=Math.random,extra=0,team=[0,1,3]){
   s.active=s.active.filter(b=>b.y<680&&!b.dead)
   if(!s.active.length){s.balls--;s.attack=null;s.state=s.balls>0?'ready':'lost'}
  }
- return {s,boss,props,hand,launch,tick,press:(i,v)=>{if(v&&!s.pressed[i]&&s.caught&&s.caught.last!==i){s.caught.hits++;s.caught.last=i}s.pressed[i]=v}}
+ return {s,boss,props,weak,attractions,hazards,gates,hand,launch,tick,press:(i,v)=>{if(v&&!s.pressed[i]&&s.caught&&s.caught.last!==i){s.caught.hits++;s.caught.last=i}s.pressed[i]=v}}
 }
