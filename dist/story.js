@@ -23,6 +23,26 @@ window.hugStory=(()=>{
     ['This is real','I touched the glass. For a moment, I could see through Pip’s eyes. A tiny wrapped gift slipped through the mirror into my hands.','“See? Whatever you bring back stays real! Put that gift in your chest.”','moonveil55',8,9,'night'],
     ['A way forward','I asked Pip if she had seen my sister. She wasn’t sure, but she knew there were more doors deeper inside.','“The mirror opens at night. First route needs a $25 ticket. Help us out?”|“I’ll try, Pip.”','moonveil55',8,10,'night']
   ]
+
+  const forgotten=[
+    ['The last hug','The manager dropped her brush. Beneath the paint was a tiny name tag.','“You weren’t supposed to remember.”','moonveil55',6,8,'night'],
+    ['Two sisters','Pip pulled a faded photograph from the wreckage. I knew those faces immediately.','“That’s me. And that’s my sister.”','promise55',2,9,'sad'],
+    ['A familiar promise','Back at the shop, Mr. Snuggles stared at the photograph. His smile suddenly seemed very small.','“Where did you find that?”|“You know her, don’t you?”','promise55',7,9,'mascot'],
+    ['The next door','A carnival ticket fell from the photograph. On the back was a date from ten years ago.','“Sugarplum Carnival. Maybe someone there remembers.”','moonveil55',4,9,'night']
+  ]
+  const carnival=[
+    ['One more game','Ten years ago, my sister begged for one more game at Sugarplum Carnival.','“I’m going to win you the biggest prize!”','promise55',0,8,'warm'],
+    ['The lights went out','For one moment the music stopped. When the lights returned, her hand was no longer in mine.','“Where are you?”','moonveil55',1,9,'sad'],
+    ['An old ticket','The ticket in my hand began to glow. The mirror showed a carnival that should have closed years ago.','“Pip, can you see it too?”|“Yeah. And something’s moving.”','moonveil55',4,9,'night'],
+    ['No more prizes','Beyond the glass, a broken prize machine began to laugh.','“Come on, partner. We have someone to find.”','moonveil55',6,8,'night']
+  ]
+  const prize=[
+    ['Jackpot','Jackpot Jack fell silent. For the first time, the carnival was quiet.','“We did it! Wait… what’s behind that counter?”','moonveil55',6,8,'night'],
+    ['The missing','Behind the prizes were photographs of missing children, each beside a picture of a plush.','“Pip… why is your picture here?”','moonveil55',1,10,'sad'],
+    ['A thread between worlds','The names were faded. One photograph had been torn away, leaving a little yellow star.','“I know that star.”','moonveil55',5,9,'night'],
+    ['Waiting','Mr. Snuggles looked away when I showed him the photographs.','“Some of us are still waiting to go home.”','promise55',7,9,'mascot'],
+    ['Not the end','A new door appeared in the mirror. From somewhere beyond it came a familiar little laugh.','“I’m coming. I promise.”','moonveil55',4,10,'night']
+  ]
   const layout=[
     {type:'bench',room:0,x:-3.5,z:-3},
     {type:'shelf',room:0,x:3.5,z:-3.5},
@@ -45,7 +65,7 @@ window.hugStory=(()=>{
     ;(s.boxes??=[]).push({rank:0})
     return true
   }
-  return {intro,night,layout,setup,completeFirstNight,firstNightPending:s=>s.phase==='night'&&!s.firstNightSeen}
+  return {intro,night,forgotten,carnival,prize,layout,setup,completeFirstNight,firstNightPending:s=>s.phase==='night'&&!s.firstNightSeen}
 })()
 window.openingDay = function({save,plan,commit,remember,walk,project,placed,launch,persist=()=>{},canPlace,occupied=()=>false}) {
   const $=s=>document.querySelector(s), till=$('#till'), shop=$('#shop')
@@ -65,14 +85,14 @@ window.openingDay = function({save,plan,commit,remember,walk,project,placed,laun
     if(kind==='night'&&!replay&&!data.firstNightPending(save))return false
     reading=true;clear()
     if(kind==='intro'&&!replay&&!save.introSeen){save.introStarted=true;persist()}
-    const sound=window.plushAudio, pages=data[kind], night=kind==='night'
+    const sound=window.plushAudio, pages=data[kind], night=kind!=='intro'
     if(!night)sound.story('begin')
     else sound.fx('portal')
     let index=0,elapsed=0,prev=0,paused=false
     const durations=pages.map(p=>p[5]),total=durations.reduce((a,b)=>a+b,0)
     const stamp=n=>String(n).padStart(2,'0')
     booth.classList.toggle('nightChapter',night)
-    booth.innerHTML='<div class="bookbar"><strong>'+(night?'The first night':'Hug & Stitch')+'</strong><button class="skipstory">Skip scene</button></div><div class="spread"><div class="print"></div><section aria-live="polite"></section></div><div class="bookbar"><button class="back">Back</button><button class="pause">Pause</button><button class="next">Next ›</button></div><div class="threadline"><i></i></div>'
+    booth.innerHTML='<div class="bookbar"><strong>'+({night:'The first night',forgotten:'The Forgotten Name',carnival:'One More Game',prize:'The Prize Nobody Claimed'}[kind]||'Hug & Stitch')+'</strong><button class="skipstory">Skip scene</button></div><div class="spread"><div class="print"></div><section aria-live="polite"></section></div><div class="bookbar"><button class="back">Back</button><button class="pause">Pause</button><button class="next">Next ›</button></div><div class="threadline"><i></i></div>'
     const art=booth.querySelector('.print'), words=booth.querySelector('section')
     function turn(n){
       if(n>=pages.length){booth.close();return}
@@ -89,7 +109,8 @@ window.openingDay = function({save,plan,commit,remember,walk,project,placed,laun
       if(!night)sound.story('end')
       reading=false
       if(!replay){
-        if(night)data.completeFirstNight(save)
+        if(kind==='night')data.completeFirstNight(save)
+        else if(kind!=='intro')save['chapter_'+kind]=true
         else{save.introSeen=true;try{localStorage.setItem('hug.story.1','read')}catch{}}
         persist()
       }
@@ -140,6 +161,7 @@ window.openingDay = function({save,plan,commit,remember,walk,project,placed,laun
     if(save.phase!=='night')return false
     if(data.firstNightPending(save))return firstNight()
     if(brief.open)return true
+    if(save.records?.[4])return carnivalMenu()
     clear()
     const routes=['Hug & Stitch','Cloud Works','Velvet Parade','Midnight Mail','One Last Hug']
     const tips=['Reach the finish line!','Watch the windsocks and steer against the fans.','Follow the lights past the swinging jewels.','Use the belts and watch for sorters.','Dodge shadows and outrun Poppy.']
@@ -185,6 +207,24 @@ window.openingDay = function({save,plan,commit,remember,walk,project,placed,laun
     brief.showModal()
     return true
   }
+  function carnivalMenu(){
+    clear()
+    const names=['Carnival entrance','Arcade','Prize hall','Midnight midway','Jackpot Jack']
+    brief.innerHTML='<h2>Through the mirror</h2><button class="go" data-old>Mission 1 · Hug & Stitch</button><h3>Mission 2 · Sugarplum Carnival</h3>'+(!save.carnivalTicket?'<p>Purchase the carnival ticket for $100.</p><button data-buy '+(save.coins<100?'disabled':'')+'>Buy ticket · $100</button>':names.map((name,i)=>'<button data-run="'+(i+1)+'" '+(i&&!save.carnivalRecords?.[i-1]?'disabled':'')+'>'+name+'</button>').join(''))+'<button class="later">Back</button>'
+    brief.querySelector('[data-old]').onclick=()=>{brief.close();launch(1)}
+    const buy=brief.querySelector('[data-buy]')
+    if(buy)buy.onclick=()=>{if(save.coins<100||save.carnivalTicket)return;save.coins-=100;save.carnivalTicket=true;persist();brief.close();story('carnival')}
+    brief.querySelectorAll('[data-run]').forEach(b=>b.onclick=()=>{brief.close();launch('carnival-run'+b.dataset.run)})
+    brief.querySelector('.later').onclick=()=>brief.close()
+    brief.showModal();return true
+  }
+  function pendingChapter(){
+    if(reading||brief.open||document.querySelector('dialog[open]')||document.hidden)return
+    if(save.records?.[4]&&!save.chapter_forgotten)return story('forgotten')
+    if(save.carnivalTicket&&!save.chapter_carnival)return story('carnival')
+    if(save.carnivalRecords?.[4]&&!save.chapter_prize)return story('prize')
+  }
+  setInterval(pendingChapter,350)
   const layout=data.layout.map(i=>i.type)
   function furnish(){
     const p=plan()
