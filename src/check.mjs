@@ -684,8 +684,9 @@ import {packing,sew,transfer} from './packing.mjs'
  assert.equal(story.intro.length,11)
  assert.equal(story.night.length,7)
  assert(story.intro.reduce((n,p)=>n+p[5],0)>=75)
- for(const chapter of [story.intro,story.night])for(const [title,line,reply,sheet,tile,seconds] of chapter){
-  assert(title&&line&&reply);assert(['promise55','moonveil55'].includes(sheet));assert(Number.isInteger(tile)&&tile>=0&&tile<=8);assert(seconds>=6)
+ const seenPanels=new Set()
+ for(const chapter of [story.intro,story.night,story.forgotten,story.carnival,story.prize])for(const [title,line,reply,sheet,tile,seconds] of chapter){
+  assert(title&&line&&reply);assert(/^chapter-art-\d+$/.test(sheet));assert(!seenPanels.has(sheet));seenPanels.add(sheet);assert.equal(tile,0);assert(seconds>=6)
  }
  for(const oneRoom of [false,true]){
   const p=house.freshPlan()
