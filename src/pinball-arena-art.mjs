@@ -125,7 +125,7 @@ export function arenaArtist(canvas){
    arm(side,{x:goal.x,y:goal.y+collapse*45},attack)
   }
   c.save();c.translate(j.x,j.y+bob+collapse*33);c.rotate(collapse*.85+(s.hit>0?sin(t*43)*.13:sin(t*1.8)*.025));c.scale(1+collapse*.06,1-collapse*.29)
-  toy(29,0,0,scale,0,t,[],s.hit>0,true,false);c.restore()
+  toy(29,0,0,scale,0,t,[],s.hit>0,true,false);if(s.phase===3){oval(-13,-19,5,3,'#ff456a');oval(13,-19,5,3,'#ff456a');for(let i=0;i<5;i++)line(-18+i*8,15,-14+i*8,20,'#592b48',2)}c.restore()
   if(!dead&&s.hit>0){for(let i=0;i<5;i++)star(j.x+(i-2)*23,j.y-87-sin(t*5+i)*9,7,'#fff2a5')}
   if(s.phase===3&&!dead){for(let i=0;i<3;i++){const k=(t*.65+i/3)%1;oval(j.x,j.y+42,58+k*30,18+k*12,'#00000000','rgba(247,129,199,'+(1-k)*.45+')',2)}}
  }
@@ -163,6 +163,10 @@ export function arenaArtist(canvas){
   }}))]
   drawables.sort((a,b)=>a.y-b.y).forEach(d=>d.draw())
   paddles(s,t)
+  for(let i=0;i<3;i++){const x=j.x+(i-1)*35,y=j.y+36;if(i<s.armor[s.phase-1]){shadow(x,y,17,9);rr(x-15,y-12,30,25,7,grad(x-15,y-12,30,25,'#ffe5a1','#ad704c'),'#fff0bd',2);star(x,y,9,'#b16c8b')}else{line(x-10,y-5,x+9,y+6,'#78445c',3);line(x+7,y-9,x-4,y+9,'#78445c',2)}}
+  for(const p of s.pickups){oval(p.x,p.y,17+sin(t*8)*2,17,'#8bffe044','#c8ffdd',2);c.save();c.translate(p.x,p.y);c.scale(9,9);if(p.id>=13)model(c,p.limb,p.id);else plushPart(c,p.limb,p.id);c.restore()}
+  if(s.guard>0){line(120,635,240,635,'#a2ffe1',6);for(let i=0;i<7;i++)star(125+i*18,635,5,'#fff4ba')}
+  if(s.phase===3){c.fillStyle='rgba(72,12,49,'+(.09+.06*sin(t*9))+')';c.fillRect(0,0,360,660)}
   for(const l of limbs){c.save();c.translate(l.x,l.y);c.rotate(l.spin);c.scale(9,9);if(l.id>=13)model(c,l.limb,l.id);else plushPart(c,l.limb,l.id);c.restore()}
   for(const p of particles){c.globalAlpha=Math.min(1,p.life*2.4);if(p.col==='#fff5db')oval(p.x,p.y,p.r||3,p.r||3,p.col);else star(p.x,p.y,p.r||3,p.col)}c.globalAlpha=1
  }
