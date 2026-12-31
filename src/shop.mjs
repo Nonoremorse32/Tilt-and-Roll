@@ -1,3 +1,4 @@
+import {department} from './furnishings.mjs'
 import {catalog,furniturePrices,buyFurniture,appeal,freshPlan,price as roomPrice} from './plan.mjs'
 import {browse} from './scrapbook.mjs'
 import {routes,tips,unlocked} from './store.mjs'
@@ -22,8 +23,9 @@ const names=['Shop','Animals','Gifts','Team','Medals','Test','Scrapbook','Upgrad
 const D=document.createElement('dialog')
 D.id='shop';document.body.append(D)
 let page=0,msg='',mode=0,detail=null,computer=false
-let productPreview=()=>''
-export function openComputer(preview){if(preview)productPreview=preview;computer=true;page=8;detail=null;msg='';draw();if(!D.open)D.showModal()}
+let productPreview=()=>'',departmentTab='All',catalogPage=0
+const departments=['All','Shop','Home','Decor','Fun']
+export function openComputer(preview){if(preview)productPreview=preview;computer=true;page=8;detail=null;departmentTab='All';catalogPage=0;msg='';draw();if(!D.open)D.showModal()}
 export const paused=()=>D.open
 const btn=(a,label,off=false)=>'<button data-act="'+a+'" '+(off?'disabled':'')+'>'+label+'</button>'
 const image=id=>'<canvas width="300" height="340" data-pet="'+id+'"></canvas>'
@@ -44,9 +46,11 @@ function draw(){
  }else if(page===10){
   html='<h2>Gift shop</h2><p>Each mystery gift contains three matching-rarity parts.</p>'+btn('buy','Buy a Level '+s.level+' present · $75',s.coins<75)
  }else if(page===8){
-  html='<div class="furnitureCatalog">'
-  for(const [key,cost] of Object.entries(furniturePrices).sort((a,b)=>a[1]-b[1]))html+=btn('furn_'+key,productPreview(key)+'<b>'+catalog[key][0]+'</b><strong>$'+cost+'</strong>',s.coins<cost)
-  html+='</div>'
+  const entries=Object.entries(furniturePrices).filter(([key])=>departmentTab==='All'||department(key)===departmentTab).sort((a,b)=>a[1]-b[1])
+  const pages=Math.ceil(entries.length/12);catalogPage=Math.min(catalogPage,pages-1)
+  html='<div class="catalogTabs">'+departments.map((v,j)=>btn('dept'+j,v,v===departmentTab)).join('')+'</div><div class="catalogPager">'+btn('catalogPrev','‹',catalogPage===0)+'<b>'+entries.length+' items · '+(catalogPage+1)+'/'+pages+'</b>'+btn('catalogNext','›',catalogPage>=pages-1)+'</div><div class="furnitureCatalog">'
+  for(const [key,cost] of entries.slice(catalogPage*12,catalogPage*12+12))html+=btn('furn_'+key,productPreview(key)+'<b>'+catalog[key][0]+'</b><strong>$'+cost+'</strong>',s.coins<cost)
+  html+='</div><div class="catalogPager">'+btn('catalogPrev','‹',catalogPage===0)+'<b>'+(catalogPage+1)+'/'+pages+'</b>'+btn('catalogNext','›',catalogPage>=pages-1)+'</div>'
  }else if(page===7){
   html='<h2>Permanent upgrades</h2><p>Mission 1 · All five levels share upgrades. Future missions unlock separately.</p>'
   for(let i=0;i<upgradeCatalog.length;i++){if([0,4,8,12,16].includes(i))html+='<h3>'+({0:'Movement',4:'Survival',8:'Loot',12:'Workshop',16:'Business'}[i])+'</h3>';const n=perk(s,i),max=i===7?1:5;html+='<p><b>'+upgradeCatalog[i][0]+'</b> · '+n+'/'+max+'<br>'+upgradeCatalog[i][1]+'</p>'+btn('perk'+i,i===19?'Coming with display shelves':n===max?'Fully upgraded':'Upgrade · $'+perkCost(s,i),i===19||n===max||s.coins<perkCost(s,i)||(i<12&&!s.ticket))}
@@ -122,6 +126,9 @@ export function workshop(start,canTravel=()=>true){
   if(a==='title')return window.frontDoor.menu()
   if(a==='home')return travel()
   if(a==='close'){D.close();return}
+  if(a.startsWith('dept')){departmentTab=departments[n];catalogPage=0}
+  if(a==='catalogPrev')catalogPage=Math.max(0,catalogPage-1)
+  if(a==='catalogNext')catalogPage++
   if(a.startsWith('tab')){page=n;detail=null}
   if(a.startsWith('see')){page=1;detail=n}
   if(a==='prev'||a==='next')detail=ids[(ids.indexOf(detail)+(a==='next'?1:ids.length-1))%ids.length]
@@ -153,3 +160,4 @@ export function workshop(start,canTravel=()=>true){
   persist();draw()
  }
 }
+

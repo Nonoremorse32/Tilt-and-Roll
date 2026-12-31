@@ -1,8 +1,10 @@
+import {additions,department,lightTypes} from './furnishings.mjs'
+import {furnitureActivity,showDisplay} from './furniture-activity.mjs'
 import {business,dressShelf} from './business.mjs'
 import * as T from 'three'
 import {workshop,save,persist,paused,travel,ticket,openComputer} from './shop.mjs'
 import {group,clear,garden,building,furniture,keeper,ball,box,drum,ring,flower,pack} from './dollhouse.mjs'
-import {available,rotated,N,price,catalog,freshPlan,edge,near,roomAt,placed,snap,dims,canPlace,roomError,changeRoom,blocked,path,cell,bounds,inMap,outside,appeal,starterFurniture,furniturePrices} from './plan.mjs'
+import {isRug,available,rotated,N,price,catalog,freshPlan,edge,near,roomAt,placed,snap,dims,canPlace,roomError,changeRoom,blocked,path,cell,bounds,inMap,outside,appeal,starterFurniture,furniturePrices} from './plan.mjs'
 const $=s=>document.querySelector(s)
 $('main').style.display='none'
 const ui=document.createElement('div');ui.id='home';document.body.append(ui)
@@ -91,6 +93,9 @@ function redraw(){
   m.position.set(a.x,i.type==='statue'?-.39:0,a.z);m.rotation.y=i.turn*Math.PI/2;m.userData.item=i
   
   if(i.type==='lamp')window.shopDetails.light(m,i,T.PointLight)
+  else if(lightTypes.includes(i.type))activity.light(m,i)
+  if(i.type==='display')showDisplay(m,i,save)
+
   if(i.type==='plant'&&i.watered)m.scale.y=1.16
   if(i.type==='shelf')dressShelf(m,save.rack)
   return m
@@ -135,7 +140,7 @@ function controls(){
 function fits(p,i){
  if(!canPlace(p,i))return false
  const [w,h]=dims(i)
- return i.type==='rug'||!save.crates.some(b=>b.room===i.room&&Math.abs(b.x-i.x)<w/2&&Math.abs(b.z-i.z)<h/2)
+ return isRug(i)||!save.crates.some(b=>b.room===i.room&&Math.abs(b.x-i.x)<w/2&&Math.abs(b.z-i.z)<h/2)
 }
 function storeItem(item){remember();plan.items=plan.items.filter(i=>i!==item);selected=null;commit();hint('Returned to storage')}
 function project(x,z,y=0){
@@ -188,7 +193,7 @@ function home(){
  else{zoom=1;focus=v(player.g.position.x,player.g.position.z-2.7);camera()}
 }
 function mode(flag){
- build=flag;selected=null;drag=null;steps=[];target=null;pointers.clear();keys.clear()
+ activity.wake();build=flag;selected=null;drag=null;steps=[];target=null;pointers.clear();keys.clear()
  ui.classList.toggle('editing',build);player.g.visible=blob.visible=!build
  if(!build){
   const p=player.g.position
@@ -205,7 +210,7 @@ $('#undo').onclick=()=>{if(undoStack.length){
  plan=JSON.parse(undoStack.pop());selected=null;commit()
  if(old!==JSON.stringify(plan.rooms)){frameBuilding();if(tab===0)magnify(.7)}
 }}
-const groups=[['room'],['counter','shelf','desk','bench','portal'],['rug','plant','lamp','cloud','heart','tea','moon','rainbow','cake','clock','books','flowers','music'],['statue']],previews={}
+const groups=[['room'],Object.keys(catalog).filter(t=>t!=='room'&&['Shop','Home'].includes(department(t))),Object.keys(catalog).filter(t=>t!=='room'&&t!=='statue'&&['Decor','Fun'].includes(department(t))),['statue']],previews={}
 function preview(type){
  if(previews[type])return previews[type]
  if(type==='room')return icon('room')
@@ -230,7 +235,7 @@ function stock(){
  for(const type of groups[tab]){
   if(!available(plan,type))continue
   const b=document.createElement('button');b.dataset.type=type
-  b.innerHTML=preview(type)+'<span>'+catalog[type][0]+'</span>'
+  b.innerHTML=preview(type)+'<span>'+catalog[type][0]+'</span>'+(available(plan,type)>1?'<small>×'+available(plan,type)+'</small>':'')
   if(type==='room'){
    b.innerHTML+='<small>'+plan.stock+' stored</small>'
    if(!plan.stock)b.disabled=true
@@ -398,6 +403,7 @@ canvas.onwheel=e=>{
 }
 function walk(p,item){
  if(build||paused())return
+ activity.wake()
  const start=player.g.position
  let routes=[]
  if(item?.type==="portal"&&portalAt(start.x,start.z)===item&&!store.occupied()){guide?.portal();return}
@@ -405,9 +411,9 @@ function walk(p,item){
   const route=path(plan,start,placed(plan,item),true)
   if(route)routes.push(route)
  }else if(item){
-  const a=placed(plan,item),[w,h]=dims(item),gate=item.type==='portal'||item.type==='rug'
+  const a=placed(plan,item),[w,h]=dims(item),gate=item.type==='portal'||isRug(item)
   for(let x=-w/2+.5;x<w/2;x++)for(let z=-h/2+.5;z<h/2;z++){
-   if(gate&&Math.abs(x)+Math.abs(z)>(item.type==='rug'?1:.6))continue
+   if(gate&&Math.abs(x)+Math.abs(z)>(isRug(item)?1:.6))continue
    for(const [dx,dz] of gate?[[0,0]]:[[1,0],[-1,0],[0,-1],[0,1]]){
     const t=v(a.x+x+dx,a.z+z+dz)
     if(!blocked(plan,t.x,t.z)&&roomAt(plan,t.x,t.z)?.id===item.room){
@@ -433,14 +439,17 @@ function arrive(){
  if(item?.type==='lamp'||item?.type==='plant'){
   const model=objects.find(o=>o.userData.item===item)
   if(model)window.shopDetails.use(model,item)
+  persist()
   return
  }
  
  if(['counter','shelf','bench'].includes(item?.type)){keys.clear();store.visit(item)}
  else if(item?.type==='desk'){undoStack=[];openComputer(preview)}
+ else if(item){const model=objects.find(o=>o.userData.item===item);if(model)activity.use(model,item)}
 }
 function advance(dt){
  const pos=player.g.position
+ if(activity.resting()){if(keys.size||steps.length)activity.wake();else return}
  if(keys.size&&!steps.length){
   const x=Number(keys.has('d')||keys.has('arrowright'))-Number(keys.has('a')||keys.has('arrowleft'))
   const z=Number(keys.has('s')||keys.has('arrowdown'))-Number(keys.has('w')||keys.has('arrowup'))
@@ -479,6 +488,7 @@ window.onkeydown=e=>{if(!build&&!paused()&&!guide?.paused()&&!store.modal.open)k
 window.onkeyup=e=>keys.delete(e.key.toLowerCase())
 window.onblur=()=>{keys.clear();pointers.clear();pinch=null;cancelDrag()}
 window.addEventListener('resize',resize)
+const activity=furnitureActivity({scene,save,player:player.g,hint,persist,plan:()=>plan})
 const store=business({scene,ui,changed:()=>{undoStack=[]},plan:()=>plan,save,hint,project,walk,player:player.g,refresh:i=>{
  const g=objects.find(o=>o.userData.item===i)
  if(g)dressShelf(g,save.rack)
@@ -491,9 +501,10 @@ const ambient=Array.from({length:3},(_,j)=>{const o=group(scene);for(const k of 
 let last=0
 function frame(t){
  requestAnimationFrame(frame)
- if(document.hidden||paused()||guide?.paused()){last=t;return}
+ if(document.hidden||paused()||activity.modal.open||guide?.paused()){last=t;return}
  if(!build&&t-last<(steps.length||keys.size?16:42))return
  if(!build){
+  activity.tick(t*.001)
   const dt=Math.min(.15,(t-last)/1000)
   if(!store.modal.open)advance(dt)
   store.tick(dt,t*.001)
@@ -515,3 +526,4 @@ function frame(t){
  window.shiftLife.tiles(marker,build);renderer.render(scene,cam);guide?.position?.();dirty=false
 }
 requestAnimationFrame(frame)
+

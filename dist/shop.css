@@ -98,3 +98,21 @@
 #shop .furnitureCatalog b{font-size:13px;line-height:1.2;min-height:2.4em;display:flex;align-items:center}
 #shop .furnitureCatalog strong{font-size:17px;color:#286c62}
 #shop .furnitureCatalog button:disabled{opacity:.65}
+
+#shop .catalogTabs,#shop .catalogPager{display:flex;gap:5px;align-items:center;justify-content:space-between;margin:8px 0}
+#shop .catalogTabs button{min-width:0;flex:1;padding:7px 2px;font-size:12px;background:#ffe4cb;color:#6b3b4a}
+#shop .catalogTabs button:disabled{background:#238b7c;color:white;opacity:1}
+#shop .catalogPager button{width:44px;padding:5px;font-size:23px}
+#shop .catalogPager b{font-size:12px;color:#77545b}
+#shop .furnitureCatalog button:disabled{opacity:1}
+#shop .furnitureCatalog button:disabled strong{color:#a65a68}
+#furnish{background:#fff5df;color:#563743;border:4px solid white;border-radius:25px;padding:12px;width:min(94vw,440px);max-height:88dvh;overflow:auto;box-shadow:0 6px #c48766;font:800 14px system-ui}
+#furnish::backdrop{background:#392b4355}
+#furnish,#furnish *{touch-action:pan-y}
+#furnish h2{text-align:center;font-size:21px;margin:10px}
+#furnish button{padding:9px 10px;border-radius:15px;background:#ffe1ba;color:#63404c;font:850 13px system-ui;box-shadow:0 2px #c78966}
+#furnish .slots,#furnish .pets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+#furnish canvas{position:static;display:block;width:100%;height:auto;box-shadow:none;border-radius:0}
+#furnish .slots button{min-height:50px}
+#furnish .picked{background:#96dccc}
+#furnish .close{width:100%;background:#328d80;color:white;margin-top:10px}

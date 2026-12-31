@@ -653,3 +653,18 @@ import {packing,sew,transfer} from './packing.mjs'
  assert(s.parts[0].every(n=>n===1))
  console.log('Wall clearances, build inventory and six-plush round trip passed')
 }
+
+{
+ assert.equal(Object.keys(house.furniturePrices).length,75)
+ assert.equal(Object.keys(house.catalog).length,76)
+ const p=house.freshPlan(),s={floorPlan:p,coins:20000}
+ const names=new Set()
+ for(const [id,cost] of Object.entries(house.furniturePrices)){
+  assert(cost>=50);assert(!names.has(house.catalog[id][0]));names.add(house.catalog[id][0])
+  const old=house.available(p,id);assert(house.buyFurniture(s,id));assert.equal(house.available(p,id),old+1)
+  const item=house.snap(p,id,id==='statue'?9:0,id==='statue'?2:-8)
+  assert(item&&house.canPlace(p,item),id)
+ }
+ for(const id of ['quilt','lilypad','rug'])assert(house.isRug({type:id}))
+ console.log('All 75 unique catalog items, inventory, placement and prices passed')
+}

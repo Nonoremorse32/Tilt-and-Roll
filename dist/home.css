@@ -43,3 +43,8 @@
 @keyframes enterShop{from{opacity:0}to{opacity:1}}
 @media(max-width:364px){#home #stock button{flex-basis:51px}#home #tabs button{padding-inline:4px}#home #stock img{width:48px}}
 @media(max-height:560px){#home.editing #guide{display:none}#home #dock{padding-bottom:5px}#home #stock{height:73px}#home #stock img{height:38px}#home #tray{padding:2px 8px}#home #action{bottom:128px}#home .tools{top:65px;gap:5px}#home .tools button{width:37px;height:37px;min-height:0}}
+
+/* Large catalog: use a scrollable tray and upright thumbnails. */
+#home #stock img{transform:none}
+#home #stock{overflow-x:auto;scrollbar-width:none}
+#home #stock button{flex:0 0 74px;white-space:normal}

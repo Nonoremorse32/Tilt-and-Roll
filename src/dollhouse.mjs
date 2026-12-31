@@ -1,6 +1,7 @@
+import {detailed} from './furniture-models.mjs'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
-import {N,near,edge,placed} from './plan.mjs'
+import {N,near,edge,placed,catalog} from './plan.mjs'
 const cream=0xfff0cb,white=0xfffaf0,plum=0x583246,walnut=0xa85d42,honey=0xe8a458,gold=0xffb52d,pink=0xf86583,rose=0xffa3ac,mint=0x48c9bb,teal=0x24838d,blue=0xa3e3f7,lilac=0xaa8ae9,green=0x6bbb55
 const geom=new Map(),mats=new Map()
 const ballGeo=new T.SphereGeometry(1,12,9),cube=new T.BoxGeometry(),cyl=new T.CylinderGeometry(1,1,1,24),flat=new T.MeshLambertMaterial()
@@ -22,9 +23,10 @@ export function ring(g,x,y,z,r,t,f){
 }
 export function pack(g){
  g.updateWorldMatrix(true,true)
- const inv=g.matrixWorld.clone().invert(),sets=new Map(),out=group(null)
+ const inv=g.matrixWorld.clone().invert(),sets=new Map(),out=group(null),glass=[]
  g.traverse(o=>{
   if(!o.isMesh||o.isInstancedMesh)return
+  if(o.userData.glass){const clone=o.clone();clone.matrix.copy(new T.Matrix4().multiplyMatrices(inv,o.matrixWorld));clone.matrixAutoUpdate=false;glass.push(clone);return}
   if(!sets.has(o.geometry))sets.set(o.geometry,[])
   sets.get(o.geometry).push(o)
  })
@@ -33,7 +35,7 @@ export function pack(g){
   objs.forEach((o,i)=>{mesh.setMatrixAt(i,new T.Matrix4().multiplyMatrices(inv,o.matrixWorld));mesh.setColorAt(i,o.material.color)})
   mesh.castShadow=mesh.receiveShadow=true;out.add(mesh)
  }
- g.clear();g.add(out);return g
+ g.clear();g.add(out,...glass);return g
 }
 export function clear(g){
  g.traverse(o=>{if(o.isInstancedMesh)o.dispose()})
@@ -225,10 +227,17 @@ export function building(root,p,build){
  }
  return pack(g)
 }
+function fitFurniture(g,type){
+ const p=new T.Box3().setFromObject(g),size=p.getSize(new T.Vector3()),[,w,d]=catalog[type]
+ const factor=Math.min(1,(w-.025)/size.x,(d-.025)/size.z)
+ if(factor<1)g.scale.setScalar(factor)
+ return g
+}
 export function furniture(parent,type){
  const g=group(parent)
  window.shopDetails.tools={group,ball,drum,ring,flower}
  const b=(...a)=>box(g,...a,true)
+ if(detailed(g,type,{group,box,ball,drum,ring,flower,teddy,paw,bow,star}))return fitFurniture(pack(g),type)
  if(type==='statue'){
   b(0,.08,0,1.8,.24,.94,0x454957);b(0,.23,0,1.55,.13,.88,0x858c99)
   const sculpture=group(g);teddy(sculpture,0,.30,0,1.75,0xc8d1dc)
@@ -248,7 +257,8 @@ export function furniture(parent,type){
    b(0,.14+j*.79,0,2.92,.135,.92,honey)
    b(0,.15+j*.79,.46,2.86,.085,.046,cream)
   }
-  b(0,2.62,0,2.99,.31,.91,pink)
+  b(0,2.62,0,2.99,.31,.91,pink);star(g,0,2.88,.43,.17,gold)
+  for(const k of [-1,1]){b(k*1.30,1.23,.44,.11,2.46,.12,cream);ball(g,k*1.31,.20,.48,.14,.12,.10,honey)}
   for(let i=-3;i<=3;i++)ball(g,i*.408,2.47,.44,.208,.145,.1,i%2?cream:rose)
  }else if(type==='desk'||type==='bench'){
   const pc=type==='desk'
@@ -297,30 +307,6 @@ export function furniture(parent,type){
   b(0,.038,0,3.94,.038,1.91,pink);b(0,.06,0,3.74,.02,1.74,rose)
   window.shopDetails.trim(g,ball,box)
   const o=group(g,0,.08,0);o.rotation.x=-Math.PI/2;paw(o,0,0,0,1.26,cream)
- }else if(type==='plant'){
-  drum(g,0,.31,0,.35,.6,0xff8965);drum(g,0,.59,0,.41,.13,cream)
-  ball(g,0,.8,0,.47,.41,.44,green)
-  for(let j=-1;j<=1;j++)flower(g,j*.26,1.1-Math.abs(j)*.21,.31,.19,j?cream:pink)
- }else if(type==='cloud'){
-  b(0,.36,0,2.7,.55,1.4,lilac);for(let j=-1;j<=1;j++)ball(g,j*.8,1,-.43,.64,.69,.48,cream);for(const k of [-1,1])ball(g,k*1.13,.66,.1,.36,.43,.65,pink);b(0,.65,.18,2,.2,.9,white)
- }else if(type==='heart'){
-  drum(g,0,.22,0,.65,.42,rose);ball(g,0,.58,0,.73,.23,.65,pink);for(const k of [-1,1])ball(g,k*.29,1.15,-.38,.46,.48,.22,rose);ball(g,0,.91,-.38,.53,.52,.22,rose)
- }else if(type==='tea'){
-  drum(g,0,.1,0,.68,.18,teal);drum(g,0,.56,0,.19,.9,honey);drum(g,0,1.03,0,.88,.16,cream);drum(g,0,1.28,0,.27,.38,pink);ring(g,.28,1.3,0,.16,.04,rose)
- }else if(type==='moon'){
-  drum(g,0,.12,0,.39,.23,lilac);drum(g,0,.55,0,.07,.8,honey);for(let j=0;j<11;j++){const a=(-.7+j*.27);ball(g,.28*Math.cos(a),1.25+.48*Math.sin(a),0,.17,.19,.13,gold)}star(g,-.23,1.55,.1,.15,white)
- }else if(type==='rainbow'){
-  b(0,.12,0,1.85,.22,.7,cream);for(let j=0;j<5;j++)for(let k=0;k<=16;k++){const a=k*Math.PI/16,r=.82-j*.13;ball(g,r*Math.cos(a),.25+r*Math.sin(a),0,.095,.095,.15,[rose,gold,mint,blue,lilac][j])}
- }else if(type==='cake'){
-  drum(g,0,.32,0,.39,.62,pink);for(let j=0;j<12;j++){const a=j*Math.PI/6;ball(g,.35*Math.cos(a),.34,.35*Math.sin(a),.055,.26,.055,rose)}ball(g,0,.72,0,.46,.23,.46,cream);ball(g,0,.94,0,.12,.12,.12,rose)
- }else if(type==='clock'){
-  b(0,.1,0,.65,.2,.55,honey);drum(g,0,.53,0,.12,.75,walnut);ball(g,0,1.13,0,.43,.43,.18,honey);for(const k of [-1,1])ball(g,k*.31,1.45,0,.17,.17,.12,honey);ball(g,0,1.13,.16,.32,.32,.045,cream);b(0,1.24,.22,.035,.22,.03,plum);b(.1,1.13,.22,.2,.035,.03,plum)
- }else if(type==='books'){
-  b(0,.96,-.31,1.8,1.9,.16,lilac);for(const k of [-1,1])b(k*.83,.96,0,.15,1.9,.75,pink);for(let j=0;j<3;j++){b(0,.12+j*.66,0,1.8,.12,.76,cream);for(let k=0;k<6;k++)b(-.65+k*.25,.38+j*.66,0,.18,.4+(k%2)*.09,.46,[rose,mint,gold,blue,lilac,teal][k])}b(0,1.95,0,1.9,.15,.8,honey)
- }else if(type==='flowers'){
-  drum(g,0,.24,0,.4,.46,honey);ring(g,0,.46,0,.39,.055,cream);for(let j=-1;j<=1;j++){drum(g,j*.23,.66,0,.035,.55,green);flower(g,j*.23,.96-Math.abs(j)*.1,.05,.19,j?rose:gold)}
- }else if(type==='music'){
-  b(0,.24,0,.83,.46,.7,lilac);b(0,.49,0,.88,.1,.74,cream);b(0,.8,-.29,.84,.55,.1,pink);star(g,0,.79,-.22,.19,gold);teddy(g,0,.55,.03,.55,rose)
  }else if(type==='lamp'){
   drum(g,0,.08,0,.37,.15,lilac);drum(g,0,1,0,.065,1.92,honey)
   drum(g,0,1.76,0,.44,.62,0xffcc59)
@@ -424,3 +410,4 @@ export function carton(parent,qty){
  for(let j=0;j<qty;j++)ball(g,(j%3-1)*.28,.71,Math.floor(j/3)*.31-.15,.14,.15,.14,rose)
  return pack(g)
 }
+
