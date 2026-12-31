@@ -853,7 +853,7 @@ console.log('Four unique full-length carnival courses, progressive threats, them
 }
 {
  const {pinball}=await import('./pinball-engine.mjs')
- let wins=0
+ let wins=0,tears=0,attacks=new Set(),multi=false
  for(let run=0;run<10;run++){
   let seed=run+1,r=()=>((seed=seed*16807%2147483647)/2147483647)
   const e=pinball(r),s=e.s
@@ -861,15 +861,15 @@ console.log('Four unique full-length carnival courses, progressive threats, them
   for(let i=0;i<240*220&&!['won','lost'].includes(s.state);i++){
    if(s.state==='ready')e.launch()
    for(let j=0;j<2;j++)e.press(j,s.active.some(b=>b.y>510&&b.y<585&&b.vy>0&&(j===0?b.x<185:b.x>175)))
-   e.tick(1/240);s.events.length=0
+   e.tick(1/240);for(const q of s.events){if(q.kind==='tear')tears++;if(q.kind==='warn')attacks.add(q.kindAttack);if(q.kind==='multi')multi=true}s.events.length=0
    assert(s.active.every(b=>Number.isFinite(b.x)&&Number.isFinite(b.y)))
   }
   if(s.state==='won'){wins++;assert.equal(s.phase,3);assert.equal(s.hp,0)}
  }
- assert(wins>=3,'Pinball must be winnable by correctly timed flippers')
+ assert(wins>=3,'Circus boss must be winnable by correctly timed paddles');assert(tears>0&&attacks.size===3&&multi);const custom=pinball(()=>.5,0,[1,3,0]);custom.launch();assert.equal(custom.s.active[0].id,1)
  const no=pinball(()=>.5);no.launch();for(let j=0;j<240*90&&no.s.state!=='lost';j++){if(no.s.state==='ready')no.launch();no.tick(1/240);no.s.events.length=0}
  assert(no.s.state==='lost','No input must eventually lose')
  const prize=prizes.fresh();prize.carnivalRecords=[1,1,1,1,1]
  assert(prizes.bossGift(prize,29));assert(!prizes.bossGift(prize,29));assert.deepEqual(prizes.openBox(prize,0),[29,6]);assert(!prizes.bossGift(prize,29));assert(!prizes.assemble(prize,29,true));assert.equal(prizes.price(prize,29),0)
- console.log('Pinball flippers, shields, phases, multiball, win/loss and one-time protected collectible passed; '+wins+'/10 automated wins')
+ console.log('Circus paddles, plush damage, three attacks, phases, multiball, win/loss and one-time protected collectible passed; '+wins+'/10 automated wins')
 }

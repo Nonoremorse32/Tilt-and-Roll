@@ -1,27 +1,33 @@
-// Original portrait pinball table. Coordinates use a fixed 360 × 660 playfield.
-export const PB={w:360,h:660,r:8,flippers:[{x:98,y:558,side:1},{x:262,y:558,side:-1}]}
+// Jackpot's living circus arena. Fixed design plane with swept, substepped collisions.
+// The balls ARE the player's selected plushies; each has its own damage and spin.
+export const PB={w:360,h:660,r:14,flippers:[{x:77,y:563,side:1},{x:283,y:563,side:-1}]}
 export const rails=[
- [26,592,26,92],[26,92,57,42],[57,42,115,25],[115,25,245,25],[245,25,303,42],[303,42,334,92],[334,92,334,592],
- [26,530,98,558],[334,530,262,558],[26,592,111,640],[334,592,249,640],
- [55,434,88,492],[305,434,272,492]
+ [17,598,17,125],[17,125,47,77],[47,77,94,52],[94,52,266,52],[266,52,313,77],[313,77,343,125],[343,125,343,598],
+ [17,531,77,563],[343,531,283,563],[17,598,119,654],[343,598,241,654]
 ]
-export const bumpers=[{x:80,y:232,r:24},{x:280,y:232,r:24},{x:180,y:323,r:29},{x:102,y:398,r:22},{x:258,y:398,r:22}]
-export const targets=[{x:105,y:139,r:17},{x:255,y:139,r:17},{x:180,y:215,r:17}]
+export const bumpers=[{x:68,y:306,r:26,kind:'drum'},{x:292,y:306,r:26,kind:'drum'},{x:180,y:375,r:24,kind:'cake'},{x:73,y:459,r:23,kind:'cannon'},{x:287,y:459,r:23,kind:'cannon'}]
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n))
-export function flipperEnd(f,angle){return {x:f.x+f.side*65*Math.cos(angle),y:f.y+65*Math.sin(angle)}}
-export function pinball(r=Math.random,extra=0){
- const s={phase:1,hp:18,max:18,balls:3+extra,score:0,time:0,state:'ready',active:[],shield:0,charge:0,lit:[false,false,false],flip:[.32,.32],pressed:[false,false],events:[],hit:0,combo:0,phaseTime:0,playTime:0,flash:0,bumpHits:0}
- const emit=(kind,x=180,y=120)=>s.events.push({kind,x,y})
- const boss=()=>({x:180+(s.phase>1?Math.sin(s.time*(s.phase===3?1.65:1.05))*(s.phase===3?54:38):0),y:86,r:39})
- function launch(){if(s.state!=='ready')return false;s.state='play';s.active=[{x:317,y:510,vx:-100-r()*16,vy:-780-r()*30,r:PB.r,spin:0,stuck:0,age:0}];emit('launch',317,510);return true}
- function openShield(){s.shield=s.phase===1?11:s.phase===2?9:7;s.charge=0;s.lit.fill(false);emit('open')}
+export function flipperEnd(f,angle){return {x:f.x+f.side*86*Math.cos(angle),y:f.y+86*Math.sin(angle)}}
+export function pinball(r=Math.random,extra=0,team=[0,1,3]){
+ const s={phase:1,hp:36,max:36,balls:3+extra,score:0,time:0,state:'ready',active:[],shield:0,charge:0,flip:[.58,.58],pressed:[false,false],events:[],hit:0,phaseTime:0,playTime:0,flash:0,bumpHits:0,attack:null,nextAttack:2.2,serveIndex:0,defeated:[],intro:0,winTime:0}
+ const emit=(kind,x=180,y=160,extra={})=>s.events.push({kind,x,y,...extra})
+ const boss=()=>({x:180+Math.sin(s.phaseTime*(s.phase===3?1.24:s.phase===2?.94:.57))*(s.phase===3?69:s.phase===2?48:22),y:161+(s.phase===3?18*Math.sin(s.phaseTime*.87)+35:4*Math.sin(s.phaseTime*.78)),r:47})
+ const props=()=>bumpers.map((p,i)=>({...p,x:p.x+(s.phase>1&&p.kind==='drum'?Math.sin(s.phaseTime*1.45+i*3.14)*26:p.kind==='cake'?Math.sin(s.phaseTime*(s.phase===3?1.5:.8))*25:0),y:p.y+(s.phase===3&&p.kind==='cannon'?Math.cos(s.phaseTime*1.4+i)*14:0)}))
+ function spawn(id,x,y,vx,vy){return {id,x,y,vx,vy,r:PB.r,spin:0,stuck:0,age:0,charge:2.2,hurt:0,loose:[],flash:0}}
+ function launch(){
+  if(s.state!=='ready')return false
+  s.state='play';const id=team[s.serveIndex%team.length]??0;s.serveIndex++
+  s.active=[spawn(id,310,510,-154-r()*18,-760-r()*30)];s.attack=null;s.nextAttack=s.playTime+1.6
+  emit('launch',310,510,{id});return true
+ }
  function damage(){
-  if(s.shield<=0||s.hit>0)return
-  s.hp=Math.max(0,s.hp-2);s.score+=1000;s.hit=.42;s.flash=.32;emit('hurt',boss().x,boss().y)
-  if(s.hp===0){s.state='won';s.active=[];emit('win');return}
-  const phase=1+Math.floor((18-s.hp)/6)
-  if(phase>s.phase){s.phase=phase;s.phaseTime=0;s.shield=0;s.charge=0;s.lit.fill(false);s.balls=Math.min(4,s.balls+1);emit('phase')
-   if(phase===3&&s.active.length===1){const b=s.active[0];s.active.push({x:180,y:360,vx:240,vy:-420,r:PB.r,spin:0,stuck:0,age:0});emit('multi',b.x,b.y)}
+  if(s.hit>0)return
+  s.hp=Math.max(0,s.hp-2);s.score+=1000;s.hit=1.18;s.flash=.45;emit('hurt',boss().x,boss().y)
+  if(s.hp===0){s.state='won';s.winTime=s.time;emit('win');return}
+  const phase=1+Math.floor((s.max-s.hp)/12)
+  if(phase>s.phase){s.phase=phase;s.phaseTime=0;s.attack=null;s.nextAttack=s.playTime+1.65;emit('phase')
+   // A reserve plush comes flying through the curtains for the final act.
+   if(phase===3&&s.active.length===1){const id=team[s.serveIndex%team.length]??1;s.active.push(spawn(id,180,420,220,-530));emit('multi',180,420,{id})}
   }
  }
  function collideCircle(b,c,bounce=1,boost=0){
@@ -36,47 +42,86 @@ export function pinball(r=Math.random,extra=0){
  }
  function segment(b,x1,y1,x2,y2,r=3,boost=0){
   const dx=x2-x1,dy=y2-y1,t=clamp(((b.x-x1)*dx+(b.y-y1)*dy)/(dx*dx+dy*dy),0,1),cx=x1+t*dx,cy=y1+t*dy
-  return collideCircle(b,{x:cx,y:cy,r},.86,boost)
+  return collideCircle(b,{x:cx,y:cy,r},.87,boost)
+ }
+ function tear(b,x,y){
+  if(b.hurt>0)return
+  b.hurt=1.10;b.flash=.33
+  const available=[2,3,4,5].filter(i=>!b.loose.includes(i))
+  if(!available.length){b.dead=true;emit('destroy',b.x,b.y,{id:b.id});return}
+  const limb=available[Math.floor(r()*available.length)];b.loose.push(limb)
+  emit('tear',b.x,b.y,{id:b.id,limb})
+  b.charge=0;b.vx=clamp((b.x-x)*19,-560,560)||120;b.vy=Math.max(320,b.vy+210)
+ }
+ function attack(){
+  const b=s.active[0];if(!b)return
+  const kind=s.phase===1?'slam':s.phase===2?(r()<.55?'slam':'bomb'):(r()<.4?'sweep':r()<.55?'bomb':'slam')
+  // Aim where the plush is now (not an aimbot); warm-up gives a fair escape window.
+  const side=b.x<180?-1:1
+  const x=clamp(b.x+b.vx*.12,45,315),y=clamp(b.y+b.vy*.12,245,490)
+  s.attack={kind,x,y,side,t:0,warn:kind==='sweep'?.9:kind==='bomb'?1.05:.70,live:kind==='sweep'?.68:kind==='bomb'?.33:.25,r:kind==='bomb'?62:kind==='slam'?58:28,hit:false}
+  emit('warn',x,y,{kindAttack:kind})
+ }
+ function hand(a){
+  const j=boss();if(!a)return null
+  const t=a.t-a.warn,wind=clamp(a.t/a.warn,0,1)
+  if(a.kind==='sweep'){const f=clamp(t/a.live,0,1);return {x:t<0?(a.side<0?35:325):a.side<0?35+290*f:325-290*f,y:a.y,r:29}}
+  const q=t<0?Math.pow(wind,4):1
+  return {x:j.x+a.side*62+(a.x-(j.x+a.side*62))*q,y:j.y+12+(a.y-j.y-12)*q,r:32}
  }
  function tick(dt){
   s.time+=dt;s.flash=Math.max(0,s.flash-dt);s.hit=Math.max(0,s.hit-dt)
   const speeds=[]
-  for(let i=0;i<2;i++){const prev=s.flip[i],goal=s.pressed[i]?-.67:.32;s.flip[i]+=clamp(goal-prev,-15*dt,10*dt);speeds.push((s.flip[i]-prev)/dt)}
+  for(let i=0;i<2;i++){const prev=s.flip[i],goal=s.pressed[i]?-.73:.58;s.flip[i]+=clamp(goal-prev,-16*dt,11*dt);speeds.push((s.flip[i]-prev)/dt)}
   if(s.state!=='play')return
-  s.phaseTime+=dt;s.playTime+=dt;s.shield=Math.max(0,s.shield-dt)
+  s.phaseTime+=dt;s.playTime+=dt
+  if(!s.attack&&s.playTime>=s.nextAttack)attack()
+  if(s.attack){const a=s.attack;a.t+=dt
+   if(a.t>=a.warn&&!a.hit){a.hit=true;emit('impact',a.x,a.y,{kindAttack:a.kind})}
+   if(a.t>a.warn+a.live+.45){s.attack=null;s.nextAttack=s.playTime+(s.phase===1?2.55:s.phase===2?2.05:1.45)+r()*.5}
+  }
+  const a=s.attack,h=hand(a),j=boss()
   for(const b of s.active){
-   b.age+=dt;b.vy+=dt*(s.phase===3?555:490);b.vx*=Math.pow(.985,dt*60);b.vy*=Math.pow(.997,dt*60)
-   // Final phase magnets pulse clearly around the center bumpers.
-   if(s.phase===3&&Math.sin(s.phaseTime*1.8)>.62&&b.y<420&&b.y>180){const dx=180-b.x;b.vx+=clamp(dx*2.7,-240,240)*dt}
-   b.x+=b.vx*dt;b.y+=b.vy*dt;b.spin+=b.vx*dt*.04
+   b.age+=dt;b.hurt=Math.max(0,b.hurt-dt);b.flash=Math.max(0,b.flash-dt);b.charge=Math.max(0,b.charge-dt)
+   b.vy+=dt*(s.phase===3?520:460);b.vx*=Math.pow(.987,dt*60);b.vy*=Math.pow(.997,dt*60)
+   b.x+=b.vx*dt;b.y+=b.vy*dt;b.spin+=(b.vx*.048+(b.vy>0?2:-2))*dt
    for(const l of rails)segment(b,...l,4)
-   for(const c of bumpers)if(collideCircle(b,c,1.03,125+s.phase*28)){
-    s.score+=100;s.combo++;s.bumpHits++;s.charge++;emit('bumper',c.x,c.y)
-    if(s.charge>=4+(s.phase-1)&&s.shield<=0)openShield()
+   for(const p of props())if(collideCircle(b,p,b.charge>0?1.03:.78,b.charge>0?(p.kind==='cannon'?180:100+s.phase*15):20)){
+    s.score+=125;s.bumpHits++;if(b.charge>0)b.charge=Math.max(b.charge,2.0);emit('bumper',p.x,p.y,{prop:p.kind})
+    if(p.kind==='cannon'&&b.charge>0){b.vy=Math.min(-500,b.vy);b.vx+=(p.x<180?1:-1)*130}
    }
-   for(let i=0;i<targets.length;i++)if(collideCircle(b,targets[i],1.04,55)){
-    s.score+=175;emit('target',targets[i].x,targets[i].y);s.lit[i]=true
-    if(s.shield<=0&&s.lit.filter(Boolean).length>=(s.phase===1?1:2))openShield()
-   }
-   const jack=boss()
-   if(collideCircle(b,jack,.95,140)){
-    if(s.shield>0)damage();else{s.score+=50;emit('blocked',jack.x,jack.y)}
+   // His torso is the boss, not a target icon. A charged hit tears real stitches.
+   const speed=Math.hypot(b.vx,b.vy)
+   if(collideCircle(b,j,.95,165)){
+    if(b.charge>0&&s.hit<=0){
+     damage();b.charge=0;b.vy=Math.max(510,Math.abs(b.vy));b.vx+=j.x<b.x?90:-90
+    }else {emit('blocked',j.x,j.y);b.vy=Math.max(260,Math.abs(b.vy));b.vx+=j.x<b.x?80:-80}
    }
    if(s.state==='won')return
+   if(a&&a.t>=a.warn&&a.t<a.warn+a.live){
+    const at=a.kind==='bomb'?a:h
+    if(Math.hypot(b.x-at.x,b.y-at.y)<b.r+(a.kind==='bomb'?a.r:h.r)){
+     tear(b,at.x,at.y);if(b.dead)continue
+    }
+   }
    for(let i=0;i<2;i++){
     const f=PB.flippers[i],tip=flipperEnd(f,s.flip[i]),moving=speeds[i]<-1
-    if(segment(b,f.x,f.y,tip.x,tip.y,9,moving?300:0)){
-     if(moving&&b.y<f.y+12){b.vy=Math.min(b.vy,-680);b.vx+=f.side*180}
+    if(segment(b,f.x,f.y,tip.x,tip.y,10,moving?350:0)){
+     if(moving&&b.y<f.y+15){b.vy=Math.min(b.vy,-755);b.vx+=f.side*135;b.charge=6;emit('charged',b.x,b.y,{id:b.id})}
      emit('flip',b.x,b.y)
     }
    }
-   // No motion stalls: slight release if a ball wedges between round objects.
-   if(Math.hypot(b.vx,b.vy)<34){b.stuck+=dt;if(b.stuck>.55){b.vx=100*(r()<.5?-1:1);b.vy=-190;b.stuck=0}}else b.stuck=0
-   const speed=Math.hypot(b.vx,b.vy);if(speed>940){b.vx*=940/speed;b.vy*=940/speed}
-   if(b.x<10){b.x=10;b.vx=Math.abs(b.vx)}if(b.x>350){b.x=350;b.vx=-Math.abs(b.vx)}if(b.y<10){b.y=10;b.vy=Math.abs(b.vy)}
+   if(Math.hypot(b.vx,b.vy)<40){b.stuck+=dt;if(b.stuck>.40){b.vx=120*(r()<.5?-1:1);b.vy=-220;b.stuck=0}}else b.stuck=0
+   const v=Math.hypot(b.vx,b.vy);if(v>970){b.vx*=970/v;b.vy*=970/v}
+   if(b.x<16){b.x=16;b.vx=Math.abs(b.vx)}if(b.x>344){b.x=344;b.vx=-Math.abs(b.vx)}if(b.y<15){b.y=15;b.vy=Math.abs(b.vy)}
   }
-  s.active=s.active.filter(b=>b.y<675)
-  if(!s.active.length){s.balls--;s.combo=0;s.charge=0;s.lit.fill(false);s.shield=0;emit('drain',180,630);s.state=s.balls>0?'ready':'lost'}
+  // Distinct plushies in multiball collide with one another.
+  if(s.active.length>1){const [p,q]=s.active,dx=p.x-q.x,dy=p.y-q.y,d=Math.hypot(dx,dy),rad=p.r+q.r
+   if(d>0&&d<rad){const nx=dx/d,ny=dy/d,v=(p.vx-q.vx)*nx+(p.vy-q.vy)*ny;p.x+=nx*(rad-d)/2;q.x-=nx*(rad-d)/2;p.y+=ny*(rad-d)/2;q.y-=ny*(rad-d)/2;if(v<0){p.vx-=v*nx;p.vy-=v*ny;q.vx+=v*nx;q.vy+=v*ny}}
+  }
+  for(const b of s.active)if(b.y>=680||b.dead){s.defeated.push(b.id);emit('drain',b.x,Math.min(640,b.y),{id:b.id})}
+  s.active=s.active.filter(b=>b.y<680&&!b.dead)
+  if(!s.active.length){s.balls--;s.attack=null;s.state=s.balls>0?'ready':'lost'}
  }
- return {s,boss,launch,tick,press:(i,v)=>s.pressed[i]=v}
+ return {s,boss,props,hand,launch,tick,press:(i,v)=>s.pressed[i]=v}
 }

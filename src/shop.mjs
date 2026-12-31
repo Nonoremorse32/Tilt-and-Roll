@@ -68,7 +68,7 @@ function draw(){
    const id=detail,a=s.parts[id-13],animal=cast[id]
    html='<div class="browse">'+btn('prev','‹')+btn('tab1','All animals')+btn('next','›')+'</div><div class="model">'+image(id)+'</div><h2>'+animal[0]+' · '+animal[1]+'</h2><b>'+(tiers[tier(id)]||'Starter')+' · '+summary(id)+'</b><p>'+animal[2]+'</p>'
    if(id>=28){
-    html+='<p>One of a kind · Cannot be sold</p>'+(s.owned.includes(id)?btn('tab3','Choose for team'):s.boxes.some(b=>b.boss===id)?btn('tab2','Open your boss gift'):'<p>Defeat '+(id===28?'Poppy in One Last Hug':'Jackpot Jack in the pinball battle')+' in the campaign.</p>')
+    html+='<p>One of a kind · Cannot be sold</p>'+(s.owned.includes(id)?btn('tab3','Choose for team'):s.boxes.some(b=>b.boss===id)?btn('tab2','Open your boss gift'):'<p>Defeat '+(id===28?'Poppy in One Last Hug':'Jackpot Jack in the circus showdown')+' in the campaign.</p>')
    }else if(a){
     html+='<div class="pieces">'+a.map((v,i)=>'<span class="'+(v?'found':'')+'">'+labels[i]+' ×'+v+'</span>').join('')+'</div>'
     if(!s.owned.includes(id))html+=btn('keep','Stitch & keep',!complete(id))
@@ -87,7 +87,7 @@ function draw(){
   html='<h2>Test Levels</h2><p>Practice any level with your team. Gifts, records and unlocks stay in the main game.</p>'
   for(let j=0;j<5;j++)html+=btn('trial'+(j+1),(j+1)+' · '+routes[j]+'<small>'+tips[j]+'</small>')
   html+='<h3>Mission 2 · Sugarplum Carnival</h3>'+carnivalLevels.map((l,i)=>btn('carnivalTest'+(i+1),'M2 · L'+(i+1)+' · '+l.name+'<small>'+l.tip+'</small>')).join('')
-  html+=btn('carnivalTest5','M2 · L5 · Jackpot Jack<small>Boss · Pinball duel</small>')
+  html+=btn('carnivalTest5','M2 · L5 · Jackpot Jack<small>Boss · Circus showdown</small>')
   html+=btn('play','Return to campaign · Level '+s.level)+'<p>Starting a level replaces this run.</p><a href="#test">Original saw course</a>'
  }else{
   html='<h2>Trophy cabinet</h2><p>Finish for bronze (+1 gift), beat or match 2:45 for silver (+3) or 1:45 for gold (+5). Only the highest reward pays out.</p>'
