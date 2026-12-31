@@ -1,3 +1,4 @@
+import {carnivalLayout,carnivalMotion,carnivalArt,carnivalHazard,carnivalPace} from './carnival.mjs'
 import {recordAttempt,souvenir,filePhoto} from './scrapbook.mjs'
 import {character,goodbye,reaction} from './character.mjs'
 import {contactSlot,secondLimb} from './moves.mjs'
@@ -24,7 +25,8 @@ import {showroom} from './displays.mjs'
 let display,stars=0,starShield=false,best=0,record=0
 try{best=Number(save.hugStars)||0;record=Number(save.hugTime)||0}catch{}
 function timeText(t){return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')}
-let shopping=location.hash!=='#test',practice=0
+const carnival=location.hash==='#carnival'
+let shopping=location.hash!=='#test',practice=carnival?1:0
 import {attempts,course} from './course.mjs'
 import {pip,rip} from './plush.mjs'
 import {draft,protection,linked,links} from './cards.mjs'
@@ -218,13 +220,15 @@ function select(fresh){
   else{stage=1;powers.fill(0);bank=0}
   memories=[];if(shopping){
    const level=practice||save.level
-   const {zones,stars,carts,blades,items,finish,bands,gifts}=layout(h/unit,undefined,level)
-   map={...attempts(blades,items,finish,[],[],[...save.team]),zones,carts,stars,bands,level,earned:[],wallet:practice?emptyCollection():save};arrange(map,h/unit);if(gifts)map.gifts=gifts.map(g=>({...g,rank:rarity(level,false,Math.random(),map.wallet)}));else hideGifts(map,level)
+   const spec=carnival?carnivalLayout(h/unit):layout(h/unit,undefined,level)
+   const {zones,stars,carts,blades,items,finish,bands,gifts}=spec
+   map={...attempts(blades,items,finish,[],[],[...save.team]),zones,carts,stars,bands,level,earned:[],wallet:practice?emptyCollection():save};if(carnival)Object.assign(map,{branches:spec.branches,overhead:[],spills:[],pops:new Set(),dents:new Map()});else arrange(map,h/unit);if(gifts)map.gifts=gifts.map(g=>({...g,rank:rarity(level,false,Math.random(),map.wallet)}));else hideGifts(map,level)
   }else map=course(width,h/unit)
   cy=h*(map.level===5?.435:.30)
   window.plushAudio.stage(map.level)
   readyPlush()
   $('lineup').textContent=shopping?(practice?'TEST ':'M1 · L')+map.level+' · '+routes[map.level-1]+' · '+map.gifts.length+' gifts':'TEST COURSE  ·  PICK ONE'
+  if(carnival)$('lineup').textContent='M2 · L1 · Cotton Candy Avenue · '+map.gifts.length+' gifts'
   if(map.level===5)$('lineup').textContent=(practice?'TEST · ':'')+'M1 · BOSS · One Last Hug'
   $('stats').hidden=true
   draft(powers,()=>{window.plushAudio.fx('card');prepare();start()});paint()
@@ -524,6 +528,7 @@ function step(dt){
   boss.rate=rate*speedFactor()*(boss.hug>.36?.29:boss.hug>0?1.48:1)
   travel*=boss.rate/(speed*speedFactor())
  }
+ if(carnival)travel*=carnivalPace(map.branches,dist,focus().x/width,air)
  const strip=belt(map,dist)
  if(strip&&map.level===4&&!air)travel*=1.38
  if(strip&&map.level===2&&!air&&!puppet.over){
@@ -588,7 +593,7 @@ function step(dt){
    if(!practice)persist()
    pop(tiers[g.rank]+(extra?' ×2!':' present!'))
   }
-  if(Math.abs(p.x)>width/2-2.1&&clock-lastShelf>.56){
+  if(!carnival&&Math.abs(p.x)>width/2-2.1&&clock-lastShelf>.56){
    lastShelf=clock
    const along=(dist-p.y)*unit*400/w,i=Math.floor(along/162),side=Math.sign(p.x)
    const slot=Math.max(-1,Math.min(1,Math.round((along-i*162-81)/46)))
@@ -620,7 +625,7 @@ function step(dt){
   if(boss.change===clock){window.plushAudio.fx('warn');pop(phases[boss.phase]+'!')}
  }
  for(let saw of saws){
- saw.y=dist-saw.d;if(!boss&&saw.kind&&Math.abs(saw.y)<h/unit+6)animate(saw,clock,width);saw.angle+=saw.spin*dt;
+ saw.y=dist-saw.d;if(!boss&&saw.kind&&Math.abs(saw.y)<h/unit+6)(carnival?carnivalMotion(saw,clock,width,focus().x,dt):animate(saw,clock,width));saw.angle+=saw.spin*dt;
  if(!saw.spent&&!puppet.over&&Math.abs(saw.y)<5){
  if(saw.kind){
   if(clock<flame&&Math.abs(saw.x-focus().x)<3&&Math.abs(saw.y)<3){saw.spent=true;continue}
@@ -668,7 +673,7 @@ function step(dt){
  }
  if(shopping){
   map.reaction=clock
-  if(hit>1)cleaner.call(clock,focus().x/width)
+  if(!carnival&&hit>1)cleaner.call(clock,focus().x/width)
  }
  hits++;damaged=true;move.hurt(clock)
  missing=hit;glance=clock+.91;hurt=clock+.82;
@@ -680,7 +685,7 @@ function step(dt){
   const body=puppet.bodies[f.slot],p=body.getWorldCenter()
   if(clock-f.time<.23&&body.isActive()&&p.y<cy/unit-1)return true
   const drop=map.drop(f.slot,f.type,p.x/width,dist-p.y,f.pattern);const ret=returns.find(q=>q.slot===f.slot);if(ret)ret.drop=drop
-  if(shopping)cleaner.drop(drop,!!ret)
+  if(shopping&&!carnival)cleaner.drop(drop,!!ret)
   body.setActive(false)
   return false
  })
@@ -737,7 +742,7 @@ function step(dt){
  gaze+=(aim-gaze)*dt*14
  down+=((behind?-1:checking||peeking?1:0)-down)*dt*14
  fx.step(puppet,dt,clock,lift(),travel,land);
- if(shopping)cleaner.tick(clock,dist,width,fx,map,()=>{})
+ if(shopping&&!carnival)cleaner.tick(clock,dist,width,fx,map,()=>{})
  if(dist>=map.finish&&!puppet.over){
   if(boss){boss.roll=roll;boss.pitch=pitch;move.angle=0;move.hold=0;boss.rate=1;air=0;boss.shake=0;boss.hug=0;boss.ending=dt;boss.attack=null;dist=map.finish;until=0;$('jump').hidden=true;$('stats').hidden=true;$('stitch').hidden=true}
   else finish(true)
@@ -745,6 +750,7 @@ function step(dt){
 }
 function disc(radius,color){c.fillStyle=color;c.beginPath();c.arc(0,0,radius,0,Math.PI*2);c.fill()}
 function blade(s){
+ if(carnival)return carnivalHazard(c,s,w/2+s.x*unit,cy-s.y*unit,s.radius*unit,clock)
  if(s.kind)return tool(c,s,w/2+s.x*unit,cy-s.y*unit,s.radius*unit)
  c.save();c.translate(w/2+s.x*unit,cy-s.y*unit);let radius=s.radius*unit;c.scale(radius,radius);
  c.translate(0,.13);disc(.99,'#08243199');c.translate(0,-.13);
@@ -764,11 +770,13 @@ function paint(){
  if(map.zones){
   deck.style.transform+=' scale(1.055) rotateX(-7deg)'
   if(map.chase?.shake)deck.style.transform+=' translate('+Math.sin(clock*57)*map.chase.shake*6+'px,'+Math.cos(clock*67)*map.chase.shake*5+'px)'
+  if(carnival)carnivalArt(c,map,w,h,cy,dist,unit,clock);else{
   aisle(c,map,w,h,cy,dist,unit,clock)
   if(!map.chase?.ending)aftermath(c,map,w,h,cy,unit,dist,clock)
   display(map,w,h,cy,dist,unit,clock,roll,Math.max(0,1-(clock-Math.max(lastCart,lastShelf))*2))
+  }
   const i=map.zones.findIndex(z=>dist<z.end)
-  const status=(practice?'TEST ':'M1 · L')+map.level+' · '+(map.chase?map.chase.rush?'Last chance!':phases[map.chase.phase]:(i<0?5:i+1)+'/5')+'  ·  '+stars+' ★'+(starShield&&!puppet.solo?'  ◆':'')+'  ·  '+timeText(clock)
+  const status=carnival?'M2 · L1 · '+map.zones[Math.max(0,i<0?3:i)].name+' · '+timeText(clock):(practice?'TEST ':'M1 · L')+map.level+' · '+(map.chase?map.chase.rush?'Last chance!':phases[map.chase.phase]:(i<0?5:i+1)+'/5')+'  ·  '+stars+' ★'+(starShield&&!puppet.solo?'  ◆':'')+'  ·  '+timeText(clock)
   if($('stats').textContent!==status)$('stats').textContent=status
  }else{
  let g=c.createLinearGradient(0,0,w,0);for(let [p,col] of [[0,'#103844'],[.09,'#156373'],[.5,'#218292'],[.91,'#156373'],[1,'#103844']])g.addColorStop(p,col);
@@ -816,7 +824,7 @@ function paint(){
   if(cart.event&&y>0&&y<h)weather(c,cart,w/2+cart.x*width*unit,y,unit,clock,w,h)
   if(y>-5*unit&&y<h+5*unit)drawCart(c,w/2+cart.x*width*unit,y,unit,cart,clock)
  }
- if(shopping)sweepArt(c,cleaner.bot,clock,w,cy,width,unit,plushPart)
+ if(shopping&&!carnival)sweepArt(c,cleaner.bot,clock,w,cy,width,unit,plushPart)
  }
  let u=lift();
  c.save()
@@ -883,7 +891,7 @@ function paint(){
   }
   c.restore()
  }
- if(shopping)overhead(c,map,w,h,cy,unit,dist,clock,saws)
+ if(shopping&&!carnival)overhead(c,map,w,h,cy,unit,dist,clock,saws)
  if((puppet.over||air)&&!map.chase?.ending){
   const p=focus()
   reaction(c,id,puppet.over?endTime:(duration-air)*1.77,w/2+p.x*unit,cy-(p.y+lift()*2)*unit,unit,w,puppet.over)
@@ -891,6 +899,8 @@ function paint(){
  $('speed').textContent=(map.chase?.rate??speed*speedFactor()*(map.level===4&&!air&&belt(map,dist)?1.38:1)).toFixed(2)+'×'
 }
 workshop((test=0)=>{
+ if(test==='carnival')return travel('#carnival')
+ if(carnival)return travel(test==='test'?'#test':test?'#trial'+test:'#mission')
  if(test==='test'||!shopping)return travel(test==='test'?'#test':test?'#trial'+test:'#mission')
  practice=test
  if(parts.length)select(true)
@@ -906,4 +916,5 @@ function frame(now){
  }
 }
 requestAnimationFrame(frame)
+
 

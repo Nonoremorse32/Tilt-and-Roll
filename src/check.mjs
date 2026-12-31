@@ -776,3 +776,15 @@ import {isNight,normalizeCycle,sleepCycle} from './day-cycle.mjs'
  delete globalThis.window
  console.log('Manual day/night progression, save round-trip, free bed, solid mirror, route to bed and both mirror appearances passed')
 }
+
+const {carnivalLayout,carnivalMotion,carnivalPace}=await import('./carnival.mjs')
+for(let i=0;i<100;i++){
+ const c=carnivalLayout(40)
+ if(c.gifts.length<6||c.gifts.length>9||c.zones.length!==4||c.branches.length!==2||c.blades.some(b=>b.d>=c.finish))throw Error('Invalid carnival layout')
+ for(const b of c.branches){
+  if(carnivalPace(c.branches,b.d+1,b.fast*.25,0)<=1||carnivalPace(c.branches,b.d+1,-b.fast*.25,0)>=1||carnivalPace(c.branches,b.d+1,0,0)>=.7)throw Error('Fork pace incorrect')
+ }
+}
+let mallet={kind:'mallet',offset:0,home:0};carnivalMotion(mallet,0,15,0,.02);if(mallet.live)throw Error('Mallet telegraph');carnivalMotion(mallet,1.8,15,0,.02);if(!mallet.live)throw Error('Mallet impact')
+let duck={kind:'duck',x:0,home:0};carnivalMotion(duck,1,15,4,.1);if(duck.x<=0||duck.x>=4)throw Error('Duck pursuit')
+console.log('Carnival course: 100 random layouts, gifts, branch speed, mallet timing and duck pursuit passed')
