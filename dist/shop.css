@@ -116,3 +116,9 @@
 #furnish .slots button{min-height:50px}
 #furnish .picked{background:#96dccc}
 #furnish .close{width:100%;background:#328d80;color:white;margin-top:10px}
+#unwrap .rewardGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+#unwrap .rewardPiece{background:#fff8e6;border:2px solid #e1b68e;border-radius:14px;padding:3px 4px 8px;box-shadow:0 3px #c88b75;min-width:0}
+#unwrap .rewardPiece b,#unwrap .rewardPiece small{display:block;line-height:1.2;letter-spacing:0;font-size:12px;overflow-wrap:anywhere}
+#unwrap .rewardPiece small{font-size:11px;margin-top:3px;color:#85536b}
+#unwrap.show .stage{max-width:200px;margin:auto}
+#unwrap.show:not(.ready) .rewardGrid{visibility:hidden}

@@ -2,7 +2,7 @@ import {additions,extraFloors} from './furnishings.mjs'
 export const isRug=i=>i.type==='rug'||extraFloors.includes(i.type)
 export const N=10,price=250
 export const catalog={
- counter:['Cashier',3,2],shelf:['Plush shelf',3,1],desk:['Computer',3,2],bench:['Rebuild',3,2],portal:['Moonveil mirror',3,1],
+ counter:['Cashier',3,2],shelf:['Plush shelf',3,1],desk:['Computer',3,2],bench:['Rebuild',3,2],portal:['Moonveil mirror',2,1],
  rug:['Paw rug',4,2],plant:['Daisy pot',1,1],lamp:['Star lamp',1,1],
  statue:['Mr. Snuggles statue',2,1],cloud:["Cloud sofa",3,2],heart:["Heart cushion chair",2,2],tea:["Teacup table",2,2],moon:["Moon nightlight",1,1],rainbow:["Rainbow ornament",2,1],cake:["Cupcake stool",1,1],clock:["Bear clock",1,1],books:["Storybook cabinet",2,1],flowers:["Tulip basket",1,1],music:["Music box",1,1],room:['Expansion',10,10],...Object.fromEntries(Object.entries(additions).map(([k,v])=>[k,v.slice(0,3)]))
 }
@@ -50,6 +50,18 @@ export function canPlace(p,i){
   const [a,b]=dims(j)
   return Math.abs(i.x-j.x)>=(w+a)/2||Math.abs(i.z-j.z)>=(h+b)/2
  })
+}
+// Preserve older saved mirrors while aligning their smaller footprint to the grid.
+export function narrowMirrors(p){
+ for(const i of p.items.filter(i=>i.type==='portal')){
+  const axis=i.turn%2?'z':'x'
+  if(Number.isInteger(i[axis]))continue
+  for(const shift of [.5,-.5]){
+   const q={...i,[axis]:i[axis]+shift}
+   if(canPlace(p,q)){Object.assign(i,q);break}
+  }
+ }
+ return p
 }
 export function roomError(p,r,remove=false){
  if(!remove&&p.items.some(i=>{if(!outside(i))return false;const a=placed(p,i),[w,h]=dims(i);return Math.abs(a.x-r.x*N)<5+w/2&&Math.abs(a.z-r.z*N)<5+h/2}))return 'Store outdoor decor before building here'

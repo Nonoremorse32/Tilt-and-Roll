@@ -153,19 +153,32 @@ export function business({scene,ui,plan,save,hint,refresh,project,walk,changed,p
   hint(shelves.some(s=>goods(s.item).length)?'Welcome in!':'Shelves empty · Stitch and stock plushies')
  }
  function show(title,body,close='Done'){
+  const coach=modal.querySelector('.snugCoach'),scroll=modal.scrollTop
+  coach?.remove()
   modal.className=screen
   modal.innerHTML='<div class="cap">✦ &nbsp; HUG & STITCH &nbsp; ✦</div><h2>'+title+'</h2>'+body+button('close',close,false,'out')
+  if(coach)modal.prepend(coach)
   window.shiftLife.receipt()
   if(screen==='bench'||screen==='shelf')modal.querySelector('h2').append(modal.querySelector('.out'))
   for(const c of modal.querySelectorAll('canvas'))portrait(c,+c.dataset.face)
-  if(!modal.open)modal.showModal()
+  if(!modal.open)modal.showModal();else modal.scrollTop=scroll
  }
  function draw(){
   const id=selected,parts=pieces(save,id)
   if(screen==='bench'){
    const max=capacity(save,id)
    amount=Math.max(1,Math.min(amount,max))
-   show('Sewing station','<div class="feature">'+face(id)+'<div><strong>'+name(id)+' · $'+price(save,id)+'</strong><br>'+cast[id][1]+' · '+(tiers[tier(id)]||'Starter')+'<div class="bits">'+parts.map((v,i)=>'<span>'+labels[i]+' ×'+v+'</span>').join('')+'</div></div></div>'+
+   const feature=face(id)+'<div><strong>'+name(id)+' · $'+price(save,id)+'</strong><br>'+cast[id][1]+' · '+(tiers[tier(id)]||'Starter')+'<div class="bits">'+parts.map((v,i)=>'<span>'+labels[i]+' ×'+v+'</span>').join('')+'</div></div>'
+   const action=max?'Sew × '+amount+' into box':save.held?.qty?'Set down box first':'Missing parts'
+   const current=modal.open&&modal.className==='bench'&&modal.querySelector('.feature')
+   if(current){
+    if(current.querySelector('canvas').dataset.face!==String(id)){current.innerHTML=feature;portrait(current.querySelector('canvas'),id)}
+    for(const [key,disabled] of [['less',amount===1],['more',amount>=max],['make',!max]])modal.querySelector('[data-key="'+key+'"]').disabled=disabled
+    modal.querySelector('[data-key="make"]').textContent=action
+    for(const b of modal.querySelectorAll('.choices button'))b.classList.toggle('picked',b.dataset.key==='pick'+id)
+    return
+   }
+   show('Sewing station','<div class="feature">'+feature+'</div>'+
     '<div class="batch">'+button('less','−',amount===1)+button('make',max?'Sew × '+amount+' into box':save.held?.qty?'Set down box first':'Missing parts',!max,'pink')+button('more','+',amount>=max)+'</div>'+
     '<p id="made">'+(save.held?heldName()+' / '+carryLimit(save):'One species per box · Up to '+carryLimit(save))+'</p><div class="choices">'+animals.map(i=>button('pick'+i,face(i)+name(i)+'<small>$'+price(save,i)+' · ×'+Math.min(...pieces(save,i))+'</small>',false,i===id?'picked':'')).join('')+'</div>'+(save.held?'':button('empty','Pick up empty box')),'Exit bench ×')
   }else if(screen==='shelf'){

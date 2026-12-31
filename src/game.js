@@ -90,21 +90,25 @@ function listen(){
  sample('gravity',-sign*m.x/n,sign*m.y/n,sign*m.z/n);
  });
 }
-function touchMode(){mode='touch';label.textContent='Drag to tilt · Open in Safari for motion';$('reset').textContent='Retry tilt'}
+function touchMode(){mode='touch';label.textContent='Drag to steer · Optional tilt controls';$('reset').textContent='Enable tilt'}
+const permissionAPI=()=>[window.DeviceOrientationEvent,window.DeviceMotionEvent].find(api=>typeof api?.requestPermission==='function')
+let askingMotion=false,motionGranted=false
+async function enableTilt(){
+ if(askingMotion)return
+ askingMotion=true
+ try{
+  const api=permissionAPI()
+  if(api&&!motionGranted){motionGranted=(await api.requestPermission())==='granted';if(!motionGranted){touchMode();return}}
+  mode='waiting';zero=null;stamp=performance.now();a=b=0;label.textContent='Checking motion…';$('reset').textContent='Enable tilt'
+ }catch{touchMode()}finally{askingMotion=false}
+}
 async function start(auto=false){
  if(!run&&!map.begin(id))return
- const current=map
  $('intro').hidden=true
- let req=[];
- if(auto!==true)for(const api of [window.DeviceOrientationEvent,window.DeviceMotionEvent]){
- if(typeof api?.requestPermission==='function')try{req.push(api.requestPermission())}catch{}
- }
  $('start').disabled=true;
- if(req.length)await Promise.allSettled(req);
- if(current!==map)return
  $('restart').hidden=false
  if(!listening){listen();listening=true}
- $('intro').hidden=true;$('jump').hidden=false;$('reset').hidden=false;run=true;mode='waiting';label.textContent='Checking motion…';zero=null;stamp=performance.now();
+ $('intro').hidden=true;$('jump').hidden=false;$('reset').hidden=false;run=true;mode='waiting';label.textContent='Checking motion…';zero=null;stamp=performance.now();$('reset').textContent='Enable tilt';if(permissionAPI()&&!motionGranted)touchMode();
  const combo=links.find(([a,b])=>linked(powers,a,b))
  $('incoming').textContent=combo?'✦ '+combo[2]:cast[id][0]+'  ·  '+map.used.length+' / 3'
  $('incoming').hidden=false; $('stats').hidden=!shopping
@@ -147,7 +151,7 @@ function jump(){
 $('jump').onpointerdown=e=>{if(e.button===0){e.preventDefault();jump()}};
 $('jump').onclick=e=>{if(e.detail===0)jump()};
 
-$('reset').onclick=()=>{if(mode==='touch')return start();zero=null;a=b=0;label.textContent='Centered · Tilt active'};
+$('reset').onclick=()=>{if(mode==='touch'||mode==='waiting')return enableTilt();zero=null;a=b=0;label.textContent='Centered · Tilt active'};
 window.addEventListener('orientationchange',()=>{zero=null;a=b=0});
 board.onpointerdown=e=>{if(!run||done||puppet.over)return;drag=[e.clientX,e.clientY];board.setPointerCapture(e.pointerId)};
 board.onpointermove=e=>{if(drag){a=clamp((e.clientX-drag[0])/85);b=clamp((drag[1]-e.clientY)/95)}};
@@ -902,3 +906,4 @@ function frame(now){
  }
 }
 requestAnimationFrame(frame)
+

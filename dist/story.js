@@ -2,26 +2,26 @@
 window.hugStory=(()=>{
   // Art uses two 3×3 contact sheets. Each tuple: title, narration, dialogue, sheet, tile, seconds, mood.
   const intro=[
-    ['Our favorite shop','My little sister had three dollars and a very ambitious shopping list.','“All of them, please!”','promise',0,7,'warm'],
-    ['The finishing touch','At the toy shop, she chose a little lavender bunny. Even the crooked ears made her smile.','“She likes listening behind her.”|“A little crooked makes it special!”','promise',1,8,'warm'],
-    ['A familiar mirror','We spent the afternoon playing beside the big moon-crowned mirror. She refused to put her bunny down.','“Look! There are TWO of us!”','moonveil-story',0,7,'warm'],
-    ['A pinky promise','Outside the shop, we made plans for when we grew up.','“Let’s have a shop just like this!”|“Who’ll do all the work?” “You!”','promise',2,8,'warm'],
-    ['The day she disappeared','One afternoon, my little sister never came home. We searched everywhere. No one could tell us where she had gone.','“Please… let us find her.”','moonveil-story',1,9,'sad'],
-    ['All that was left','The only thing they found was her torn little bunny. We held a little service, but I never stopped wondering.','I kept her bunny.','promise',3,8,'sad'],
-    ['Ten years later','Our favorite toy shop had been closed for years. Then I saw a for-sale sign. I thought of our promise.','“I still owe you a shop.”','promise',4,8,'warm'],
-    ['The keys','I spent my savings buying the place from its old owner. The shelves, workbench, even that old mirror came with it.','“The key sticks. Give it a little cuddle.”','promise',5,8,'warm'],
-    ['Opening day','I moved into the little room behind the shop and began cleaning.','“One counter, two windows and… ACHOO!”|“Three million dust bunnies.”','promise',6,7,'warm'],
-    ['A place for you','I unpacked the one thing I had carried with me all these years.','“There. Now you’re home, too.”','moonveil-story',2,8,'warm'],
-    ['Mr. Snuggles','A bear mascot appeared from behind the counter. “Mr. Snuggles, shop mascot, at your service!”','“Your bow is crooked.”|“A little crooked makes it special!”','promise',7,9,'mascot']
+    ['Our favorite shop','My little sister had three dollars and a very ambitious shopping list.','“All of them, please!”','promise55',0,7,'warm'],
+    ['The finishing touch','At the toy shop, she chose a little lavender bunny. The shop had run out of lavender arms, so they had stitched on a little bear’s arm.','“It doesn’t match!”|“That’s what makes her special.”','promise55',1,8,'warm'],
+    ['A familiar mirror','We spent the afternoon playing beside the big moon-crowned mirror. She refused to put her bunny down.','“Look! There are TWO of us!”','moonveil55',0,7,'warm'],
+    ['A pinky promise','Outside the shop, we made plans for when we grew up.','“Let’s have a shop just like this!”|“Who’ll do all the work?” “You!”','promise55',2,8,'warm'],
+    ['The day she disappeared','One afternoon, my little sister never came home. We searched everywhere. No one could tell us where she had gone.','“Please… let us find her.”','moonveil55',1,9,'sad'],
+    ['All that was left','The only thing they found was her torn little bunny. We held a little service, but I never stopped wondering.','I kept her bunny.','promise55',3,8,'sad'],
+    ['Ten years later','Our favorite toy shop had been closed for years. Then I saw a for-sale sign. I thought of our promise.','“I still owe you a shop.”','promise55',4,8,'warm'],
+    ['The keys','I spent my savings buying the place from its old owner. The shelves, workbench, even that old mirror came with it.','“The shop is yours now. I hope you make some good memories here.”','promise55',5,8,'warm'],
+    ['Opening day','I moved into the little room behind the shop and began cleaning.','“One counter, two windows and… ACHOO!”|“Three million dust bunnies.”','promise55',6,7,'warm'],
+    ['A place for you','I unpacked the one thing I had carried with me all these years.','“There. Now you’re home, too.”','moonveil55',2,8,'warm'],
+    ['Mr. Snuggles','A bear mascot appeared from behind the counter. “Mr. Snuggles, shop mascot, at your service!”','“How long have you been back there?”|“Oh, I’ve been waiting a very long time!”','promise55',7,9,'mascot']
   ]
   const night=[
-    ['A strange light','I had only meant to take a nap. When I woke, the shop was quiet and the moon was high.','“What’s that light?”','moonveil-story',3,7,'night'],
-    ['Not my reflection','The old mirror was glowing. There was no reflection of me, only a strange place beyond the glass.','“That… isn’t my shop.”','moonveil-story',4,8,'night'],
-    ['The little star','I picked up my sister’s bunny. Its little yellow star felt warm, and a thread of light led straight to the mirror.','“What is happening to you?”','moonveil-story',5,8,'night'],
-    ['Meet Pip','A tiny pink bunny popped into view on the other side and knocked on the glass.','“HEY! Can you hear me? I’m Pip!”|“You can TALK?!”','moonveil-story',6,9,'night'],
-    ['Through her eyes','Pip told me the toy shop on her side was dangerous. She and her friends needed a way out.','“Touch the glass. You can see what we see and help us get to the end!”','moonveil-story',6,9,'night'],
-    ['This is real','I touched the glass. For a moment, I could see through Pip’s eyes. A tiny wrapped gift slipped through the mirror into my hands.','“See? Whatever you bring back stays real! Put that gift in your chest.”','moonveil-story',8,9,'night'],
-    ['A way forward','I asked Pip if she had seen my sister. She wasn’t sure, but she knew there were more doors deeper inside.','“The mirror opens at night. First route needs a $25 ticket. Help us out?”|“I’ll try, Pip.”','moonveil-story',8,10,'night']
+    ['A strange light','I had only meant to take a nap. When I woke, the shop was quiet and the moon was high.','“What’s that light?”','moonveil55',3,7,'night'],
+    ['Not my reflection','The old mirror was glowing. There was no reflection of me, only a strange place beyond the glass.','“That… isn’t my shop.”','moonveil55',4,8,'night'],
+    ['The little star','I picked up my sister’s bunny. Its little yellow star felt warm, and a thread of light led straight to the mirror.','“What is happening to you?”','moonveil55',5,8,'night'],
+    ['Meet Pip','A tiny pink bunny popped into view on the other side and knocked on the glass.','“HEY! Can you hear me? I’m Pip!”|“You can TALK?!”','moonveil55',6,9,'night'],
+    ['Through her eyes','Pip told me the toy shop on her side was dangerous. She and her friends needed a way out.','“Touch the glass. You can see what we see and help us get to the end!”','moonveil55',6,9,'night'],
+    ['This is real','I touched the glass. For a moment, I could see through Pip’s eyes. A tiny wrapped gift slipped through the mirror into my hands.','“See? Whatever you bring back stays real! Put that gift in your chest.”','moonveil55',8,9,'night'],
+    ['A way forward','I asked Pip if she had seen my sister. She wasn’t sure, but she knew there were more doors deeper inside.','“The mirror opens at night. First route needs a $25 ticket. Help us out?”|“I’ll try, Pip.”','moonveil55',8,10,'night']
   ]
   const layout=[
     {type:'bench',room:0,x:-3.5,z:-3},
@@ -29,13 +29,13 @@ window.hugStory=(()=>{
     {type:'counter',room:0,x:3.5,z:1},
     {type:'desk',room:0,x:3.5,z:3},
     {type:'bed',room:1,x:-3.5,z:-2},
-    {type:'portal',room:1,x:3.5,z:-3.5}
+    {type:'portal',room:1,x:4,z:-3.5}
   ]
   function setup(p){
     return layout.map(({type,room,x,z},j)=>{
       const r=p.rooms[room]||p.rooms[0]
       // Original starter room layout also fits if the extra room was stored.
-      if(room===1&&r===p.rooms[0]){x=-3.5;z=type==='bed'?3:.5}
+      if(room===1&&r===p.rooms[0]){x=type==='bed'?-3.5:-4;z=type==='bed'?3:.5}
       return {type,x,z,turn:0,id:p.uid+j,room:r.id}
     })
   }
@@ -59,7 +59,7 @@ window.openingDay = function({save,plan,commit,remember,walk,project,placed,laun
   let markerItem=null,reading=false,marked,active=!save.snugglesDone&&!save.ticket
   const portrait='<i class="snout" aria-hidden="true"></i>',pipPortrait='<i class="snout pipPortrait" aria-hidden="true"></i>'
   const booth=make('dialog','storybook')
-  const photos=Object.fromEntries(['promise','moonveil-story'].map(sheet=>{const photo=new Image();photo.src=sheet+'.webp';return [sheet,photo]}))
+  const photos=Object.fromEntries(['promise55','moonveil55'].map(sheet=>{const photo=new Image();photo.src=sheet+'.webp';return [sheet,photo]}))
   function story(kind='intro',replay=false){
     if(reading||booth.open)return false
     if(kind==='night'&&!replay&&!data.firstNightPending(save))return false

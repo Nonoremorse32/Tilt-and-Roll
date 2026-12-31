@@ -5,7 +5,7 @@ import {business,dressShelf} from './business.mjs'
 import * as T from 'three'
 import {workshop,save,persist,paused,travel,ticket,openComputer} from './shop.mjs'
 import {group,clear,garden,building,furniture,keeper,ball,box,drum,ring,flower,pack} from './dollhouse.mjs'
-import {isRug,available,rotated,N,price,catalog,freshPlan,edge,near,roomAt,placed,snap,dims,canPlace,roomError,changeRoom,blocked,path,cell,bounds,inMap,outside,appeal,starterFurniture,furniturePrices} from './plan.mjs'
+import {isRug,available,rotated,N,price,catalog,freshPlan,narrowMirrors,edge,near,roomAt,placed,snap,dims,canPlace,roomError,changeRoom,blocked,path,cell,bounds,inMap,outside,appeal,starterFurniture,furniturePrices} from './plan.mjs'
 const $=s=>document.querySelector(s)
 $('main').style.display='none'
 const ui=document.createElement('div');ui.id='home';document.body.append(ui)
@@ -57,7 +57,7 @@ player.g.scale.setScalar(1.17)
 const blob=new T.Mesh(new T.CircleGeometry(.69,30),new T.MeshBasicMaterial({color:0x703525,opacity:.25,transparent:true}))
 blob.rotation.x=-Math.PI/2;scene.add(blob)
 const v=(x,z)=>({x,z}),ray=new T.Raycaster(),ground=new T.Plane(new T.Vector3(0,1,0),0)
-let plan=save.floorPlan??=freshPlan(),build=false,tab=1,selected=null,drag=null,zoom=1,steps=[],target=null
+let plan=narrowMirrors(save.floorPlan??=freshPlan()),build=false,tab=1,selected=null,drag=null,zoom=1,steps=[],target=null
 let W,H,focus=v(0,-2),span=17,centerY=0,area='',dirty=true,sleeping=false,notice=0
 let undoStack=[],handles=[],objects=[],keys=new Set(),pinch=null,pointers=new Map()
 const first=()=>plan.rooms.find(r=>r.z===0)||plan.rooms[0]

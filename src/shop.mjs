@@ -110,7 +110,7 @@ function draw(){
  }
  D.scrollTop=0
 }
-import {unwrap} from './unwrap.mjs'
+import {unwrap,unwrapAll} from './unwrap.mjs'
 import {rarity,perk,perkCost,buyPerk,upgradeCatalog} from './collection.mjs'
 export function workshop(start,canTravel=()=>true,findMirror=null){
  const menu=document.getElementById('menu')
@@ -148,13 +148,7 @@ export function workshop(start,canTravel=()=>true,findMirror=null){
   if(a==='keep'&&assemble(s,detail))msg='Unlocked! Choose this plush in Team.'
   if(a==='buy'&&s.coins>=75){s.coins-=75;s.boxes.push({rank:rarity(s.level,false,Math.random(),s)});msg='Added one mystery present.'}
   if(a==='open'){unwrap(s,s.boxes.slice(),persist,draw,'Back to chest',false);return}
-  if(a==='all'){
-   const count=a==='open'?1:s.boxes.length
-   for(let i=0;i<count;i++){
-    const [id,j,rewards]=openBox(s)
-    for(const [pet,part] of rewards||[[id,j]])msg+=btn('see'+pet,pet===28?'★ Poppy · Forever yours':cast[pet][1]+' · '+labels[part]+(complete(pet)?' ✓ Ready':''))
-   }
-  }
+  if(a==='all'){unwrapAll(s,persist,draw);return}
   if(a.startsWith('trial')&&n>=1&&n<=5){D.close();start(n);return}
   if(a==='play'||a.startsWith('level')){
    if(n&&!unlocked(s,n)||!ticket())return

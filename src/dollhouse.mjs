@@ -279,9 +279,9 @@ function mirrorGlass(night){
 }
 function moonveil(g,night){
  const b=(...a)=>box(g,...a,true)
- b(0,.105,0,2.64,.21,.89,0x633a59);b(0,.23,0,2.32,.095,.75,0xf4b977)
+ b(0,.23,0,2.23,.19,.45,0x9a5273);b(0,.29,0,2.24,.08,.53,0xf4b977)
  for(const k of [-1,1]){
-  b(k*.94,.35,0,.3,.18,.66,0xa76a87);ball(g,k*1.04,.42,.18,.15,.12,.2,0xe9a4bb)
+  b(k*.94,.095,0,.58,.19,.79,0xc58b54);ball(g,k*.98,.23,.22,.22,.16,.21,0xf2bf79);b(k*.94,.35,0,.3,.18,.56,0xa76a87);ball(g,k*1.04,.42,.18,.15,.12,.2,0xe9a4bb)
  }
  const outer=mirrorArch(1.13,2.98),trim=mirrorArch(1.02,2.78),pane=mirrorArch(.92,2.58)
  shape(g,outer.solid,0,.27,-.17,1,1,.34,0x9a5273)
@@ -302,6 +302,7 @@ function moonveil(g,night){
  for(const k of [-1,1]){
   const o=new T.Mesh(pane.face,mirrorGlass(night));o.position.set(0,.46,k*.271);o.rotation.y=k<0?Math.PI:0;g.add(o)
  }
+ g.scale.x=.68
  g.userData.mirrorNight=night
  return g
 }

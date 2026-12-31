@@ -88,3 +88,7 @@ body:has(#till.counter[open]) #home :is(#dock,#guide,#carry,#placard,#bell,.tool
  #till.counter .order{margin:0;padding:2px}
  #till.counter .out,#till.counter .pink{padding:5px}
 }
+#till.bench{overflow-anchor:none;scrollbar-gutter:stable}
+#till.bench .feature{min-height:142px}
+#till.bench .batch button{min-height:48px}
+#till.bench .snugCoach{min-height:76px}

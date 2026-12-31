@@ -9,7 +9,7 @@
 .storybook .skipstory,.storybook button:disabled,.snugBrief .later{background:transparent;box-shadow:none}
 .storybook button:disabled{opacity:.45}
 .storybook .print{position:relative;overflow:hidden;width:min(100%,46dvh);aspect-ratio:1;margin:10px auto 0;box-shadow:0 4px 0 #be7d67,0 7px 12px #8a485438;border:6px solid white;border-radius:20px;transform:rotate(-1.4deg)}
-.memory,.snout{background:url(promise.webp) 100% 100%/300% 300% no-repeat}
+.memory,.snout{background:url(promise55.webp) 100% 100%/300% 300% no-repeat}
 .memory{position:absolute;inset:-1%;animation:driftBook 10s ease-in-out both}
 .storybook[data-mood="mascot"] .memory{animation:peekBook .65s ease-out,driftBook 8s .65s both}
 .storybook .print i{position:absolute;top:-12%;font:900 20px system-ui;color:#fff7cb;text-shadow:0 2px #c58076;animation:fallBook 6s calc(var(--j)*.8s) infinite linear}
@@ -128,7 +128,7 @@
 .storybook.nightChapter .print{border-color:#b5a6df;box-shadow:0 4px #554777,0 6px 24px #8b61bb66}
 .storybook.nightChapter .threadline{background:#515079}
 .storybook.nightChapter .threadline i{background:#b2a3fc}
-.snout.pipPortrait{background-image:url(moonveil-story.webp);background-position:0 100%;background-size:300% 300%;border:2px solid #f2c7ed}
+.snout.pipPortrait{background-image:url(moonveil55.webp);background-position:0 100%;background-size:300% 300%;border:2px solid #f2c7ed}
 .storybook{overflow:auto}
 @media(max-height:780px) and (orientation:portrait){.storybook .print{width:min(100%,35dvh)}.storybook section{min-height:0;font-size:13px;padding:9px 11px}.storybook .bookbar button{padding:8px 10px}.storybook aside{margin-top:5px;padding:5px 8px}}
 @media(max-height:650px) and (orientation:portrait){.storybook .print{width:min(100%,29dvh)}.storybook .threadline{margin-top:6px}}

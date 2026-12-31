@@ -685,7 +685,7 @@ import {packing,sew,transfer} from './packing.mjs'
  assert.equal(story.night.length,7)
  assert(story.intro.reduce((n,p)=>n+p[5],0)>=75)
  for(const chapter of [story.intro,story.night])for(const [title,line,reply,sheet,tile,seconds] of chapter){
-  assert(title&&line&&reply);assert(['promise','moonveil-story'].includes(sheet));assert(Number.isInteger(tile)&&tile>=0&&tile<=8);assert(seconds>=6)
+  assert(title&&line&&reply);assert(['promise55','moonveil55'].includes(sheet));assert(Number.isInteger(tile)&&tile>=0&&tile<=8);assert(seconds>=6)
  }
  for(const oneRoom of [false,true]){
   const p=house.freshPlan()
@@ -753,6 +753,12 @@ import {isNight,normalizeCycle,sleepCycle} from './day-cycle.mjs'
  assert.equal(restored.coins,100);assert(!isNight(restored))
  assert.equal(normalizeCycle({phase:'bad',dayNumber:-4}).dayNumber,1)
  const p=house.freshPlan(),bed=house.snap(p,'bed',-3.5,-12,0,3),mirror=house.snap(p,'portal',-3.5,.5,0,4)
+ assert.deepEqual(house.dims(mirror),[2,1])
+ for(const turn of [0,1,2,3]){
+  const old=house.freshPlan(),item={id:4,type:'portal',room:1,x:3.5,z:-3.5,turn}
+  old.items.push(item);house.narrowMirrors(old)
+  assert(Number.isInteger(item[turn%2?'z':'x']));assert(house.canPlace(old,item))
+ }
  assert.equal(house.available(p,'bed'),1);assert.equal(house.appeal(p),0)
  assert(house.canPlace(p,bed));p.items.push(bed)
  assert(house.canPlace(p,mirror));p.items.push(mirror)
@@ -762,7 +768,7 @@ import {isNight,normalizeCycle,sleepCycle} from './day-cycle.mjs'
  const base=new T.Group(),day=furniture(base,'portal',false),night=furniture(base,'portal',true)
  assert.equal(day.userData.mirrorNight,false);assert.equal(night.userData.mirrorNight,true)
  const bounds=new T.Box3().setFromObject(night)
- assert(bounds.min.x>=-1.5&&bounds.max.x<=1.5&&bounds.min.z>=-.5&&bounds.max.z<=.5)
+ assert(bounds.min.x>=-1&&bounds.max.x<=1&&bounds.min.z>=-.5&&bounds.max.z<=.5)
  assert(bounds.max.y>3&&bounds.min.y<.02)
  const dayMap=day.children.find(x=>x.material?.map)?.material.map,nightMap=night.children.find(x=>x.material?.map)?.material.map
  assert(dayMap&&nightMap&&dayMap!==nightMap)

@@ -6,6 +6,35 @@ function icon(canvas,rank){
  const c=canvas.getContext('2d')
  c.scale(2,2);present(c,50,48,31,rank,0)
 }
+function rewardGrid(rewards){
+ return '<div class="rewardGrid">'+rewards.map(([pet,part])=>'<div class="rewardPiece"><canvas width="220" height="190" data-pet="'+pet+'" data-part="'+part+'"></canvas><b>'+species[pet-13][0]+'</b><small>'+(part===6?'Complete plush':labels[part])+'</small></div>').join('')+'</div>'
+}
+function paintRewards(d){
+ for(const el of d.querySelectorAll('.rewardPiece canvas')){
+  const c=el.getContext('2d'),pet=+el.dataset.pet,part=+el.dataset.part
+  c.translate(110,95)
+  if(part===6){
+   c.scale(38,38)
+   const pos=[[0,0],[0,-.38],[-.7,-.27],[.7,-.27],[-.4,.75],[.4,.75]]
+   for(const j of [4,5,2,3,0,1]){c.save();c.translate(...pos[j]);model(c,j,pet);if(j===1)face(c,'normal',0,0,0,0,0,{},pet);c.restore()}
+  }else{
+   const size=part===1?34:part===0?45:53
+   c.scale(size,size);c.translate(part>=2?(part%2?-.2:.2):0,part===1?1.35:part===0?-.14:-.64)
+   model(c,part,pet);if(part===1)face(c,'normal',0,0,0,0,0,{},pet)
+  }
+ }
+}
+export function unwrapAll(wallet,persist,proceed){
+ const count=wallet.boxes.length,rewards=[]
+ if(!count)return
+ while(wallet.boxes.length){const [id,part,items]=openBox(wallet);rewards.push(...(items||[[id,part]]))}
+ persist()
+ const d=document.createElement('dialog');d.id='unwrap';d.className='ready';document.body.append(d)
+ d.innerHTML='<small>♥ HUG & STITCH ♥</small><h2>'+count+' presents opened!</h2>'+rewardGrid(rewards)+'<div class="actions"><button class="go">Back to chest</button></div>'
+ paintRewards(d)
+ const leave=()=>{d.close();d.remove();proceed()}
+ d.querySelector('.go').onclick=leave;d.oncancel=e=>{e.preventDefault();leave()};d.showModal()
+}
 export function unwrap(wallet,batch,persist,proceed,label,practice,exclusive=false){
  const d=document.createElement('dialog')
  d.id='unwrap';document.body.append(d)
@@ -39,7 +68,8 @@ export function unwrap(wallet,batch,persist,proceed,label,practice,exclusive=fal
   persist()
   const [name,animal]=species[id-13],pieces=wallet.parts[id-13],total=pieces.filter(Boolean).length
   d.className='show tier'+rank
-  d.innerHTML=heading()+'<canvas class="stage" width="640" height="510"></canvas><div class="tag" aria-live="polite">'+(id===28?'<b>Legendary · Boss collectible</b><h2>Poppy</h2>All six pieces stitched!<br>Forever yours · Ready for your team':'<b>'+tiers[rank]+' · '+animal+'</b><h2>'+name+'’s '+labels[part].toLowerCase()+'</h2><div class="pips">'+pieces.map(n=>'<i class="'+(n?'have':'')+'"></i>').join('')+'</div>'+total+'/6 pieces · '+(total===6?'Ready to stitch!':pieces[part]>1?'Spare ×'+pieces[part]:'New piece!')+'')+(rewards?'<p><b>All rewards:</b><br>'+rewards.map(([pet,j])=>species[pet-13][0]+' · '+labels[j]).join('<br>')+'</p>':'')+'</div><div class="actions">'+(batch.length?'<button class="another">Pick another · '+batch.length+'</button>':'')+footer()+'</div>'
+  d.innerHTML=heading()+'<canvas class="stage" width="640" height="510"></canvas><div class="tag" aria-live="polite">'+(id===28?'<b>Legendary · Boss collectible</b><h2>Poppy</h2>All six pieces stitched!<br>Forever yours · Ready for your team':'<b>'+tiers[rank]+' · '+animal+'</b><h2>'+name+'’s '+labels[part].toLowerCase()+'</h2><div class="pips">'+pieces.map(n=>'<i class="'+(n?'have':'')+'"></i>').join('')+'</div>'+total+'/6 pieces · '+(total===6?'Ready to stitch!':pieces[part]>1?'Spare ×'+pieces[part]:'New piece!')+'')+'</div>'+rewardGrid(rewards||[[id,part]])+'<div class="actions">'+(batch.length?'<button class="another">Pick another · '+batch.length+'</button>':'')+footer()+'</div>'
+  paintRewards(d)
   d.scrollTop=0
   d.querySelector('.go').onclick=leave
   if(batch.length)d.querySelector('.another').onclick=()=>{if(!busy)choose()}
@@ -102,3 +132,4 @@ export function unwrap(wallet,batch,persist,proceed,label,practice,exclusive=fal
  }
  choose();d.showModal()
 }
+
