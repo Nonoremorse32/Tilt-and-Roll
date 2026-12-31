@@ -53,7 +53,7 @@ export function carnivalWorld(renderer,deck,board){
    S(x+cos(a)*.48,y+sin(a)*.39,1.65+.18*sin(a+t*.8),1.45,1.41,1.60,col)
   }
   S(x,y,2.19,1.58,1.55,1.42,col)
-  for(let j=0;j<3;j++)flower(x+.72*cos(j*2),y+.6*sin(j*2),.22,cream)
+  for(let j=0;j<3;j++)flower(x+.72*cos(j*2),y+.6*sin(j*2),.22,cream);for(let j=0;j<5;j++){const a=j*TAU/5;S(x+.65*cos(a),y+.65*sin(a),2.4,.23,.23,.25,j%2?gold:cream)}
  }
  function mascot(x,y,n,t){
   const col=palette[n%6],bob=.09*sin(t*3+n)
@@ -73,6 +73,17 @@ export function carnivalWorld(renderer,deck,board){
  function bunting(x,y,n,t){
   for(const k of [-1,1]){C(x+k*1.55,y,1.35,.14,.14,2.7,wood);S(x+k*1.55,y,2.78,.32,.32,.32,gold)}
   for(let j=0;j<8;j++){const a=j/7,b=(j+1)/7,z=f=>2.65-.48*sin(f*Math.PI);if(j<7)beam(x-1.55+a*3.1,y,z(a),x-1.55+b*3.1,y,z(b),.035,cream);K(x-1.55+a*3.1,y-.03,z(a)-.22,.35,.15,.40,palette[(j+n)%6],0,Math.PI)}
+ }
+ function prizeCart(x,y,n,t){
+ sh(x,y,1.35,.82);B(x,y,.67,2.1,1.25,.85,rose);B(x,y,1.13,2.25,1.38,.16,cream)
+ for(const k of [-1,1]){C(x+k*.76,y-.62,.40,.72,.72,.17,plum,0,Math.PI/2);S(x+k*.76,y-.73,.40,.22,.16,.22,gold)}
+ for(let j=0;j<3;j++)mascot(x+(j-1)*.64,y+.06,n+j,t)
+ }
+ function eerie(x,y,n,t){
+ sh(x,y,.8,.6);B(x,y,.22,1.2,1.1,.44,wood);S(x,y,.85,1.0,.86,1.0,0xc9a2a6)
+ S(x-.38,y,1.43,.40,.40,.50,0xc9a2a6);S(x+.38,y,1.37,.39,.37,.29,0xc9a2a6)
+ S(x-.22,y-.39,.99,.16,.13,.16,ink);O(x+.23,y-.40,1.0,.23,.23,.4,ink,0,Math.PI/2)
+ for(let j=0;j<4;j++)B(x-.22+j*.14,y-.45,.70,.035,.12,.12,0x754d60,0,0,.45)
  }
  function lamp(x,y){
   sh(x,y,.34,.27);C(x,y,.13,.57,.57,.26,wood);C(x,y,1.16,.14,.14,2.12,plum)
@@ -122,7 +133,7 @@ export function carnivalWorld(renderer,deck,board){
   sh(x,y,r,r*.75);C(x,y,.22,r*2,r*2,.42,wood);C(x,y,.44,r*1.91,r*1.91,.28,cream)
   C(x,y,.61,r*1.64,r*1.64,.11,blue);O(x,y,.70,r*1.73,r*1.73,1,cream)
   C(x,y,1.14,.72,.72,1.16,mint);C(x,y,1.75,2.20,2.20,.26,cream);C(x,y,1.91,1.81,1.81,.12,blue)
-  S(x,y,2.32,.68,.68,.75,rose)
+  S(x,y,2.32,.68,.68,.75,rose);for(let k of [-1,1])S(x+k*.28,y,2.67,.31,.31,.31,rose);for(let k of [-1,1])S(x+k*.13,y-.29,2.39,.10,.10,.10,ink)
   for(let j=0;j<12;j++){
    const a=j*TAU/12,rr=r*.78
    S(x+cos(a)*rr,y+sin(a)*rr,.72,.21,.21,.26,cream)
@@ -273,7 +284,7 @@ export function carnivalWorld(renderer,deck,board){
     if(i%3===0)tree(X,Y,Math.abs(i+side*4),t)
     else if(i%3===1)lamp(X,Y)
     else lollipop(X,Y,Math.abs(i+side))
-    for(let j=0;j<3;j++)flower(X+sin(i*3+j)*.72,Y-1.25+j*.39,.30,palette[(j+Math.abs(i))%6]);if(i%4===0)mascot(X-side*.65,Y-1.1,Math.abs(i+side),t);if(i%5===0)bunting(X,Y+1.2,Math.abs(i),t)
+    for(let j=0;j<3;j++)flower(X+sin(i*3+j)*.72,Y-1.25+j*.39,.30,palette[(j+Math.abs(i))%6]);if(i%4===0)mascot(X-side*.65,Y-1.1,Math.abs(i+side),t);if(i%5===0)bunting(X,Y+1.2,Math.abs(i),t);if(i%11===3)eerie(X,Y+.8,Math.abs(i),t)
    }
   }
   // Offset side attractions form the winding footpaths; central landmarks create forks.
@@ -284,7 +295,7 @@ export function carnivalWorld(renderer,deck,board){
    else if(Math.abs(i)%5===1)booth(x,y,2,Math.abs(i)+1)
    else if(Math.abs(i)%5===2){booth(x,y,1,Math.abs(i)+2);for(let k=0;k<3;k++)lollipop(x-side*.6,y-2.3-k*.5,k)}
    else if(Math.abs(i)%5===3){D(x,y,2.35,2.1,0x85bd91,.041);for(let j=0;j<4;j++)tree(x+cos(j*TAU/4)*.9,y+sin(j*TAU/4)*.9,j,t)}
-   else {B(x,y,.56,2.85,1.1,1.1,wood);B(x,y+.4,1.16,2.85,.32,1.1,cream);for(let j=0;j<3;j++)S(x+(j-1)*.85,y,1.33,.55,.50,.58,palette[j])}
+   else prizeCart(x,y,Math.abs(i),t)
   }
   for(const v of map.islands)if(v.d>lo-v.r&&v.d<hi+v.r){
    // Island foundations are visually bounded; contact softly redirects a run.
