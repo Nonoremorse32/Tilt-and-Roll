@@ -32,6 +32,7 @@ function events(){
   if(e.kind==='bumper'){sound('star');burst(e.x,e.y,'#b9ffeb',7)}
   if(e.kind==='charged'){sound('repair');burst(e.x,e.y,'#ffe6a0',12)}
   if(e.kind==='hurt'){sound('hurt');text('JACK −'+(e.amount||2)+' STITCHES',1);burst(e.x,e.y,'#fff5db',22)}
+  if(e.kind==='attraction'){sound('star');burst(e.x,e.y,'#ffe6a0',12);text(({wheel:'FERRIS BOOST',cups:'TEACUP SPIN',ramp:'COASTER LAUNCH',gallery:'TARGET BONUS',prize:'PRIZE SHIELD'})[e.prop],.9)}
   if(e.kind==='catch'){sound('warn');text('CAUGHT! Alternate LEFT / RIGHT!',2.4)}
   if(e.kind==='escape'){sound('repair');text('ESCAPED!',1)}
   if(e.kind==='armor'){sound('crash');text('ARMOR SHATTERED!',1);burst(e.x,e.y,'#ffd47e',35);navigator.vibrate?.(45)}
