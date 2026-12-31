@@ -1,5 +1,6 @@
 import * as THREE from 'three'
-const catEar=new THREE.ConeGeometry(.58,1,3)
+const earShape=new THREE.Shape();earShape.moveTo(-.5,-.5);earShape.lineTo(.5,-.5);earShape.lineTo(0,.5);earShape.closePath()
+const catEar=new THREE.ExtrudeGeometry(earShape,{depth:.55,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.07,bevelThickness:.05});catEar.translate(0,0,-.275)
 // Hand-built miniature furniture. All measurements are in floor-grid units.
 export function detailed(g,t,H){
  const {group,box,ball,drum,ring,flower,teddy,paw,bow,star}=H
@@ -37,7 +38,7 @@ export function detailed(g,t,H){
   b(0,1.07,-1.75,2.65,1.69,.22,C);for(const k of [-1,1])ear(k*.85,2.15,-1.65,.90)
   face(0,1.68,-1.63,.65);b(0,.65,1.71,2.75,.69,.21,M)
   for(const k of [-1,1]){b(k*1.32,1.52,-1.7,.11,2.92,.11,A);b(k*1.32,2.86,-.89,.12,.12,1.72,A);b(k*1.1,2.67,-1.35,.38,.36,.72,P)}
-  b(0,2.94,-1.0,2.83,.15,1.78,P);for(const k of [-1,1]){b(k*1.32,1.75,-.19,.12,2.36,.12,A);b(k*1.32,2.76,-.52,.14,.28,.65,P)}for(let j=-5;j<=5;j++)e(j*.24,2.83,-.13,.13,.15,.1,C);break}
+  b(0,2.94,-1.0,2.83,.15,1.78,P);for(const k of [-1,1]){b(k*1.32,1.75,-.19,.12,2.36,.12,A);b(k*1.32,2.76,-.52,.14,.28,.65,P)}for(let j=-5;j<=5;j++)e(j*.24,2.83,-.13,.13,.15,.1,C);for(const k of [-1,1])ear(k*.96,3.08,-.42,.66,C);break}
  case 'display':{
   feet(2.8,.85,.16);b(0,1.58,-.39,2.8,2.85,.12,0xead1aa)
   for(const k of [-1,1]){b(k*1.36,1.56,0,.13,2.84,.87,M);b(k*1.37,2.91,0,.24,.23,.94,Y)}
@@ -62,7 +63,7 @@ export function detailed(g,t,H){
   b(0,.65,0,1.55,.24,1.4,C);b(0,1.16,-.54,1.51,1.0,.27,D)
   e(0,1.42,-.38,.68,.53,.23,W);for(const k of [-1,1]){e(k*.45,1.83,-.51,.24,.23,.18,D);e(k*.25,1.52,-.16,.16,.19,.075,D).rotation.z=k*.25;e(k*.25,1.54,-.09,.06,.08,.03,W)}
   e(0,1.32,-.13,.105,.07,.05,D);cushion(0,.83,.16,1.30,1.0,W);break}
- case 'beanbag':e(0,.61,0,.91,.64,.87,G);e(0,.94,-.44,.74,.61,.5,M);for(const k of [-1,1]){e(k*.54,1.34,-.44,.25,.29,.23,G);e(k*.54,1.40,-.23,.14,.17,.07,W);e(k*.54,1.4,-.17,.06,.09,.035,D)}e(0,.94,.72,.54,.24,.13,M);face(0,.98,.82,.90);break
+ case 'beanbag':e(0,.61,0,.91,.64,.87,G);e(0,.94,-.44,.74,.61,.5,M);for(const k of [-1,1]){e(k*.54,1.34,-.44,.25,.29,.23,G);e(k*.54,1.40,-.23,.14,.17,.07,W);e(k*.54,1.4,-.17,.06,.09,.035,D)}e(0,.94,.72,.54,.24,.13,M);for(const k of [-1,1])e(k*.32,.95,.831,.10,.052,.025,P);for(let j=-3;j<=3;j++)e(j*.045,.895+.011*j*j,.846,.033,.026,.025,D);break
  case 'benchseat':feet(2.72,.87,.27);b(0,.62,0,2.85,.21,.88,M);b(0,1.05,-.34,2.74,.72,.15,C);for(const k of [-1,1])ear(k*.91,1.66,-.34,.79);face(0,1.19,-.258,.7);break
  case 'dining':feet(2.65,1.6,.52);b(0,1.1,0,2.83,.21,1.83,A);for(let j=-3;j<=3;j++)b(j*.38,1.23,0,.18,.026,1.63,C);cup(-.79,1.4,0,P);cup(.79,1.4,0,M);c(0,1.39,0,.13,.29,M);rod([0,1.48,0],[0,1.76,0],.035,G);f(0,1.78,0,.20,Y);break
  case 'chair':feet(.81,.81,.25);b(0,.60,0,.86,.24,.86,Y);b(0,1.04,-.31,.18,.82,.19,G);e(0,1.42,-.30,.37,.37,.13,G);f(0,1.42,-.22,.48,P);b(0,.75,.04,.74,.10,.72,C);break
@@ -126,7 +127,7 @@ export function detailed(g,t,H){
   }
   b(0,.57,front-.005,.96,.35,.14,C);b(0,.57,front+.075,.79,.23,.035,D);break}
  case 'piano':feet(2.67,.81,.16);b(0,1.04,-.12,2.72,1.72,.65,M);b(0,1.91,-.12,2.81,.15,.74,C);b(0,1.03,.24,2.73,.19,.45,P);for(let j=0;j<16;j++){b(-1.20+j*.16,1.16,.29,.145,.09,.38,W);if(j%7!==2&&j%7!==6)b(-1.12+j*.16,1.24,.19,.083,.08,.22,D)}
-  for(const k of [-1,1]){const cat=box(g,k*1.0,2.12,-.12,.39,.45,.21,C,true);cat.geometry=catEar;cat.rotation.y=Math.PI/2;ball(g,k*1.0,2.09,.035,.10,.10,.033,P);b(k*.98,1.64,.22,.46,.38,.075,C);face(k*.98,1.66,.275,.31)}
+  for(const k of [-1,1]){const cat=box(g,k*1.0,2.12,-.12,.39,.45,.21,C,true);cat.geometry=catEar;cat.rotation.z=-k*.16;const inner=box(g,k*1.0,2.13,-.037,.22,.27,.085,P,true);inner.geometry=catEar;inner.rotation.z=-k*.16;b(k*.98,1.64,.22,.46,.38,.075,C);face(k*.98,1.66,.275,.31)}
   for(let j=-1;j<=1;j++)b(j*.15,.29,.19,.09,.08,.28,Y);break
  case 'drums':{
   // Real bass drum, two mounted toms, cymbal stands and kick pedal.
