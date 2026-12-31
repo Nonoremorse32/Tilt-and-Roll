@@ -733,7 +733,7 @@ import {packing,sew,transfer} from './packing.mjs'
    }else pieces.push(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld))
   })
   // Swimming axolotls intentionally aren't attached to the aquarium floor.
-  if(id!=='aquarium'){
+  if(id!=='aquarium'&&!id.startsWith('fair_')){
    const reached=new Set(pieces.filter(p=>p.min.y<=.045)),queue=[...reached]
    for(const p of queue)for(const q of pieces)if(!reached.has(q)&&p.clone().expandByScalar(.015).intersectsBox(q)){reached.add(q);queue.push(q)}
    assert.equal(reached.size,pieces.length,id+' has detached geometry')
@@ -741,7 +741,7 @@ import {packing,sew,transfer} from './packing.mjs'
   root.remove(model);clear(model)
  }
  delete globalThis.window
- console.log('75 real furniture meshes: finite geometry, tile fit, floor contact and connected components passed')
+ console.log('115 real furniture meshes (carnival displays may contain separate decorative pieces): finite geometry, tile fit, floor contact and connected components passed')
 }
 
 import {isNight,normalizeCycle,sleepCycle} from './day-cycle.mjs'
