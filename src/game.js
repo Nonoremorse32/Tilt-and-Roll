@@ -73,10 +73,10 @@ function input(side,up){
  b=clamp(dead((up-zero[1]+540)%360-180)/23);
 }
 function sample(type,gx,gy,gz){
- if(!run||done||puppet.over||drag||(permissionAPI()&&!motionGranted)||![gx,gy,gz].every(Number.isFinite))return;
+ if(!run||done||puppet.over||drag||![gx,gy,gz].every(Number.isFinite))return;
  if(sensor&&sensor!==type&&performance.now()-stamp<900)return;
  if(sensor!==type)zero=null;
- sensor=type;stamp=performance.now();
+ sensor=type;stamp=performance.now();motionGranted=true;
  input(...axes(gx,gy,gz,screen.orientation?.angle??window.orientation??0));
  if(mode!=='tilt'){mode='tilt';label.textContent='Tilt active';$('reset').textContent='Recenter'}
 }
@@ -95,13 +95,18 @@ function listen(){
 }
 function touchMode(){mode='touch';label.textContent='Drag to steer · Optional tilt controls';$('reset').textContent='Enable tilt'}
 const permissionAPI=()=>[window.DeviceOrientationEvent,window.DeviceMotionEvent].find(api=>typeof api?.requestPermission==='function')
-let askingMotion=false,motionGranted=false
-async function enableTilt(){
+let askingMotion=false,motionGranted=false,motionAsked=false
+async function enableTilt(manual=false){
  if(askingMotion)return
  askingMotion=true
  try{
   const api=permissionAPI()
-  if(api&&!motionGranted){motionGranted=(await api.requestPermission())==='granted';if(!motionGranted){touchMode();return}}
+  if(api&&!motionGranted){
+   if(!manual&&(motionAsked||navigator.userActivation?.isActive===false)){touchMode();return}
+   motionAsked=true
+   motionGranted=(await api.requestPermission())==='granted'
+   if(!motionGranted){touchMode();return}
+  }
   mode='waiting';zero=null;stamp=performance.now();a=b=0;label.textContent='Checking motion…';$('reset').textContent='Enable tilt'
  }catch{touchMode()}finally{askingMotion=false}
 }
@@ -111,7 +116,7 @@ async function start(auto=false){
  $('start').disabled=true;
  $('restart').hidden=false
  if(!listening){listen();listening=true}
- $('intro').hidden=true;$('jump').hidden=false;$('reset').hidden=false;run=true;mode='waiting';label.textContent='Checking motion…';zero=null;stamp=performance.now();$('reset').textContent='Enable tilt';if(permissionAPI()&&!motionGranted)touchMode();
+ $('intro').hidden=true;$('jump').hidden=false;$('reset').hidden=false;run=true;mode='waiting';label.textContent='Checking motion…';zero=null;stamp=performance.now();$('reset').textContent='Enable tilt';if(permissionAPI()&&!motionGranted){if(!auto)void enableTilt();else touchMode();}
  const combo=links.find(([a,b])=>linked(powers,a,b))
  $('incoming').textContent=combo?'✦ '+combo[2]:cast[id][0]+'  ·  '+map.used.length+' / 3'
  $('incoming').hidden=false; $('stats').hidden=!shopping
@@ -154,7 +159,7 @@ function jump(){
 $('jump').onpointerdown=e=>{if(e.button===0){e.preventDefault();jump()}};
 $('jump').onclick=e=>{if(e.detail===0)jump()};
 
-$('reset').onclick=()=>{if(mode==='touch'||mode==='waiting')return enableTilt();zero=null;a=b=0;label.textContent='Centered · Tilt active'};
+$('reset').onclick=()=>{if(mode==='touch'||mode==='waiting')return enableTilt(true);zero=null;a=b=0;label.textContent='Centered · Tilt active'};
 window.addEventListener('orientationchange',()=>{zero=null;a=b=0});
 function touchSteer(e){const rect=deck.getBoundingClientRect();a=clamp((e.clientX-rect.left-rect.width/2)/(rect.width*.33));b=clamp((drag[1]-e.clientY)/95)}
 function stopDrag(){drag=null;a=b=0}
@@ -922,7 +927,7 @@ workshop((test=0)=>{
 if(/^#trial[1-5]$/.test(location.hash))practice=+location.hash.at(-1)
 function frame(now){
  requestAnimationFrame(frame);let dt=Math.min(.085,(now-last)/1000);last=now;
- if(!parts.length||paused())return;
+ if(!parts.length||paused()||askingMotion)return;
  if(run&&!done){
  if(!puppet.over&&mode!=='touch'&&now-stamp>2200){touchMode();if(!drag)a=b=0}
  acc+=dt*(puppet.over&&endTime<.38?.32:clock<slow?.44:1);while(!done&&acc>=1/120){step(1/120);acc-=1/120}
