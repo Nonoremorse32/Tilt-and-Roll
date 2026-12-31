@@ -655,9 +655,10 @@ import {packing,sew,transfer} from './packing.mjs'
 }
 
 {
- assert.equal(Object.keys(house.furniturePrices).length,75)
- assert.equal(Object.keys(house.catalog).length,76)
- const p=house.freshPlan(),s={floorPlan:p,coins:20000}
+ assert.equal(Object.keys(house.furniturePrices).length,115)
+ assert.equal(Object.keys(house.catalog).length,116)
+ const p=house.freshPlan(),s={floorPlan:p,coins:100000,records:{4:true}}
+ assert(!house.buyFurniture({coins:100000},'fair_carousel'))
  const names=new Set()
  for(const [id,cost] of Object.entries(house.furniturePrices)){
   assert(cost>=50);assert(!names.has(house.catalog[id][0]));names.add(house.catalog[id][0])
@@ -666,7 +667,7 @@ import {packing,sew,transfer} from './packing.mjs'
   assert(item&&house.canPlace(p,item),id)
  }
  for(const id of ['quilt','lilypad','rug'])assert(house.isRug({type:id}))
- console.log('All 75 unique catalog items, inventory, placement and prices passed')
+ console.log('All 115 unique catalog items, inventory, placement and prices passed')
 }
 
 
