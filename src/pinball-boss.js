@@ -21,7 +21,7 @@ let engine,clock=0,prev=performance.now(),acc=0,lastState='',announceUntil=0,par
 const extra=!practice&&save.team.includes(29)?1:0
 const team=()=>save.team?.length?[...save.team]:[0,1,3]
 const name=id=>cast[id]?.[0]??species[id-13]?.[0]??'Plush teammate'
-function nextCard(first=false){const id=team()[engine.s.serveIndex%team().length];ready.hidden=false;ready.classList.add('pbintro');ready.innerHTML='<div class="pbcard compact"><h2>'+(first?'The final attraction':'Next up: '+name(id))+'</h2><p>'+(first?'Launch your plushies into Jack! Spring off the toys and paddles to charge your attacks. Watch his massive hands!':'Jack has '+engine.s.hp+' stitches left. Keep your plush out of the chute.')+'</p><button id="pblaunch">Launch '+name(id)+'</button></div>';$('pblaunch').onclick=serve}
+function nextCard(first=false){const id=team()[engine.s.serveIndex%team().length];ready.hidden=false;ready.classList.add('pbintro');ready.innerHTML='<div class="pbcard compact"><h2>'+(first?'The final attraction':'Next up: '+name(id))+'</h2><p>'+(first?'Jack: Welcome, little prizes. Nobody leaves my carnival! Break his armor with charged hits, chain bumpers for powers, and recover lost limbs.':'Jack has '+engine.s.hp+' stitches left. Keep your plush out of the chute.')+'</p><button id="pblaunch">Launch '+name(id)+'</button></div>';$('pblaunch').onclick=serve}
 function reset(){engine=pinball(Math.random,extra,team());clock=0;acc=0;lastState='';particles=[];limbs=[];announceUntil=0;rewardDialog=false;nextCard(true);audio.pinballBoss?.()}
 function serve(){audio.unlock();if(engine.launch()){ready.hidden=true;sound('jump')}}
 function text(msg,t=1.8){$('pbannouncement').textContent=msg;$('pbannouncement').classList.add('show');announceUntil=clock+t}
@@ -31,10 +31,13 @@ function events(){
   if(e.kind==='launch'){text(name(e.id)+' joins the show!',1.3);burst(e.x,e.y,'#ffe298',13)}
   if(e.kind==='bumper'){sound('star');burst(e.x,e.y,'#b9ffeb',7)}
   if(e.kind==='charged'){sound('repair');burst(e.x,e.y,'#ffe6a0',12)}
-  if(e.kind==='hurt'){sound('hurt');text('JACK −2 STITCHES',1);burst(e.x,e.y,'#fff5db',22)}
+  if(e.kind==='hurt'){sound('hurt');text('JACK −'+(e.amount||2)+' STITCHES',1);burst(e.x,e.y,'#fff5db',22)}
+  if(e.kind==='armor'){sound('crash');text('ARMOR SHATTERED!',1);burst(e.x,e.y,'#ffd47e',35);navigator.vibrate?.(45)}
+  if(e.kind==='guard'){sound('repair');text('SAFETY NET!',1.5);burst(e.x,e.y,'#9dffe2',30)}
+  if(e.kind==='repair'){sound('repair');text('LIMB RECOVERED!',1.3)}
   if(e.kind==='blocked'){sound('crash');burst(e.x,e.y,'#93bff5',8)}
   if(e.kind==='phase'){sound('warn');text(engine.s.phase===2?'ACT II · Jack fights back!':'FINAL ACT · Double trouble!',2);burst(180,120,'#ffb1e5',35)}
-  if(e.kind==='multi'){sound('jump');burst(e.x,e.y,'#e8ffb7',30)}
+  if(e.kind==='multi'){text('MULTIBALL!',2);sound('jump');burst(e.x,e.y,'#e8ffb7',30)}
   if(e.kind==='warn'){sound('warn')}
   if(e.kind==='impact'){sound('crash');burst(e.x,e.y,'#ffcfa0',15)}
   if(e.kind==='tear'){sound('hurt');text(name(e.id)+' lost a limb!',1.25);burst(e.x,e.y,'#fff5db',28);burst(e.x,e.y,'#d36879',9);limbs.push({x:e.x,y:e.y,id:e.id,limb:e.limb,vx:(Math.random()-.5)*230,vy:-130,spin:0,life:1.2})}
@@ -55,7 +58,7 @@ function results(won){
   if(bossGift(wallet,29))earned.unshift(wallet.boxes.at(-1))
   if(!practice)persist()
  }
- ready.classList.remove('pbintro');ready.hidden=false;ready.innerHTML='<div class="pbcard"><canvas width="210" height="210" id="pbjack"></canvas><h2>'+(won?'JACKPOT!':'All plushies lost')+'</h2><p>'+(won?'Jack has taken his final bow. '+(practice?'Preview his collectible!':'Your prizes are waiting.'):'Jack still has '+s.hp+' stitches. Give it another go!')+'</p><b>'+s.score.toLocaleString()+' points</b>'+(earned.length?'<button id="pbprize">'+(practice?'Preview presents':'Open presents')+'</button>':'')+'<button id="pbtry">'+(won?'Play again':'Try again')+'</button><button id="pbexit">Return to shop</button></div>'
+ ready.classList.remove('pbintro');ready.hidden=false;ready.innerHTML='<div class="pbcard"><canvas width="210" height="210" id="pbjack"></canvas><h2>'+(won?'JACKPOT!':'All plushies lost')+'</h2><p>'+(won?'Jack collapses. A faded missing-child ticket slips from his costume. '+(practice?'Preview his collectible!':'Your prizes are waiting.'):'Jack still has '+s.hp+' stitches. Give it another go!')+'</p><b>'+s.score.toLocaleString()+' points</b>'+(earned.length?'<button id="pbprize">'+(practice?'Preview presents':'Open presents')+'</button>':'')+'<button id="pbtry">'+(won?'Play again':'Try again')+'</button><button id="pbexit">Return to shop</button></div>'
  portrait($('pbjack'),29)
  $('pbtry').onclick=reset;$('pbexit').onclick=()=>travel()
  if(earned.length)$('pbprize').onclick=()=>{const boss=earned.filter(g=>g.boss),regular=earned.filter(g=>!g.boss),end=()=>{if(!practice)persist();$('pbprize')?.remove()}
@@ -65,7 +68,7 @@ function results(won){
 }
 function state(){
  const s=engine.s
- $('pbphase').textContent=['ACT I · THE SHOW','ACT II · JACK STRIKES','ACT III · DOUBLE TROUBLE'][s.phase-1]
+ $('pbphase').textContent=['ACT I · THE SHOW','ACT II · JACK STRIKES','ACT III · DOUBLE TROUBLE'][s.phase-1]+' · ARMOR '+s.armor[s.phase-1]+(s.combo>1?' · ×'+s.combo:'')
  $('pbhealth').style.width=100*s.hp/s.max+'%'
  $('pbscore').textContent=s.score.toLocaleString()
  $('pblives').textContent='●'.repeat(s.balls)+'○'.repeat(Math.max(0,3-s.balls))+' PLUSHIES'
