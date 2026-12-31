@@ -91,3 +91,10 @@
 #shop .scraps .browse b{white-space:nowrap;min-width:65px}
 #shop .scraps .browse button{width:25%;font-size:22px;padding:5px}
 #shop .scraps a{display:block;padding:12px}
+
+#shop .furnitureCatalog{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch}
+#shop .furnitureCatalog button{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:6px;margin:0;padding:10px 6px;background:#fff8e9;color:#533447;border:1px solid #ebc6a8;box-shadow:0 3px #d4a78b;border-radius:16px;min-width:0}
+#shop .furnitureCatalog img{width:100%;max-width:148px;aspect-ratio:1;object-fit:contain;display:block;pointer-events:none;background:radial-gradient(ellipse,#fffdf5,#f5e1d6);border-radius:12px}
+#shop .furnitureCatalog b{font-size:13px;line-height:1.2;min-height:2.4em;display:flex;align-items:center}
+#shop .furnitureCatalog strong{font-size:17px;color:#286c62}
+#shop .furnitureCatalog button:disabled{opacity:.65}

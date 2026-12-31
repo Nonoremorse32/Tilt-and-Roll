@@ -22,7 +22,8 @@ const names=['Shop','Animals','Gifts','Team','Medals','Test','Scrapbook','Upgrad
 const D=document.createElement('dialog')
 D.id='shop';document.body.append(D)
 let page=0,msg='',mode=0,detail=null,computer=false
-export function openComputer(){computer=true;page=8;detail=null;msg='';draw();if(!D.open)D.showModal()}
+let productPreview=()=>''
+export function openComputer(preview){if(preview)productPreview=preview;computer=true;page=8;detail=null;msg='';draw();if(!D.open)D.showModal()}
 export const paused=()=>D.open
 const btn=(a,label,off=false)=>'<button data-act="'+a+'" '+(off?'disabled':'')+'>'+label+'</button>'
 const image=id=>'<canvas width="300" height="340" data-pet="'+id+'"></canvas>'
@@ -43,8 +44,9 @@ function draw(){
  }else if(page===10){
   html='<h2>Gift shop</h2><p>Each mystery gift contains three matching-rarity parts.</p>'+btn('buy','Buy a Level '+s.level+' present · $75',s.coins<75)
  }else if(page===8){
-  html='<h2>Furniture boutique</h2><p>Shop appeal: '+(appeal(s.floorPlan)*100).toFixed(2)+'% · Purchased furniture earns tips only while placed.</p>'
-  for(const [key,cost] of Object.entries(furniturePrices))html+='<h3>'+catalog[key][0]+'</h3><p>'+catalog[key][1]+' × '+catalog[key][2]+' · +'+(cost*.01).toFixed(2)+'% appeal</p>'+btn('furn_'+key,'Buy · $'+cost,s.coins<cost)
+  html='<div class="furnitureCatalog">'
+  for(const [key,cost] of Object.entries(furniturePrices).sort((a,b)=>a[1]-b[1]))html+=btn('furn_'+key,productPreview(key)+'<b>'+catalog[key][0]+'</b><strong>$'+cost+'</strong>',s.coins<cost)
+  html+='</div>'
  }else if(page===7){
   html='<h2>Permanent upgrades</h2><p>Mission 1 · All five levels share upgrades. Future missions unlock separately.</p>'
   for(let i=0;i<upgradeCatalog.length;i++){if([0,4,8,12,16].includes(i))html+='<h3>'+({0:'Movement',4:'Survival',8:'Loot',12:'Workshop',16:'Business'}[i])+'</h3>';const n=perk(s,i),max=i===7?1:5;html+='<p><b>'+upgradeCatalog[i][0]+'</b> · '+n+'/'+max+'<br>'+upgradeCatalog[i][1]+'</p>'+btn('perk'+i,i===19?'Coming with display shelves':n===max?'Fully upgraded':'Upgrade · $'+perkCost(s,i),i===19||n===max||s.coins<perkCost(s,i)||(i<12&&!s.ticket))}
@@ -130,7 +132,7 @@ export function workshop(start,canTravel=()=>true){
    s.team[mode]=n;mode=(mode+1)%3
   }
   if(a==='renovate'&&computer&&s.coins>=roomPrice){s.coins-=roomPrice;const p=s.floorPlan??=freshPlan();p.stock++;msg='Room purchased! Place it in Build mode.'}
-  if(a.startsWith('furn_')&&buyFurniture(s,a.slice(5)))msg='Purchased! Find it in Build mode.'
+  if(a.startsWith('furn_')){const key=a.slice(5);if(confirm('Buy '+catalog[key][0]+' for $'+furniturePrices[key]+'?')&&buyFurniture(s,key))msg='Purchased! Find it in Build mode.'}
   if(a.startsWith('perk')&&(n>=12||s.ticket)&&buyPerk(s,n))msg='Permanent upgrade purchased!'
   if(a==='keep'&&assemble(s,detail))msg='Unlocked! Choose this plush in Team.'
   if(a==='buy'&&s.coins>=75){s.coins-=75;s.boxes.push({rank:rarity(s.level,false,Math.random(),s)});msg='Added one mystery present.'}

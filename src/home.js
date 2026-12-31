@@ -220,7 +220,7 @@ function preview(type){
  const px=new Uint8Array(148*148*4);renderer.readRenderTargetPixels(dest,0,0,148,148,px)
  renderer.setRenderTarget(null);dest.dispose();clear(s)
  const c=document.createElement('canvas');c.width=c.height=148
- const ctx=c.getContext('2d');ctx.putImageData(new ImageData(new Uint8ClampedArray(px.buffer),148),0,0)
+ const ctx=c.getContext('2d');const flipped=new Uint8ClampedArray(px.length);for(let y=0;y<148;y++)flipped.set(px.subarray(y*592,(y+1)*592),(147-y)*592);ctx.putImageData(new ImageData(flipped,148),0,0)
  return previews[type]='<img alt="" src="'+c.toDataURL()+'">'
 }
 function stock(){
@@ -437,7 +437,7 @@ function arrive(){
  }
  
  if(['counter','shelf','bench'].includes(item?.type)){keys.clear();store.visit(item)}
- else if(item?.type==='desk'){undoStack=[];openComputer()}
+ else if(item?.type==='desk'){undoStack=[];openComputer(preview)}
 }
 function advance(dt){
  const pos=player.g.position
