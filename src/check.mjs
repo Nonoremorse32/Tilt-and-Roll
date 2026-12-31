@@ -879,7 +879,7 @@ console.log('Four unique full-length carnival courses, progressive threats, them
  }
  assert(wins>=3,'Circus boss must be winnable by correctly timed paddles');assert(tears>0&&attacks.size===3&&multi);const custom=pinball(()=>.5,0,[1,3,0]);custom.launch();assert.equal(custom.s.active[0].id,1)
  const no=pinball(()=>.5);no.launch();for(let j=0;j<240*90&&no.s.state!=='lost';j++){if(no.s.state==='ready')no.launch();no.tick(1/240);no.s.events.length=0}
- assert(no.s.state==='lost','No input must eventually lose')
+ assert(no.s.state==='lost','No input must eventually lose');assert.equal(no.s.hp,no.s.max,'Passive bounces must not damage Jack before the player uses a flipper')
  const prize=prizes.fresh();prize.carnivalRecords=[1,1,1,1,1]
  assert(prizes.bossGift(prize,29));assert(!prizes.bossGift(prize,29));assert.deepEqual(prizes.openBox(prize,0),[29,6]);assert(!prizes.bossGift(prize,29));assert(!prizes.assemble(prize,29,true));assert.equal(prizes.price(prize,29),0)
  console.log('Circus paddles, plush damage, three attacks, phases, multiball, win/loss and one-time protected collectible passed; '+wins+'/10 automated wins')

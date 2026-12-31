@@ -10,7 +10,7 @@ const practice=!location.hash.includes('-run')
 const audio=window.plushAudio
 document.querySelector('main').style.display='none'
 const root=document.createElement('div');root.id='jackpot';document.body.append(root)
-root.innerHTML=`<header class="pbtop"><button id="pbmenu" aria-label="Menu">☰</button><div><small>M2 · BOSS</small><strong>Jackpot Jack</strong></div><button id="pbrestart" aria-label="Restart battle">↻</button></header>
+root.innerHTML=`<header class="pbtop"><button id="pbmenu" aria-label="Menu">☰</button><div><small>M2 · BOSS · v71</small><strong>Jackpot Jack</strong></div><button id="pbrestart" aria-label="Restart battle">↻</button></header>
 <div class="pbstatus"><div class="pbhealth"><span id="pbphase">Phase 1 / 3</span><div><i id="pbhealth"></i></div></div><div class="pbscore"><b id="pbscore">0</b><small id="pblives">● ● ●</small></div></div>
 <div class="pbfield"><canvas id="pbcanvas" width="720" height="1320" aria-label="Circus showdown: launch your plushies at Jackpot Jack"></canvas><div id="pbannouncement" aria-live="polite"></div><div id="pbready"></div></div>
 <div class="pbcontrols"><button id="pbleft" aria-label="Left flipper"><span>↖</span> LEFT</button><button id="pbright" aria-label="Right flipper">RIGHT <span>↗</span></button></div>`
@@ -21,8 +21,8 @@ let engine,clock=0,prev=performance.now(),acc=0,lastState='',announceUntil=0,par
 const extra=!practice&&save.team.includes(29)?1:0
 const team=()=>save.team?.length?[...save.team]:[0,1,3]
 const name=id=>cast[id]?.[0]??species[id-13]?.[0]??'Plush teammate'
-function nextCard(first=false){const id=team()[engine.s.serveIndex%team().length];ready.hidden=false;ready.classList.add('pbintro');ready.innerHTML='<div class="pbcard compact"><h2>'+(first?'The final attraction':'Next up: '+name(id))+'</h2><p>'+(first?'Jack: Welcome, little prizes. Nobody leaves my carnival! Break his armor with charged hits, chain bumpers for powers, and recover lost limbs.':'Jack has '+engine.s.hp+' stitches left. Keep your plush out of the chute.')+'</p><button id="pblaunch">Launch '+name(id)+'</button></div>';$('pblaunch').onclick=serve}
-function reset(){engine=pinball(Math.random,extra,team());clock=0;acc=0;lastState='';particles=[];limbs=[];announceUntil=0;rewardDialog=false;nextCard(true);audio.pinballBoss?.()}
+function nextCard(first=false){const id=team()[engine.s.serveIndex%team().length];ready.hidden=false;ready.classList.add('pbintro');ready.innerHTML='<div class="pbcard compact"><h2>'+(first?'The final attraction':'Next up: '+name(id))+'</h2><p>'+(first?'Jack: Welcome, little prizes. Nobody leaves my carnival! Tap the flipper just before your plush reaches it. Charged hits crack Jack’s armor; then aim for the glowing stitch. Chain bumpers for a safety net, and alternate buttons if he grabs you.':'Jack has '+engine.s.hp+' stitches left. Keep your plush out of the chute.')+'</p><button id="pblaunch">Launch '+name(id)+'</button></div>';$('pblaunch').onclick=serve}
+function reset(){for(const id of ['pbleft','pbright'])$(id).classList.remove('held');engine=pinball(Math.random,extra,team());clock=0;acc=0;lastState='';particles=[];limbs=[];announceUntil=0;rewardDialog=false;nextCard(true);audio.pinballBoss?.()}
 function serve(){audio.unlock();if(engine.launch()){ready.hidden=true;sound('jump')}}
 function text(msg,t=1.8){$('pbannouncement').textContent=msg;$('pbannouncement').classList.add('show');announceUntil=clock+t}
 function burst(x,y,col,n=14){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=40+Math.random()*145;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.35+Math.random()*.45,col})}}
@@ -35,11 +35,11 @@ function events(){
   if(e.kind==='attraction'){sound('star');burst(e.x,e.y,'#ffe6a0',12);text(({wheel:'FERRIS BOOST',cups:'TEACUP SPIN',ramp:'COASTER LAUNCH',gallery:'TARGET BONUS',prize:'PRIZE SHIELD'})[e.prop],.9)}
   if(e.kind==='catch'){sound('warn');text('CAUGHT! Alternate LEFT / RIGHT!',2.4)}
   if(e.kind==='escape'){sound('repair');text('ESCAPED!',1)}
-  if(e.kind==='armor'){sound('crash');text('ARMOR SHATTERED!',1);burst(e.x,e.y,'#ffd47e',35);navigator.vibrate?.(45)}
+  if(e.kind==='armor'){sound('crash');text(engine.s.armor[engine.s.phase-1]?'ARMOR CRACKED · '+engine.s.armor[engine.s.phase-1]+' LEFT':'ARMOR SHATTERED!',1.25);burst(e.x,e.y,'#ffd47e',35);navigator.vibrate?.(45)}
   if(e.kind==='guard'){sound('repair');text('SAFETY NET!',1.5);burst(e.x,e.y,'#9dffe2',30)}
   if(e.kind==='repair'){sound('repair');text('LIMB RECOVERED!',1.3)}
   if(e.kind==='blocked'){sound('crash');burst(e.x,e.y,'#93bff5',8)}
-  if(e.kind==='phase'){sound('warn');text(engine.s.phase===2?'ACT II · Jack fights back!':'FINAL ACT · Double trouble!',2);burst(180,120,'#ffb1e5',35)}
+  if(e.kind==='phase'){sound('warn');text(engine.s.phase===2?'ACT II · Moving gates!':'FINAL ACT · Dodge the saw!',2);burst(180,120,'#ffb1e5',35)}
   if(e.kind==='multi'){text('MULTIBALL!',2);sound('jump');burst(e.x,e.y,'#e8ffb7',30)}
   if(e.kind==='warn'){sound('warn')}
   if(e.kind==='impact'){sound('crash');burst(e.x,e.y,'#ffcfa0',15)}
@@ -71,7 +71,7 @@ function results(won){
 }
 function state(){
  const s=engine.s
- $('pbphase').textContent=['ACT I · THE SHOW','ACT II · JACK STRIKES','ACT III · DOUBLE TROUBLE'][s.phase-1]+' · ARMOR '+s.armor[s.phase-1]+(s.combo>1?' · ×'+s.combo:'')
+ $('pbphase').textContent=['ACT I · THE SHOW','ACT II · JACK STRIKES','ACT III · DOUBLE TROUBLE'][s.phase-1]+' · ARMOR '+s.armor[s.phase-1]+(s.combo>1?' · ×'+s.combo:'')+(s.guard>0?' · NET':'')
  $('pbhealth').style.width=100*s.hp/s.max+'%'
  $('pbscore').textContent=s.score.toLocaleString()
  $('pblives').textContent='●'.repeat(s.balls)+'○'.repeat(Math.max(0,3-s.balls))+' PLUSHIES'
@@ -81,7 +81,7 @@ function state(){
   lastState=s.state
  }
  if(s.state==='won'&&s.time-s.winTime>1.45)results(true)
- if(s.caught){$('pbannouncement').textContent='ESCAPE · '+s.caught.hits+'/5 · '+s.caught.time.toFixed(1)+'s';$('pbannouncement').classList.add('show')}
+ if(s.caught){$('pbannouncement').textContent='TAP '+(s.caught.last===0?'RIGHT':s.caught.last===1?'LEFT':'LEFT / RIGHT')+' · '+s.caught.hits+'/5 · '+s.caught.time.toFixed(1)+'s';$('pbannouncement').classList.add('show')}
  if(!s.caught&&clock>announceUntil)$('pbannouncement').classList.remove('show')
 }
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.06,(now-prev)/1000);prev=now;if(paused()||document.querySelector('dialog[open]')||document.hidden)return;clock+=dt;acc+=dt

@@ -166,7 +166,8 @@ export function arenaArtist(canvas){
   }}))]
   drawables.sort((a,b)=>a.y-b.y).forEach(d=>d.draw())
   paddles(s,t)
-  if(s.phase>1&&!s.armor[s.phase-1]){const w=engine.weak();oval(w.x,w.y,19,13,'#fff1a544','#fff3a0',2);text(w.name,w.x,w.y-19,9)}
+  if(s.phase>1&&!s.armor[s.phase-1]&&s.state==='play'){const w=engine.weak(),glow=19+sin(t*8)*3;oval(w.x,w.y,glow+5,glow*.75,'#fff1a533','#fff3a0',2);oval(w.x,w.y,glow-3,glow*.55,'#fff1a544','#fff3a0',2);text('HIT '+w.name,w.x,w.y-22,10,'#fff6ad')}
+  if(s.caught){const b=s.caught.ball;oval(b.x,b.y,23,23,'#ffb1e32b','#ffde9b',2);for(let k=0;k<5;k++)star(b.x+(k-2)*10,b.y+34,4,k<s.caught.hits?'#a5ffdb':'#f6b4b5')}
   if(s.hp<=4&&s.state==='play'){c.fillStyle='rgba(90,0,35,.15)';c.fillRect(0,0,360,660);text('FINAL STAND',180,100,17,'#ffb2be')}
   for(let i=0;i<3;i++){const x=j.x+(i-1)*35,y=j.y+36;if(i<s.armor[s.phase-1]){shadow(x,y,17,9);rr(x-15,y-12,30,25,7,grad(x-15,y-12,30,25,'#ffe5a1','#ad704c'),'#fff0bd',2);star(x,y,9,'#b16c8b')}else{line(x-10,y-5,x+9,y+6,'#78445c',3);line(x+7,y-9,x-4,y+9,'#78445c',2)}}
   for(const p of s.pickups){oval(p.x,p.y,17+sin(t*8)*2,17,'#8bffe044','#c8ffdd',2);c.save();c.translate(p.x,p.y);c.scale(9,9);if(p.id>=13)model(c,p.limb,p.id);else plushPart(c,p.limb,p.id);c.restore()}
