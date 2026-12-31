@@ -193,15 +193,15 @@ export function detailed(g,t,H){
  case 'cloudbench':base(2.5,.8);for(let j=0;j<5;j++)e((j-2)*.45,.65,-.1,.65,.65,.65,j%2?cream:blue);b(0,.48,.12,2.3,.2,.7,pink);break
  case 'cushion':c(0,.32,0,.43,.55,pink);for(let j=0;j<8;j++){let a=j*Math.PI/4;rod([0,.61,0],[.38*Math.cos(a),.61,.38*Math.sin(a)],.035,cream)}break
  case 'arch':base(2.7,.65);for(let x of [-1.05,1.05]){c(x,1.05,0,.14,1.8,plum);for(let j=0;j<5;j++)c(x,.4+j*.3,0,.15,.12,cream)}for(let j=0;j<13;j++){let a=j*Math.PI/12;e(1.05*Math.cos(a),1.85+1.05*Math.sin(a),0,.3,.3,.28,j%2?pink:cream)}jewel(0,3,0);break
- case 'lamppost':base(.6,.6);pole(0,0,2);e(0,2.25,0,.45,.48,.45,gold);canopy(2.55,.65);break
+ case 'lamppost':base(.6,.6);pole(0,0,2);e(0,2.25,0,.22,.24,.22,cream);for(let j=0;j<6;j++){let a=j*Math.PI/3;rod([.17*Math.cos(a),2.04,.17*Math.sin(a)],[.17*Math.cos(a),2.46,.17*Math.sin(a)],.025,plum)}c(0,2.02,0,.42,.09,gold);canopy(2.48,.65);break
  case 'flags':base(2.5,.5);for(let x of [-1,1])pole(x,0,1.9);for(let j=0;j<7;j++){let x=(j-3)*.29,y=1.9-.3*(1-Math.abs(x));rod([x-.14,y,0],[x+.14,y,0],.018,gold);let o=b(x,y-.14,0,.23,.26,.035,j%2?pink:mint);o.rotation.z=.15*Math.sign(x)}break
- case 'clock':base(.65,.65);c(0,.75,0,.13,1.2,plum);let dial=c(0,1.5,0,.43,.13,cream);dial.rotation.x=Math.PI/2;rod([0,1.5,.1],[0,1.78,.1],.025,plum);rod([0,1.5,.1],[.2,1.42,.1],.025,plum);break
+ case 'clock':base(.65,.65);c(0,.75,0,.13,1.2,plum);let dial=c(0,1.5,0,.43,.13,cream);dial.rotation.x=Math.PI/2;rod([0,1.5,.1],[0,1.78,.1],.025,plum);rod([0,1.5,.1],[.2,1.42,.1],.025,plum);for(let j=0;j<12;j++){let a=j*Math.PI/6;e(.18*Math.cos(a),1.5+.18*Math.sin(a),.09,.014,.014,.014,plum)}break
  case 'trophy':base(.65,.65);c(0,.65,0,.12,.75,gold);e(0,1.13,0,.65,.65,.5,gold);for(let x of [-.36,.36])r(x,1.12,0,.2,.055,gold);jewel(0,1.2,.3,cream);break
  case 'mask':base(.65,.65);pole(0,0,1.3);e(0,1.45,0,.8,.42,.17,plum);for(let x of [-.2,.2])e(x,1.48,.1,.19,.12,.05,cream);jewel(0,1.68,0);break
  case 'music':c(0,.2,0,.4,.35,plum);pole(0,0,.8);canopy(1.2,.8);for(let j=0;j<3;j++){let a=j*2.094;e(.26*Math.cos(a),.65,.26*Math.sin(a),.25,.22,.2,pink)}break
  case 'star':base(.65,.65);rod([0,.3,0],[.1,1.15,0],.055,gold);star(g,.1,1.35,0,.5,gold);for(let j=0;j<3;j++)jewel(-.3+j*.25,.65+j*.2,0,pink);break
  case 'candyplant':pot(0,0,0,.34,.45,plum);for(let j=0;j<5;j++){let x=(j-2)*.14;stem(x,.45,0,.45+j%2*.2);f(x,.9+j%2*.2,0,.22,j%2?mint:pink)}break
- case 'moon':base(.6,.6);pole(0,0,1.6);rod([-.4,1.8,0],[.4,1.8,0],.035,gold);for(let j=0;j<3;j++){let x=(j-1)*.28;rod([x,1.8,0],[x,1.25-j%2*.2,0],.012,cream);jewel(x,1.15-j%2*.2,0,j%2?pink:gold)}break
+ case 'moon':base(.6,.6);pole(0,0,1.6);const crescent=new THREE.Shape();crescent.absarc(0,0,.28,Math.PI*.35,Math.PI*1.65,false);crescent.quadraticCurveTo(-.06,0,.127,.25);crescent.closePath();sculpt(softExtrude(crescent,.07,.025),0,1.47,.06,1,1,1,gold);rod([-.4,1.8,0],[.4,1.8,0],.035,gold);for(let j=0;j<3;j++){let x=(j-1)*.28;rod([x,1.8,0],[x,1.25-j%2*.2,0],.012,cream);jewel(x,1.15-j%2*.2,0,j%2?pink:gold)}break
  }
  return true
  }
