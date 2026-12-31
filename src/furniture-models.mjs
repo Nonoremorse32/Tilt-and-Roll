@@ -11,15 +11,29 @@ starShape.closePath()
 const starGeo=softExtrude(starShape,.20,.045)
 const heartShape=new THREE.Shape();heartShape.moveTo(0,-.82);heartShape.bezierCurveTo(-.18,-.65,-.85,-.20,-.82,.27);heartShape.bezierCurveTo(-.80,.72,-.30,.83,0,.42);heartShape.bezierCurveTo(.30,.83,.80,.72,.82,.27);heartShape.bezierCurveTo(.85,-.20,.18,-.65,0,-.82);heartShape.closePath()
 const heartGeo=softExtrude(heartShape,.32,.09)
-const moonShape=new THREE.Shape();moonShape.moveTo(0,.94)
-moonShape.bezierCurveTo(.74,.86,1.05,.32,.88,-.20)
-moonShape.bezierCurveTo(.74,-.73,.31,-.92,0,-.94)
-moonShape.bezierCurveTo(.44,-.51,.48,.49,0,.94);moonShape.closePath()
-const moonGeo=softExtrude(moonShape,.26,.055)
 const archGeos=Array.from({length:5},(_,j)=>new THREE.TorusGeometry(.76-j*.125,.069,12,40,Math.PI))
 const taperedPot=new THREE.CylinderGeometry(.5,.37,1,32)
 const cupcakeLiner=new THREE.CylinderGeometry(.5,.36,1,40)
-const umbrellaFold=new THREE.ConeGeometry(.5,1,10)
+const lathe=(points)=>new THREE.LatheGeometry(points.map(([r,y])=>new THREE.Vector2(r,y)),48)
+const washBowl=lathe([[0,0],[.19,0],[.245,.026],[.325,.075],[.405,.15],[.455,.225],[.456,.263],[.439,.282],[.402,.283],[.383,.26],[.350,.19],[.288,.13],[.19,.083],[.072,.069],[0,.069]])
+const umbrellaVase=lathe([[0,0],[.251,0],[.275,.035],[.285,.13],[.285,.58],[.299,.72],[.322,.745],[.322,.78],[.302,.802],[.265,.802],[.263,.758],[.255,.72],[.245,.18],[.226,.065],[0,.065]])
+// Fabric follows a tapered folded profile with small radial pleats.
+function foldedUmbrellaGeo(){
+ const rings=24,steps=36,p=[],idx=[]
+ for(let i=0;i<=rings;i++){const t=i/rings
+  const radius=(.025+.46*Math.pow(Math.sin(Math.PI*t*.90),1.18))*(t<.91?1:1-.67*(t-.91)/.09)
+  for(let j=0;j<=steps;j++){const a=j/steps*2*Math.PI,r=radius*(1+.09*Math.cos(a*9));p.push(Math.cos(a)*r,t,Math.sin(a)*r)}
+ }
+ for(let i=0;i<rings;i++)for(let j=0;j<steps;j++){const a=i*(steps+1)+j,b=a+1,c=a+steps+1,d=c+1;idx.push(a,c,b,b,c,d)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(idx);g.computeVertexNormals();return g
+}
+const umbrellaFold=foldedUmbrellaGeo()
+const shellPath=new THREE.Shape();shellPath.moveTo(0,-.4)
+shellPath.bezierCurveTo(-.24,-.37,-.66,.15,-.5,.45)
+shellPath.bezierCurveTo(-.39,.62,-.18,.54,0,.57)
+shellPath.bezierCurveTo(.18,.54,.39,.62,.5,.45)
+shellPath.bezierCurveTo(.66,.15,.24,-.37,0,-.4);shellPath.closePath()
+const shellRelief=softExtrude(shellPath,.11,.04)
 // Tapered, curved leaves and tulip petals, with both faces and a subtly rounded surface.
 function botanicalGeo(petal=false){
  const vertices=[],indices=[],segments=16,across=8,plane=(segments+1)*(across+1)
@@ -152,16 +166,25 @@ export function detailed(g,t,H){
  case 'coffee':feet(1.65,1.65,.28);c(0,.65,0,.92,.25,A);c(0,.80,0,.88,.08,0xf0c287);for(let j=0;j<9;j++){let a=j*2.4; e(Math.cos(a)*(.28+j*.05),.85,Math.sin(a)*(.28+j*.05),.10,.027,.08,D)}break
  case 'tea':c(0,.12,0,.8,.17,C);e(0,.49,0,.60,.47,.60,P);r(.63,.63,0,.28,.085,R);c(0,.99,0,.92,.17,C);cup(0,1.2,0,M);break
  case 'ottoman':{
-  // Bunny umbrella stand: a ceramic opening with two closed umbrellas.
-  c(0,.055,0,.335,.105,L);e(0,.36,0,.34,.33,.32,C);c(0,.59,0,.31,.15,C)
-  c(0,.665,0,.265,.025,D);r(0,.665,0,.276,.047,P).rotation.x=-Math.PI/2
-  face(0,.41,.302,.52);for(const k of [-1,1]){const q=e(k*.22,.69,.20,.12,.23,.12,C);q.rotation.z=-k*.21;e(k*.22,.72,.287,.066,.14,.037,P).rotation.z=-k*.21}
-  for(const [x,z,h,color] of [[-.14,-.045,1.22,L],[.14,-.10,1.46,M]]){
-   const a=[x*.55,.46,z],tip=[x,h+.05,z-.035];rod(a,tip,.028,A)
-   // Closed umbrella canopy narrows upward to its wrap; the handle curves.
-   const cover=sculpt(umbrellaFold,x,.90+(h-1.22)*.49,z,.25,.64+(h-1.22)*.12,.25,color);cover.rotation.z=Math.PI-x*.25
-   c(x,1.01+(h-1.22)*.5,z,.076,.054,C)
-   chain(Array.from({length:9},(_,j)=>{const q=Math.PI*j/8;return [x+.105*(1-Math.cos(q)),h+.055+.105*Math.sin(q),z-.035]}),.028,R)
+  // A proper hollow ceramic umbrella stand, three usable-looking full-size umbrellas.
+  c(0,.065,0,.314,.13,L)
+  sculpt(umbrellaVase,0,.06,0,1,1,1,C)
+  r(0,.84,0,.298,.035,P).rotation.x=-Math.PI/2
+  e(0,.42,.271,.214,.155,.048,0xffead1);face(0,.435,.315,.60)
+  for(const k of [-1,1]){
+   const q=e(k*.209,.80,.18,.11,.24,.115,C);q.rotation.z=-k*.17
+   e(k*.209,.835,.275,.066,.155,.040,P).rotation.z=-k*.17
+  }
+  // All three shafts reach the bottom of the holder. Their folded fabric
+  // overlaps naturally just above the narrow opening, with staggered handles.
+  for(const [x,z,h,color,handle,flip] of [[-.129,.025,1.74,L,R,-1],[.125,.045,1.89,M,D,1],[.006,-.145,1.57,0xffa8b7,0x977252,-1]]){
+   rod([x,.12,z],[x,h,z],.023,A)
+   const height=h-.34
+   sculpt(umbrellaFold,x,.15,z,.258,height,.258,color)
+   c(x,.15+height*.68,z,.119,.050,C)
+   c(x,h-.16,z,.043,.09,handle)
+   chain(Array.from({length:11},(_,j)=>{const q=Math.PI*j/10;return [x+flip*.083*(1-Math.cos(q)),h+.083*Math.sin(q),z]}),.03,handle)
+   rod([x+flip*.166,h,z],[x+flip*.166,h-.075,z],.03,handle)
   }
   break}
  case 'cake':{
@@ -179,7 +202,28 @@ export function detailed(g,t,H){
   rod([.89,.72,-.69],[.89,1.12,-.69],.065,S);rod([.89,1.12,-.69],[.89,1.12,-.40],.065,S);rod([.89,1.12,-.40],[.89,1.03,-.36],.065,S);e(.62,.83,-.70,.09,.08,.09,Y)
   for(let j=0;j<9;j++)e(-.33+j*.16,.77+(j%3)*.07,-.17+.22*Math.sin(j*2),.15,.12,.15,W)
   e(-.81,.89,.31,.27,.19,.22,Y);e(-.82,1.10,.32,.18,.19,.18,Y);e(-.82,1.06,.49,.13,.06,.11,0xf58d48);for(const k of [-1,1])e(-.82+k*.09,1.15,.47,.035,.045,.025,D);break}
- case 'sink':c(0,.09,0,.35,.18,A);e(0,.43,0,.22,.39,.23,C);e(0,.87,0,.46,.21,.43,P);c(0,1.005,0,.34,.035,B);r(0,1.03,0,.35,.057,C).rotation.x=-Math.PI/2;rod([0,.98,-.28],[0,1.28,-.28],.045,S);rod([0,1.28,-.28],[0,1.28,-.04],.045,S);rod([0,1.28,-.04],[0,1.20,-.02],.045,S);for(const k of [-1,1])e(k*.17,1.06,-.27,.077,.05,.065,Y);for(let j=-2;j<=2;j++)e(j*.16,.88,.38,.095,.14,.06,C);break
+ case 'sink':{
+  // Rounded ceramic pedestal and a truly hollow, oval washbasin.
+  e(0,.075,0,.325,.075,.286,C);c(0,.155,0,.235,.10,C)
+  e(0,.43,0,.175,.33,.18,0xfff5e2);e(0,.68,0,.235,.13,.21,C)
+  sculpt(washBowl,0,.755,0,1,1,.87,W)
+  // A soft rose band echoes the shell shape without covering the open sink.
+  const accent=r(0,.974,0,.434,.025,P);accent.rotation.x=-Math.PI/2;accent.scale.y=.87
+  const rim=r(0,1.025,0,.420,.037,W);rim.rotation.x=-Math.PI/2;rim.scale.y=.87
+  // Basin floor and drain are visibly below the lip rather than painted on top.
+  c(0,.829,0,.057,.015,S);c(0,.839,0,.036,.012,D)
+  for(let j=0;j<4;j++){const a=j*Math.PI/2;e(.019*Math.cos(a),.847,.019*Math.sin(a),.007,.004,.007,S)}
+  b(0,1.006,-.294,.43,.074,.169,W);c(0,1.054,-.32,.074,.065,S)
+  chain([[0,1.055,-.32],[0,1.185,-.32],[0,1.247,-.30],[0,1.281,-.245],[0,1.275,-.17],[0,1.238,-.118],[0,1.196,-.105]],.041,S)
+  c(0,1.187,-.104,.046,.058,S);c(0,1.154,-.104,.028,.009,D)
+  for(const k of [-1,1]){
+   c(k*.155,1.054,-.300,.065,.060,S);e(k*.155,1.104,-.300,.073,.043,.062,C)
+   e(k*.155,1.145,-.300,.032,.012,.031,k<0?P:B)
+  }
+  // Small sculpted shell emblem, flush against the base.
+  sculpt(shellRelief,0,.45,.166,.245,.25,.13,P)
+  for(let j=-1;j<=1;j++)rod([0,.381,.184],[j*.082,.54,.184],.009,C)
+  break}
  case 'fridge':cabinet(1.8,2.28,.72,P);b(0,1.69,.375,1.68,1.26,.12,0xffc5c4);b(0,.66,.375,1.68,.61,.12,C);for(const y of [.68,1.75]){b(-.64,y,.47,.12,y<1?.30:.52,.10,R);b(-.64,y+.10,.43,.12,.08,.10,Y)}for(let j=0;j<3;j++){const x=.25+j*.18,y=1.97-j*.20;heart(x,y,.448,.16,R);for(let k=-1;k<=1;k++)e(x+k*.035,y+.025,.476,.012,.017,.012,Y);e(x,y+.10,.45,.055,.045,.03,G)}break
  case 'stove':cabinet(1.82,1.03,.76,M);b(0,.65,.385,1.52,.7,.09,C);b(0,.69,.44,1.24,.44,.04,D);b(0,.97,.48,1.22,.07,.10,Y);for(const k of [-1,1]){c(k*.47,1.31,0,.24,.05,D);r(k*.47,1.36,0,.18,.03,S).rotation.x=-Math.PI/2;e(k*.63,1.1,.44,.08,.08,.05,Y)}b(0,.64,.466,.83,.06,.02,S);break
  case 'toaster':b(0,.34,0,.76,.60,.66,M);for(const k of [-1,1]){b(k*.23,.05,0,.16,.10,.48,A);b(k*.17,.65,0,.22,.03,.49,D);b(k*.17,.80,0,.18,.35,.41,A);b(k*.17,.83,0,.16,.28,.37,C);e(k*.34,.42,.10,.12,.20,.15,A).rotation.z=k*.2}e(0,.34,.334,.23,.15,.055,C);face(0,.37,.376,.42);b(.36,.35,.23,.11,.08,.14,Y);break
@@ -347,11 +391,9 @@ export function detailed(g,t,H){
   e(0,.95,.60,.32,.58,.12,D);r(0,1.69,.42,.20,.053,Y);e(0,1.69,.43,.16,.16,.05,B);b(0,.37,.63,.55,.10,.12,M);for(const k of [-1,1])star(g,k*.43,1.35,.49,.13,L);break}
  // Reworked existing ornament models.
  case 'moon':{
-  c(0,.075,0,.36,.145,L);rod([-.19,.13,0],[-.19,.53,0],.062,Y)
-  sculpt(moonGeo,-.19,.94,0,.68,.46,.56,Y)
-  // A little charm hangs from the upper crescent instead of projecting on a stick.
-  rod([-.18,1.35,0],[-.18,1.16,0],.016,Y);star(g,-.18,1.03,.02,.155,W)
-  break}
+  c(0,.075,0,.36,.145,L);rod([.19,.12,0],[.19,.53,0],.065,Y)
+  for(let j=0;j<=24;j++){const a=(-1.32+j*2.64/24),rad=.39;const w=.055+.12*Math.sin(j*Math.PI/24);e(.015+rad*Math.cos(a),.91+rad*Math.sin(a),0,w,w+.035,.13,Y)}
+  rod([.31,.92,0],[-.18,1.08,0],.024,Y);H.star(g,-.17,1.08,.025,.17,W);break}
  case 'rainbow':{
   for(let j=0;j<5;j++)sculpt(archGeos[j],0,.28,0,1,1,1.4,[R,Y,M,B,L][j])
   for(const k of [-1,1]){
