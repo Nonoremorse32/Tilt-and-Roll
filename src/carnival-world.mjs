@@ -1,7 +1,7 @@
 import {carnivalPath} from './carnival.mjs'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
-const rose=0xf48cae,cream=0xffefd1,mint=0x73c9bc,plum=0x8764b3,gold=0xffcd70,blue=0x73b9df,green=0x80c388,wood=0xc58868,ink=0x55385f
+const rose=0xe989a9,cream=0xffefd1,mint=0x73c9bc,plum=0x8764b3,gold=0xffcd70,blue=0x73b9df,green=0x80c388,wood=0xc58868,ink=0x55385f
 const palette=[rose,cream,mint,plum,gold,blue]
 const sin=Math.sin,cos=Math.cos,TAU=Math.PI*2
 export function carnivalWorld(renderer,deck,board){
@@ -11,7 +11,7 @@ export function carnivalWorld(renderer,deck,board){
  cam.position.set(0,0,100)
  const sun=new T.DirectionalLight(0xffeddb,2.55);sun.position.set(-7,-8,18)
  scene.add(sun,new T.HemisphereLight(0xfff1f8,0x9b9db1,1.46))
- scene.background=new T.Color(0x88bd8e)
+ scene.background=new T.Color(0x9bc49b)
  const mat=new T.MeshLambertMaterial()
  const shade=new T.MeshBasicMaterial({transparent:true,opacity:.18,depthWrite:false,color:0x4d5860})
  const groundMat=new T.MeshLambertMaterial()
@@ -19,13 +19,13 @@ export function carnivalWorld(renderer,deck,board){
  function inst(geo,cap,material=mat){
   const o=new T.InstancedMesh(geo,material,cap);o.count=0;o.frustumCulled=false;o.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(o);return o
  }
- const ball=inst(new T.SphereGeometry(.5,12,9),1800)
- const box=inst(new RoundedBoxGeometry(1,1,1,1,.12),1600)
+ const ball=inst(new T.SphereGeometry(.5,12,9),2600)
+ const box=inst(new RoundedBoxGeometry(1,1,1,1,.12),2200)
  const cyl=inst(new T.CylinderGeometry(.5,.5,1,20).rotateX(Math.PI/2),850)
  const cone=inst(new T.ConeGeometry(.5,1,20).rotateX(Math.PI/2),400)
  const torus=inst(new T.TorusGeometry(.5,.055,8,24),650)
  const disc=inst(new T.CircleGeometry(.5,28),850,groundMat)
- const shadow=inst(new T.CircleGeometry(.5,24),350,shade)
+ const shadow=inst(new T.CircleGeometry(.5,24),550,shade)
  const batches=[ball,box,cyl,cone,torus,disc,shadow]
  function put(mesh,x,y,z,a,b,d,col,rz=0,rx=0,ry=0){
   if(mesh.count>=mesh.instanceMatrix.count)return
@@ -54,6 +54,25 @@ export function carnivalWorld(renderer,deck,board){
   }
   S(x,y,2.19,1.58,1.55,1.42,col)
   for(let j=0;j<3;j++)flower(x+.72*cos(j*2),y+.6*sin(j*2),.22,cream)
+ }
+ function mascot(x,y,n,t){
+  const col=palette[n%6],bob=.09*sin(t*3+n)
+  sh(x,y,.73,.48)
+  for(const k of [-1,1]){S(x+k*.29,y-.16,.27,.48,.61,.48,col);S(x+k*.53,y,.89+bob,.39,.40,.72,col,0,0,k*.35)}
+  S(x,y, .85+bob,.92,.76,1.05,col)
+  S(x,y-.10,1.48+bob,1.12,.94,.99,col)
+  for(const k of [-1,1]){
+   S(x+k*.43,y,1.92+bob,.44,.43,.44,col)
+   S(x+k*.43,y-.20,1.92+bob,.26,.12,.26,cream)
+   S(x+k*.22,y-.52,1.53+bob,.13,.12,.16,ink)
+   S(x+k*.36,y-.49,1.36+bob,.22,.12,.13,rose)
+  }
+  S(x,y-.54,1.30+bob,.45,.23,.31,cream);S(x,y-.67,1.40+bob,.17,.13,.13,ink)
+  B(x,y-.42,.92+bob,.46,.14,.16,plum)
+ }
+ function bunting(x,y,n,t){
+  for(const k of [-1,1]){C(x+k*1.55,y,1.35,.14,.14,2.7,wood);S(x+k*1.55,y,2.78,.32,.32,.32,gold)}
+  for(let j=0;j<8;j++){const a=j/7,b=(j+1)/7,z=f=>2.65-.48*sin(f*Math.PI);if(j<7)beam(x-1.55+a*3.1,y,z(a),x-1.55+b*3.1,y,z(b),.035,cream);K(x-1.55+a*3.1,y-.03,z(a)-.22,.35,.15,.40,palette[(j+n)%6],0,Math.PI)}
  }
  function lamp(x,y){
   sh(x,y,.34,.27);C(x,y,.13,.57,.57,.26,wood);C(x,y,1.16,.14,.14,2.12,plum)
@@ -134,7 +153,7 @@ export function carnivalWorld(renderer,deck,board){
    S(X,Y,3.02,.71,.71,.4,j%2?cream:gold)
    beam(x+cos(a)*.40,y+sin(a)*.40,4.31,X,Y,3.18,.11,cream)
   }
-  S(x,y,4.56,.49,.49,.49,gold)
+  S(x,y,4.56,.49,.49,.49,gold);for(let j=0;j<12;j++){const a=j*TAU/12;S(x+cos(a)*r*.93,y+sin(a)*r*.93,2.82,.25,.25,.25,(Math.floor(t*3)+j)%3?gold:cream)}
  }
  function wheel(x,y,r,t){
   sh(x,y,r,r*.75);B(x,y,.25,r*1.73,r*.82,.5,plum)
@@ -212,8 +231,8 @@ export function carnivalWorld(renderer,deck,board){
    const res=Math.min(1.35,Math.max(1,devicePixelRatio))
    renderer.setSize(Math.min(540,w*res),Math.min(540,w*res)*h/w,false)
    cam.left=-w/u/2;cam.right=w/u/2;cam.top=h/u/2;cam.bottom=-h/u/2;cam.updateProjectionMatrix()
-   cam.projectionMatrix.elements[9]=.70*cam.projectionMatrix.elements[5]
-   cam.projectionMatrix.elements[13]+=.70*cam.projectionMatrix.elements[5]*cam.position.z
+   cam.projectionMatrix.elements[9]=1.02*cam.projectionMatrix.elements[5]
+   cam.projectionMatrix.elements[13]+=1.02*cam.projectionMatrix.elements[5]*cam.position.z
    cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert()
   }
   cam.position.y=-dist+(cy-h/2)/u
@@ -223,7 +242,7 @@ export function carnivalWorld(renderer,deck,board){
   // Winding, overlapping plazas. No fixed rails, wall shelves, or repeating tile aisle.
   for(let i=Math.floor(lo/3.2);i<=Math.ceil(hi/3.2);i++){
    const d=i*3.2,y=-d,z=zones.findIndex(v=>d<v.end),section=z<0?3:z,{center,half}=carnivalPath(d,width)
-   const col=[0xe4c3ad,0xe2aecb,0x9bc5c0,0xcfb8df][section]
+   const col=[0xe4c3ad,0xe2aecb,0x9bc5c0,0xcfb8df][section];for(const side of [-1,1]){const X=center+side*(half+.45);for(let j=0;j<4;j++){const yy=y+(j-1.5)*.78;B(X,yy,.12,.48,.70,.24,j%2?cream:rose,side*.10)}}
    D(center,y,half+.24,3.95,section===2?0x699c9c:0xb49a8e)
    D(center,y,half,3.77,col,.023)
    // Different surface construction in every attraction.
@@ -254,7 +273,7 @@ export function carnivalWorld(renderer,deck,board){
     if(i%3===0)tree(X,Y,Math.abs(i+side*4),t)
     else if(i%3===1)lamp(X,Y)
     else lollipop(X,Y,Math.abs(i+side))
-    for(let j=0;j<3;j++)flower(X+sin(i*3+j)*.72,Y-1.25+j*.39,.22,palette[(j+Math.abs(i))%6])
+    for(let j=0;j<3;j++)flower(X+sin(i*3+j)*.72,Y-1.25+j*.39,.30,palette[(j+Math.abs(i))%6]);if(i%4===0)mascot(X-side*.65,Y-1.1,Math.abs(i+side),t);if(i%5===0)bunting(X,Y+1.2,Math.abs(i),t)
    }
   }
   // Offset side attractions form the winding footpaths; central landmarks create forks.
