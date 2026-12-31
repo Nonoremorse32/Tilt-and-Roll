@@ -20,6 +20,34 @@ export function rig(width){
  joints.push(world.createJoint(new RevoluteJoint({collideConnected:true,enableLimit:true,lowerAngle:i%2?-inward:-outward,upperAngle:i%2?outward:inward},bodies[0],p,Vec2(x,y))))
  });
  let over=false,solo=false,railHit=false
+ // Only the carnival supplies tangible scenery: simple shapes matching its rendered bases.
+ const sceneryBodies=new Map()
+ let sceneryImpact=null
+ function syncScenery(props,dist,courseWidth,travel,dt,lift){
+  const wanted=new Set()
+  for(const prop of props){
+   if(prop.jumpable&&lift>.32)continue
+   wanted.add(prop.id)
+   let body=sceneryBodies.get(prop.id)
+   if(!body){
+    body=world.createBody({type:'kinematic',userData:prop})
+    body.createFixture(prop.rx?Box(prop.rx,prop.ry):Circle(prop.r),{restitution:.42,friction:.16})
+    sceneryBodies.set(prop.id,body)
+   }
+   body.setTransform(Vec2(prop.x*courseWidth,dist-prop.d-travel*dt),0)
+   body.setLinearVelocity(Vec2(0,travel))
+  }
+  for(const [id,body] of sceneryBodies)if(!wanted.has(id)){world.destroyBody(body);sceneryBodies.delete(id)}
+ }
+ world.on('begin-contact',contact=>{
+  const a=contact.getFixtureA().getBody(),b=contact.getFixtureB().getBody()
+  const p=a.getUserData(),q=b.getUserData()
+  const prop=p?.kind?p:q?.kind?q:null,part=prop===p?b:a
+  const i=bodies.indexOf(part)
+  if(prop&&i>=0&&!loose.has(i)&&!over)sceneryImpact=prop
+ })
+ function takeSceneryImpact(){const p=sceneryImpact;sceneryImpact=null;return p}
+
  function releaseHead(){
   if(solo||over||loose.size!==4)return false
   solo=true
@@ -230,5 +258,6 @@ export function rig(width){
  }
  return nearest
  }
- return {releaseHead,get solo(){return solo},get railHit(){return railHit},attach,material,sealed,types,plush,step,bodies,joints,loose,contact,cut,get over(){return over}}
+ return {releaseHead,syncScenery,takeSceneryImpact,get solo(){return solo},get railHit(){return railHit},attach,material,sealed,types,plush,step,bodies,joints,loose,contact,cut,get over(){return over}}
 }
+

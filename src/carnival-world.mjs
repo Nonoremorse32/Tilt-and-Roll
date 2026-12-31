@@ -1,4 +1,4 @@
-import {carnivalPath} from './carnival.mjs'
+import {carnivalPath,visibleScenery} from './carnival.mjs'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 const rose=0xe989a9,cream=0xffefd1,mint=0x73c9bc,plum=0x8764b3,gold=0xffcd70,blue=0x73b9df,green=0x80c388,wood=0xc58868,ink=0x55385f
@@ -218,6 +218,46 @@ export function carnivalWorld(renderer,deck,board){
   for(let j=-2;j<=2;j++){const X=x+j*r*.32;S(X,y+.18,3.43,.28,.28,.28,gold);B(X,y+.04,1.54,.34,.24,2.44,j%2?plum:rose)}
   for(let j=-1;j<=1;j++){S(x+j*1.25,y-.45,1.02,.79,.82,.86,palette[(j+7)%6]);S(x+j*1.25,y-.49,1.81,1.03,.83,.95,palette[(j+7)%6]);for(let k of [-1,1])S(x+j*1.25+k*.39,y-.46,2.18,.43,.42,.43,palette[(j+7)%6]);for(let k of [-1,1])S(x+j*1.25+k*.20,y-.87,1.88,.13,.12,.12,ink)}
  }
+
+ function balloons(x,y,n,t){
+  sh(x,y,.48,.42);C(x,y,.20,.62,.62,.4,wood)
+  for(let j=0;j<5;j++){
+   const a=j*TAU/5,xx=x+cos(a)*(.55+.08*sin(t+j)),yy=y+sin(a)*.38,z=2.1+(j%3)*.34
+   beam(x,y,.30,xx,yy,z-.36,.045,cream)
+   S(xx,yy,z,.68,.65,.91,palette[(n+j)%6]);K(xx,yy,z-.50,.15,.16,.23,palette[(n+j)%6])
+   S(xx-.12,yy-.31,z+.14,.16,.09,.20,cream)
+  }
+ }
+ function popcorn(x,y,n,t){
+  sh(x,y,1.25,.77)
+  B(x,y,.50,2.22,1.38,.77,rose)
+  for(let j=-4;j<=4;j++)B(x+j*.23,y-.695,.56,.10,.06,.68,cream)
+  B(x,y,1.03,2.28,1.43,.16,wood)
+  for(const side of [-1,1]){C(x+side*.82,y-.68,.37,.68,.68,.15,plum,0,Math.PI/2);S(x+side*.82,y-.77,.37,.21,.12,.21,gold)}
+  // Boxed popcorn with a piled, individually sculpted kernel top.
+  for(let j=0;j<3;j++){const X=x+(j-1)*.65
+   B(X,y,1.40,.54,.51,.64,j%2?gold:rose)
+   for(let k=-1;k<=1;k++)B(X+k*.18,y-.27,1.39,.095,.035,.58,cream)
+   for(let k=0;k<9;k++){let q=k*2.4;S(X+cos(q)*.21,y+sin(q)*.20,1.73+.06*cos(k),.21,.20,.20,cream)}
+  }
+  for(let q of [-1,1])C(x+q*.98,y,1.76,.095,.095,1.55,cream)
+  K(x,y,2.64,2.6,1.9,.62,rose);S(x,y,3.0,.26,.26,.26,gold)
+ }
+ function bench(x,y,n,t){
+  sh(x,y,1.26,.60)
+  for(let k of [-1,1]){B(x+k*.91,y,.38,.23,.70,.72,wood);O(x+k*1.05,y,1.0,.65,.65,.65,plum,0,Math.PI/2)}
+  B(x,y,.77,2.4,1.10,.23,mint)
+  for(let j=0;j<4;j++)B(x,y+.53,.94+j*.15,2.35,.18,.11,j%2?mint:cream)
+ }
+ function planter(x,y,n,t){
+  sh(x,y,.99,.74);C(x,y,.25,1.64,1.64,.50,wood);C(x,y,.52,1.76,1.76,.20,cream);C(x,y,.63,1.39,1.39,.07,0x69945f)
+  for(let j=0;j<7;j++){const a=j*TAU/7,X=x+cos(a)*.50,Y=y+sin(a)*.50
+   C(X,Y,.89,.085,.085,.55,green)
+   S(X+cos(a)*.12,Y+sin(a)*.12,1.02,.32,.20,.20,green,a)
+   for(let k=0;k<5;k++)S(X+cos(k*TAU/5)*.15,Y+sin(k*TAU/5)*.15,1.24,.21,.21,.19,palette[(n+j)%6])
+   S(X,Y,1.30,.19,.19,.20,gold)
+  }
+ }
  const objects={fountain,wheel,carousel,pond,tea:teacups,tent,stage}
  function gate(y,w,t,exit=false){
   // Two sculpted candy columns and a curved row of bulbs above them.
@@ -252,8 +292,8 @@ export function carnivalWorld(renderer,deck,board){
   const zones=map.zones
   // Winding, overlapping plazas. No fixed rails, wall shelves, or repeating tile aisle.
   for(let i=Math.floor(lo/3.2);i<=Math.ceil(hi/3.2);i++){
-   const d=i*3.2,y=-d,z=zones.findIndex(v=>d<v.end),section=z<0?3:z,{center,half}=carnivalPath(d,width)
-   const col=[0xe4c3ad,0xe2aecb,0x9bc5c0,0xcfb8df][section];for(const side of [-1,1]){const X=center+side*(half+.45);for(let j=0;j<4;j++){const yy=y+(j-1.5)*.78;B(X,yy,.12,.48,.70,.24,j%2?cream:rose,side*.10)}}
+   const d=i*3.2,y=-d,z=zones.findIndex(v=>d<v.end),section=z<0?4:z,{center,half}=carnivalPath(d,width)
+   const col=[0xe4c3ad,0xe2aecb,0x9bc5c0,0xf0c9b0,0xcfb8df][section];for(const side of [-1,1]){const X=center+side*(half+.45);for(let j=0;j<4;j++){const yy=y+(j-1.5)*.78;B(X,yy,.12,.48,.70,.24,j%2?cream:rose,side*.10)}}
    D(center,y,half+.24,3.95,section===2?0x699c9c:0xb49a8e)
    D(center,y,half,3.77,col,.023)
    // Different surface construction in every attraction.
@@ -267,7 +307,7 @@ export function carnivalWorld(renderer,deck,board){
     for(let j=0;j<8;j++){const X=center+(j-3.5)*half*.23
      D(X,y,.76,.66,j%2===i%2?0xffdfd9:0xdfa2c5,.031)
      D(X,y+.94,.22,.24,0xffe9cf,.033)}
-   }else if(section===3){
+   }else if(section===4){
     for(let j=0;j<9;j++){const X=center+(j-4)*half*.19
       D(X,y,.68,.68,j%2?0xe8d5e8:0xc7a6da,.032);
       if((j+i)%3===0)flower(X,y,.24,cream)}
@@ -278,38 +318,31 @@ export function carnivalWorld(renderer,deck,board){
      D(X+half*.08,y+1.18,.59,.41,j%3?0xf2d6c3:0xdcb49e,.032)
     }
    }
-   // Scattered garden details, not repeated shelves. Width and position vary.
+
+   // Little stitched-flower beds and grass confetti are intentionally non-solid.
    for(const side of [-1,1]){
-    const X=side*Math.min(width*.50,Math.max(width*.31,side*center+half+.62))+.30*sin(i*1.8),Y=y+side*.61
-    if(i%3===0)tree(X,Y,Math.abs(i+side*4),t)
-    else if(i%3===1)lamp(X,Y)
-    else lollipop(X,Y,Math.abs(i+side))
-    for(let j=0;j<3;j++)flower(X+sin(i*3+j)*.72,Y-1.25+j*.39,.30,palette[(j+Math.abs(i))%6]);if(i%4===0)mascot(X-side*.65,Y-1.1,Math.abs(i+side),t);if(i%5===0)bunting(X,Y+1.2,Math.abs(i),t);if(i%11===3)eerie(X,Y+.8,Math.abs(i),t)
+    const X=side*Math.min(width*.53,Math.max(width*.36,side*center+half+.55)),Y=y+side*.61
+    for(let j=0;j<3;j++)flower(X+sin(i*3+j)*.72,Y-1.25+j*.39,.26,palette[(j+Math.abs(i))%6])
    }
   }
-  // Offset side attractions form the winding footpaths; central landmarks create forks.
-  for(let i=Math.floor(lo/8);i<=Math.ceil(hi/8);i++){
-   const d=i*8+3.5,y=-d,side=(i%2===0?1:-1),x=side*width*.42
-   if(map.islands.some(v=>Math.abs(v.d-d)<v.r+2&&Math.abs(v.x*width-x)<v.r+2))continue
-   if(Math.abs(i)%5===0)booth(x,y,0,Math.abs(i))
-   else if(Math.abs(i)%5===1)booth(x,y,2,Math.abs(i)+1)
-   else if(Math.abs(i)%5===2){booth(x,y,1,Math.abs(i)+2);for(let k=0;k<3;k++)lollipop(x-side*.6,y-2.3-k*.5,k)}
-   else if(Math.abs(i)%5===3){D(x,y,2.35,2.1,0x85bd91,.041);for(let j=0;j<4;j++)tree(x+cos(j*TAU/4)*.9,y+sin(j*TAU/4)*.9,j,t)}
-   else prizeCart(x,y,Math.abs(i),t)
-  }
-  for(const v of map.islands)if(v.d>lo-v.r&&v.d<hi+v.r){
-   // Island foundations are visually bounded; contact softly redirects a run.
-   D(v.x*width,-v.d,v.r+.35,v.r+.35,0x84bd8d,.047)
-   objects[v.kind](v.x*width,-v.d,v.r,t)
-  }
-  for(const b of map.branches){
-   const near=Math.max(lo,b.d),far=Math.min(hi,b.end)
-   for(let d=Math.ceil(near/2.4)*2.4;d<far;d+=2.4){
-    if(map.islands.some(v=>Math.abs(v.d-d)<v.r+1.5))continue
-    for(const sign of [-1,1]){const x=sign*width*.28
-     B(x-.27,-d,.065,.19,.70,.05,sign===b.fast?rose:mint,.72)
-     B(x+.27,-d,.065,.19,.70,.05,sign===b.fast?rose:mint,-.72)
-    }
+  // All solid scenery uses exactly the same authored positions as the physics.
+  for(const v of visibleScenery(map.scenery,lo-6,hi+6)){
+   const x=v.x*width,y=-v.d,n=v.n||0
+   if(v.landmark){
+    D(x,y,v.size+.22,v.size+.22,0x84bd8d,.047)
+    objects[v.kind](x,y,v.size,t)
+   }else switch(v.kind){
+    case 'tree':tree(x,y,n,t);break
+    case 'lamp':lamp(x,y);break
+    case 'lollipop':lollipop(x,y,n);break
+    case 'mascot':mascot(x,y,n,t);break
+    case 'eerie':eerie(x,y,n,t);break
+    case 'balloons':balloons(x,y,n,t);break
+    case 'planter':planter(x,y,n,t);break
+    case 'booth':booth(x,y,v.type,n);break
+    case 'prizeCart':prizeCart(x,y,n,t);break
+    case 'popcorn':popcorn(x,y,n,t);break
+    case 'bench':bench(x,y,n,t);break
    }
   }
   if(lo<2&&hi>-5)gate(-1.5,width,t)

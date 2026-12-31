@@ -84,7 +84,7 @@ function draw(){
  }else if(page===5){
   html='<h2>Test Levels</h2><p>Practice any level with your team. Gifts, records and unlocks stay in the main game.</p>'
   for(let j=0;j<5;j++)html+=btn('trial'+(j+1),(j+1)+' · '+routes[j]+'<small>'+tips[j]+'</small>')
-  html+=btn('carnivalTest','Mission 2 · Cotton Candy Avenue<small>Carnival preview · rides, ponds and branching paths</small>')
+  html+=btn('carnivalTest','Mission 2 · Cotton Candy Avenue<small>Carnival · five attractions, moving hazards and solid scenery</small>')
   html+=btn('play','Return to campaign · Level '+s.level)+'<p>Starting a level replaces this run.</p><a href="#test">Original saw course</a>'
  }else{
   html='<h2>Trophy cabinet</h2><p>Finish for bronze (+1 gift), beat or match 2:45 for silver (+3) or 1:45 for gold (+5). Only the highest reward pays out.</p>'

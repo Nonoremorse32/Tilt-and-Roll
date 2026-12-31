@@ -777,24 +777,36 @@ import {isNight,normalizeCycle,sleepCycle} from './day-cycle.mjs'
  console.log('Manual day/night progression, save round-trip, free bed, solid mirror, route to bed and both mirror appearances passed')
 }
 
-const {carnivalLayout,carnivalMotion,carnivalPace}=await import('./carnival.mjs')
+
+const {carnivalLayout,carnivalMotion,visibleScenery}=await import('./carnival.mjs')
 for(let i=0;i<100;i++){
  const c=carnivalLayout(40)
- if(c.gifts.length<6||c.gifts.length>9||c.zones.length!==4||c.branches.length!==2||c.blades.some(b=>b.d>=c.finish))throw Error('Invalid carnival layout')
- for(const b of c.branches){
-  if(carnivalPace(c.branches,b.d+1,b.fast*.25,0)<=1||carnivalPace(c.branches,b.d+1,-b.fast*.25,0)>=1||carnivalPace(c.branches,b.d+1,0,0)>=.7)throw Error('Fork pace incorrect')
- }
+ assert.equal(c.finish,76.5*40)
+ assert.equal(c.zones.length,5)
+ assert(!('branches' in c))
+ assert(c.gifts.length>=6&&c.gifts.length<=9)
+ assert(c.blades.length>=85&&c.blades.length<=150)
+ assert(c.blades.every(b=>b.d<c.finish))
+ assert(c.scenery.length>500&&c.scenery.every(b=>b.r>0||b.rx>0&&b.ry>0))
+ assert.equal(new Set(c.scenery.map(v=>v.id)).size,c.scenery.length)
+ assert(c.scenery.every((v,j)=>j===0||c.scenery[j-1].d<=v.d))
+ const near=visibleScenery(c.scenery,120,160)
+ assert(near.every(v=>v.d>=120&&v.d<=160))
 }
-let mallet={kind:'mallet',offset:0,home:0};carnivalMotion(mallet,0,15,0,.02);if(mallet.live)throw Error('Mallet telegraph');carnivalMotion(mallet,1.8,15,0,.02);if(!mallet.live)throw Error('Mallet impact')
-let duck={kind:'duck',x:0,home:0};carnivalMotion(duck,1,15,4,.1);if(duck.x<=0||duck.x>=4)throw Error('Duck pursuit')
-console.log('Carnival course: 100 random layouts, gifts, branch speed, mallet timing and duck pursuit passed')
-const {carnivalBump}=await import('./carnival.mjs')
-for(let i=0;i<12;i++){
- const m=carnivalLayout(40)
- for(const v of m.islands){
-  const b=carnivalBump(m.islands,v.d,v.x*22,22)
-  if(!b||b.speed>=1||!b.side||!b.strength)throw Error('Landmark contact must redirect without damage')
+let mallet={kind:'mallet',offset:0,home:0};carnivalMotion(mallet,0,15,0,.02);assert(!mallet.live);carnivalMotion(mallet,1.8,15,0,.02);assert(mallet.live)
+let duck={kind:'duck',x:0,home:0};carnivalMotion(duck,1,15,4,.1);assert(duck.x>0&&duck.x<4)
+{
+ const {rig}=await import('./rig.mjs')
+ const p=rig(22),prop={id:1,kind:'fountain',x:0,d:7,r:2.5}
+ let hit=false
+ for(let i=0;i<115;i++){
+  const dt=1/120,dist=i*dt*13
+  p.syncScenery([prop],dist,22,13,dt,0);p.step(dt,0,0,0,13)
+  if(p.takeSceneryImpact())hit=true
  }
- if(carnivalBump(m.islands,0,0,22))throw Error('Start must be clear')
+ assert(hit,'A scrolling real collider must contact the plush')
+ const q=rig(22),low={id:2,kind:'bench',x:0,d:0,rx:1.3,ry:.7,jumpable:true}
+ q.syncScenery([low],0,22,0,1/120,.8);q.step(1/120,0,.8,0,0)
+ assert.equal(q.takeSceneryImpact(),null)
+ console.log('Carnival: full length, tougher randomized formations, scenery contacts, jump clearance and hazard timing passed')
 }
-console.log('Carnival landmark contact and clear entry passed')

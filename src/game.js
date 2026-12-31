@@ -1,5 +1,5 @@
 import {carnivalWorld} from './carnival-world.mjs'
-import {carnivalLayout,carnivalMotion,carnivalOverlay,carnivalPace,carnivalBump,carnivalPath} from './carnival.mjs'
+import {carnivalLayout,carnivalMotion,carnivalOverlay,carnivalPath,visibleScenery} from './carnival.mjs'
 import {recordAttempt,souvenir,filePhoto} from './scrapbook.mjs'
 import {character,goodbye,reaction} from './character.mjs'
 import {contactSlot,secondLimb} from './moves.mjs'
@@ -237,12 +237,12 @@ function select(fresh){
   else{stage=1;powers.fill(0);bank=0}
   memories=[];if(shopping){
    const level=practice||save.level
-   const spec=carnival?carnivalLayout(h/unit):layout(h/unit,undefined,level)
+   const spec=carnival?carnivalLayout(h/unit,Math.random,width):layout(h/unit,undefined,level)
    const {zones,stars,carts,blades,items,finish,bands,gifts}=spec
-   map={...attempts(blades,items,finish,[],[],[...save.team]),zones,carts,stars,bands,level,earned:[],wallet:practice?emptyCollection():save};if(carnival)Object.assign(map,{branches:spec.branches,islands:spec.islands,overhead:[],spills:[],pops:new Set(),dents:new Map()});else arrange(map,h/unit);if(gifts)map.gifts=gifts.map(g=>({...g,rank:rarity(level,false,Math.random(),map.wallet)}));else hideGifts(map,level)
+   map={...attempts(blades,items,finish,[],[],[...save.team]),zones,carts,stars,bands,level,earned:[],wallet:practice?emptyCollection():save};if(carnival)Object.assign(map,{scenery:spec.scenery,islands:spec.islands,overhead:[],spills:[],pops:new Set(),dents:new Map()});else arrange(map,h/unit);if(gifts)map.gifts=gifts.map(g=>({...g,rank:rarity(level,false,Math.random(),map.wallet)}));else hideGifts(map,level)
   }else map=course(width,h/unit)
   cy=h*(map.level===5?.435:.30)
-  window.plushAudio.stage(map.level)
+  window.plushAudio.stage(map.level,carnival)
   readyPlush()
   $('lineup').textContent=shopping?(practice?'TEST ':'M1 · L')+map.level+' · '+routes[map.level-1]+' · '+map.gifts.length+' gifts':'TEST COURSE  ·  PICK ONE'
   if(carnival)$('lineup').textContent='M2 · L1 · Cotton Candy Avenue · '+map.gifts.length+' gifts'
@@ -547,7 +547,7 @@ function step(dt){
   boss.rate=rate*speedFactor()*(boss.hug>.36?.29:boss.hug>0?1.48:1)
   travel*=boss.rate/(speed*speedFactor())
  }
- if(carnival){const path=carnivalPath(dist,width);if(!air&&Math.abs(focus().x-path.center)>path.half)travel*=.76;travel*=carnivalPace(map.branches,dist,focus().x/width,air);const b=carnivalBump(map.islands,dist-focus().y,focus().x,width);if(b&&!air&&!puppet.over){travel*=b.speed;const body=puppet.bodies[puppet.solo?1:0];body.applyLinearImpulse({x:b.side*b.strength*dt*body.getMass()*46,y:0},body.getWorldCenter())}}
+ if(carnival){const path=carnivalPath(dist,width);if(!air&&Math.abs(focus().x-path.center)>path.half)travel*=.70}
  const strip=belt(map,dist)
  if(strip&&map.level===4&&!air)travel*=1.38
  if(strip&&map.level===2&&!air&&!puppet.over){
@@ -562,7 +562,19 @@ function step(dt){
  dist+=dt*travel
  offset=(offset+dt*unit*travel)%120;
  move.surface=strip&&map.level===2?'cloud':strip&&map.level===4?'belt':map.level===3?'velvet':'carpet'
+ if(carnival)puppet.syncScenery(visibleScenery(map.scenery,dist-12,dist+14),dist,width,travel,dt,lift())
  puppet.step(dt,puppet.over?0:roll,lift(),air>duration-.09?13:landing>.08?-10:0,travel,pitch,move);
+ if(carnival){
+  const prop=puppet.takeSceneryImpact()
+  if(prop&&!puppet.over&&clock-lastCart>.40){
+   lastCart=clock;window.plushAudio.fx('crash')
+   const body=puppet.bodies[puppet.solo?1:0],dx=focus().x-prop.x*width
+   const side=Math.abs(dx)>.12?Math.sign(dx):Math.abs(roll)>.14?Math.sign(roll):prop.x>0?-1:1
+   body.applyLinearImpulse({x:side*body.getMass()*3.6,y:-body.getMass()*1.1},body.getWorldCenter())
+   puppet.plush.rate+=2.4
+  }
+ }
+
  for(const cart of carts){
   if(boss){
    if(cart.crushed)continue

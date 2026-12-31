@@ -1,93 +1,146 @@
-// Open-air carnival. Locations are in the same physical coordinates as the plush.
+// One continuous outdoor carnival, with shared render/physics placements.
 const pick=(a,r)=>a[Math.floor(r()*a.length)]
-export function carnivalLayout(height,r=Math.random){
- const finish=36*height
- const zones=['Sugarplum Gardens','Carousel Court','Duck Pond','Prize Pier'].map((name,i)=>({name,start:i*finish/4,end:(i+1)*finish/4}))
- const branches=[{d:10.4*height,end:14.7*height,fast:r()<.5?-1:1},{d:20.6*height,end:25.1*height,fast:r()<.5?-1:1}]
- const islands=[
-  {kind:'fountain',x:-.08,d:.66*height,r:4.1},
-  {kind:'tea',x:.24,d:3.05*height,r:3.2},
-  {kind:'wheel',x:.20,d:5.9*height,r:3.55},
-  {kind:'fountain',x:-.28,d:8.4*height,r:2.75},
-  {kind:'carousel',x:0,d:11.8*height,r:4.25},
-  {kind:'wheel',x:.26,d:14.6*height,r:3.1},
-  {kind:'tea',x:-.26,d:16.9*height,r:3.25},
-  {kind:'pond',x:-.24,d:19.1*height,r:3.2},
-  {kind:'pond',x:0,d:22.5*height,r:4.5},
-  {kind:'pond',x:.30,d:26.1*height,r:3.1},
-  {kind:'tent',x:-.27,d:29.1*height,r:3.55},
-  {kind:'carousel',x:.12,d:31.3*height,r:3.65},
-  {kind:'stage',x:.23,d:33.1*height,r:3.1}
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
+export function carnivalPath(d,width){
+ const center=Math.sin(d*.072)*width*.075+Math.sin(d*.029)*width*.045
+ const half=width*(.39+.075*(.5+.5*Math.cos(d*.105)))
+ return {center,half}
+}
+export function visibleScenery(list,lo,hi){
+ let a=0,b=list.length
+ while(a<b){const m=(a+b)>>1;if(list[m].d<lo)a=m+1;else b=m}
+ let end=a;while(end<list.length&&list[end].d<=hi)end++
+ return list.slice(a,end)
+}
+function collisionSize(kind,r){
+ if(kind==='wheel')return {rx:r*.865,ry:r*.41}
+ if(kind==='stage')return {rx:r*.93,ry:r*.775}
+ if(kind==='pond')return {r:r*.96}
+ if(kind==='booth')return {rx:1.74,ry:1.37}
+ if(kind==='prizeCart'||kind==='popcorn')return {rx:1.12,ry:.69,jumpable:true}
+ if(kind==='bench')return {rx:1.2,ry:.55,jumpable:true}
+ if(kind==='balloons'||kind==='lamp'||kind==='lollipop')return {r:.30}
+ if(kind==='tree')return {r:.66}
+ if(kind==='mascot'||kind==='eerie')return {r:.62,jumpable:true}
+ if(kind==='planter')return {r:.85,jumpable:true}
+ if(kind==='gate')return {r:.98}
+ return {r}
+}
+export function carnivalLayout(height,r=Math.random,width=22){
+ // Same 5 * 15.3 viewport-length course as regular levels.
+ const finish=76.5*height
+ const names=['Sugarplum Gardens','Carousel Court','Duck Pond','Cotton Candy Midway','Prize Pier']
+ const zones=names.map((name,i)=>({name,start:i*15.3*height,end:(i+1)*15.3*height}))
+ const islands=[],scenery=[]
+ const landmarks=[
+  ['fountain','wheel','tea','fountain','tent'],
+  ['carousel','wheel','tea','carousel','stage'],
+  ['pond','pond','fountain','pond','tea'],
+  ['tent','tea','wheel','fountain','carousel'],
+  ['stage','carousel','tent','wheel','stage']
  ]
+ function add(kind,x,d,size=1,n=0,extra={}){
+  const o={id:scenery.length,kind,x,d,size,n,...collisionSize(kind,size),...extra}
+  scenery.push(o);return o
+ }
+ for(let z=0;z<5;z++){
+  for(let i=0;i<5;i++){
+   const kind=landmarks[z][i],d=(z*15.3+1.0+i*2.85+(i?r()*.34:0))*height
+   const x=[-.07,.25,-.25,0,.24][(i+z)%5]*(z%2?-1:1)
+   const size=kind==='pond'?3.7:kind==='carousel'?3.9:kind==='wheel'?3.25:kind==='stage'?3.1:3.2
+   islands.push(add(kind,x,d,size,z*5+i,{landmark:true}))
+  }
+ }
+ // Edge furniture shares a single placement list with its collision bodies.
+ const nearLandmark=(d,x,margin,rx=0)=>islands.some(v=>Math.abs(v.d-d)<v.size+margin&&Math.abs((v.x-x)*width)<v.size+rx+margin)
+ for(let i=0;i*5.5<finish;i++){
+  const d=i*5.5+2.75; if(d>=finish-4||d<4)continue
+  const {center,half}=carnivalPath(d,width)
+  for(const side of [-1,1]){
+   const x=clamp((center+side*(half+.65))/width,-.485,.485)
+   if(nearLandmark(d,x,1,.7))continue
+   const n=i+side+3,kind=['tree','lamp','lollipop','balloons','planter'][((i+(side===1?2:0))%5)]
+   add(kind,x,d+side*.6,1,n)
+   if(i%4===2){const xx=clamp(x-side*.10,-.44,.44);if(!nearLandmark(d+2.5,xx,1,.6))add(i%12===2?'eerie':'mascot',xx,d+2.5,1,n)}
+  }
+ }
+ for(let i=0;i*9<finish-5;i++){
+  const d=i*9+5,side=i%2===0?1:-1,x=side*.425
+  if(nearLandmark(d,x,1.3,1.8))continue
+  const kind=['booth','booth','prizeCart','popcorn','bench','booth'][i%6]
+  add(kind,x,d,1,i,{type:i%3})
+ }
+ // More objects in the playable center, alternating flanks so no wall of props.
+ for(let z=0;z<5;z++)for(let j=0;j<12;j++){
+  const d=(z*15.3+.58+j*1.19)*height
+  const x=([-.25,.25,-.17,.18][(j+z)%4])*(r()<.2?-1:1)
+  if(nearLandmark(d,x,2,1.15))continue
+  add(pick(['prizeCart','popcorn','bench','planter','mascot'],r),x,d,1,z*12+j)
+ }
+ for(const d of [-1.5,finish])for(const sign of [-1,1])add('gate',sign*.37,d)
+ scenery.sort((a,b)=>a.d-b.d)
  const blades=[],items=[],stars=[],gifts=[]
- for(let i=0;i<34;i++){
-  const d=(.95+i*1.005)*height
-  const branch=branches.find(b=>d>b.d+.2*height&&d<b.end-.2*height)
-  const island=islands.find(b=>Math.abs(d-b.d)<b.r+2.7)
-  const side=island?(island.x>0?-1:island.x<0?1:(branch?.fast||pick([-1,1],r))):0
-  const kinds=i<7?['candyball','mallet']:i<17?['spinner','mallet','candyball']:i<26?['duck','candyball']:['spinner','mallet','duck']
-  const kind=pick(kinds,r)
-  const x=side?side*.29:branch?branch.fast*.29:pick([-.30,-.15,0,.15,.30],r)
-  blades.push({kind,x,d,radius:kind==='mallet'?1.25:kind==='spinner'?1.10:1.08,angle:r()*6,spin:kind==='candyball'?2.5:0,offset:r()*6,branch:side||branch?.fast})
-  if(i%4===1)stars.push({d:d+.40*height,x:side?side*.36:branch?-branch.fast*.34:-x*.85})
-  if(i%7===4)items.push({kind:'needle',d:d+.54*height,x:side?side*.3:-x*.8})
+ const lanes=[-.32,-.17,0,.17,.32]
+ const clear=(x,d,pad=1.0)=>!visibleScenery(scenery,d-6,d+6).some(v=>Math.abs(v.d-d)<(v.ry??v.r)+pad&&Math.abs((v.x-x)*width)<(v.rx??v.r)+pad)
+ for(let z=0;z<5;z++){
+  const rows=[18,19,21,22,23][z],step=14.15*height/rows,mirror=r()<.5?-1:1
+  const kinds=[['candyball','mallet','spinner'],['spinner','mallet','candyball'],['duck','duck','mallet','candyball'],['candyball','mallet','spinner','duck'],['spinner','duck','mallet','candyball']][z]
+  for(let j=0;j<rows;j++){
+   const d=zones[z].start+height*.72+(j+.18*r())*step
+   const allowed=lanes.filter(x=>clear(x,d,1.15))
+   if(!allowed.length)continue
+   const preferred=[0,.17,-.17,0,.32,-.32][(j+z)%6]*mirror
+   const x=allowed.reduce((best,v)=>Math.abs(v-preferred)<Math.abs(best-preferred)?v:best)
+   const kind=pick(kinds,r)
+   const group=[x]
+   if(j>1&&j%5===2&&allowed.length>=3){
+    const other=allowed.filter(v=>Math.abs(v-x)>.26)
+    if(other.length)group.push(pick(other,r))
+   }
+   for(const [k,lane] of group.entries()){
+    const type=k?pick(kinds,r):kind
+    const drift=group.length>1?.06:type==='candyball'?.18:type==='spinner'?.14:0
+    blades.push({kind:type,x:lane,d:d+k*.22,radius:type==='mallet'?1.30:type==='duck'?1.23:1.20,angle:r()*6,spin:type==='candyball'?2.9:0,offset:r()*6,drift,zone:z})
+   }
+   if(j%4===1){
+    const safe=allowed.filter(v=>group.every(x=>Math.abs(v-x)>.21))
+    if(safe.length)stars.push({d:d+step*.38,x:pick(safe,r)})
+   }
+   if(j%10===7){
+    const repairD=d+step*.52,available=lanes.filter(v=>clear(v,repairD,1.25))
+    if(available.length)items.push({kind:'needle',d:repairD,x:pick(available,r)})
+   }
+  }
  }
- for(const b of branches)gifts.push({d:b.d+.8*height,x:b.fast*.34},{d:b.end-.7*height,x:b.fast*.34})
- for(let i=0,n=2+Math.floor(r()*4);i<n;i++){
-  const d=(3.8+i*6.25+r()*.4)*height,b=branches.find(b=>d>b.d&&d<b.end),island=islands.find(v=>Math.abs(v.d-d)<v.r+2.4)
-  gifts.push({d,x:island?(island.x>0?-1:1)*.33:b?-b.fast*.34:pick([-.34,.34,-.22,.22],r)})
+ const count=6+Math.floor(r()*4)
+ for(let i=0;i<count;i++){
+  const d=(i+.65)*finish/count
+  const free=lanes.filter(v=>clear(v,d,1.15))
+  gifts.push({d,x:free.length?pick(free,r):0})
  }
- return {finish,zones,branches,islands,blades,items,stars,gifts,carts:[],bands:[]}
+ return {finish,zones,islands,scenery,blades,items,stars,gifts,carts:[],bands:[]}
 }
 export function carnivalMotion(s,t,width,target,dt){
  s.live=true
  if(s.kind==='candyball'){
-  s.x=(s.home+(s.branch?.075:.18)*Math.sin(t*1.8+s.offset))*width
+  s.x=clamp(s.home+(s.drift??.18)*Math.sin(t*2.0+s.offset),-.38,.38)*width
  }else if(s.kind==='mallet'){
-  const phase=((t+s.offset)%2.6)/2.6
-  s.phase=phase;s.live=phase>.57&&phase<.81
+  const phase=((t+s.offset)%2.35)/2.35
+  s.phase=phase;s.live=phase>.47&&phase<.90
  }else if(s.kind==='duck'){
-  const lo=s.branch===1?.12*width:-.39*width,hi=s.branch===-1?-.12*width:.39*width
-  s.x=Math.max(lo,Math.min(hi,s.x+Math.max(-width*.10*dt,Math.min(width*.10*dt,target-s.x))))
+  // Chases when close, but has limited range, giving players a chance to dodge.
+  const lo=Math.max(-.39,s.home-.22)*width,hi=Math.min(.39,s.home+.22)*width
+  s.x=clamp(s.x+clamp(target-s.x,-width*.17*dt,width*.17*dt),lo,hi)
  }else if(s.kind==='spinner'){
-  s.phase=t*2+s.offset
-  s.x=(s.home+(s.branch?.065:.13)*Math.sin(s.phase))*width
-  s.y+=1.3*Math.cos(s.phase)
+  s.phase=t*2.55+s.offset
+  s.x=clamp(s.home+(s.drift??.14)*Math.sin(s.phase),-.38,.38)*width
+  s.y+=1.45*Math.cos(s.phase)
  }
 }
-export function carnivalPace(branches,d,x,air){
- if(air)return 1
- const b=branches.find(b=>d>=b.d&&d<b.end)
- if(!b)return 1
- return Math.abs(x)<.095?.64:Math.sign(x)===b.fast?1.23:.9
-}
-export function carnivalPath(d,width){
- const center=Math.sin(d*.11)*width*.105+Math.sin(d*.037)*width*.055
- const half=width*(.38+.09*(.5+.5*Math.cos(d*.13)))
- return {center,half}
-}
-export function carnivalBump(islands,d,x,width){
- for(const b of islands){
-  const dx=x-b.x*width,dy=d-b.d
-  const gap=Math.hypot(dx,dy)
-  if(gap<b.r+.95)return {speed:.52,side:Math.abs(dx)<.07?(b.x<=0?1:-1):Math.sign(dx),strength:Math.min(1,(b.r+.95-gap)*.6)}
- }
- return null
-}
-// No old shop banners, sprites, or flat stall illustrations are used.
 export function carnivalOverlay(c,map,w,h,cy,dist,u){
- const Y=d=>cy+(d-dist)*u
- function pill(label,x,y,bg,fg='#fff8df'){
-  if(y<-26||y>h+26)return
-  c.font='900 '+Math.max(11,w*.033)+'px system-ui';c.textAlign='center';c.textBaseline='middle'
-  const ww=c.measureText(label).width+18
-  c.beginPath();c.roundRect(x-ww/2,y-12,ww,24,10);c.fillStyle=bg;c.fill();c.fillStyle=fg;c.fillText(label,x,y+1)
- }
- for(const b of map.branches){
-  if(Y(b.d)<h&&Y(b.d)>-40){
-   for(const sign of [-1,1])pill(sign===b.fast?'⚡ FAST ROUTE':'SAFE ROUTE',w*.5+sign*w*.255,Y(b.d),sign===b.fast?'#b6477a':'#357d7d')
-  }
- }
- 
- if(Math.abs(map.finish-dist)<h/u)pill('PRIZE EXIT',w*.5,Y(map.finish),'#955689')
+ const y=cy+(map.finish-dist)*u
+ if(y<-26||y>h+26)return
+ c.font='900 '+Math.max(11,w*.033)+'px system-ui';c.textAlign='center';c.textBaseline='middle'
+ const label='PRIZE EXIT',ww=c.measureText(label).width+18
+ c.beginPath();c.roundRect(w*.5-ww/2,y-12,ww,24,10);c.fillStyle='#955689';c.fill();c.fillStyle='#fff8df';c.fillText(label,w*.5,y+1)
 }

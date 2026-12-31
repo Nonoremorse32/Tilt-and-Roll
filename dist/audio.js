@@ -9,7 +9,7 @@ window.plushAudio=(()=>{
     if(saved&&[saved.music,saved.effects].every(x=>Number.isFinite(x)&&x>=0&&x<=100))prefs={music:saved.music||46,effects:saved.effects||68,mute:saved.mute===true}
   }catch{}
   const level=()=>prefs.mute?0:prefs.music/100
-  const names={title:'Buttons & Bows',intro:'A Little Dream',closed:'The Last Stitch',open:'Doors Wide Open',run:'Some Assembly Required',boss:'One Last Hug'}
+  const names={title:'Buttons & Bows',intro:'A Little Dream',closed:'The Last Stitch',open:'Doors Wide Open',run:'Some Assembly Required',carnival:'Sugarplum Shuffle',boss:'One Last Hug'}
   function volumes(){
     if(!ctx)return
     music.gain.setTargetAtTime(paused?0:level(),ctx.currentTime,.025)
@@ -221,8 +221,8 @@ window.plushAudio=(()=>{
       g.cancelScheduledValues(t);g.setTargetAtTime(.32,t,.12);g.setTargetAtTime(.69,t+1.65,.46)
     }
   }
-  function stage(n){
-    theme(n===5?'boss':'run')
+  function stage(n,carnival=false){
+    theme(carnival?'carnival':n===5?'boss':'run')
     if(voice?.name===desired){
       const g=voice.g.gain;g.cancelScheduledValues(ctx.currentTime);g.setTargetAtTime(1,ctx.currentTime,.16)
     }
