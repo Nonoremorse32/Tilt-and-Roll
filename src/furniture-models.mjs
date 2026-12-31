@@ -56,6 +56,61 @@ function botanicalGeo(petal=false){
  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geo.setIndex(indices);geo.computeVertexNormals();return geo
 }
 const leafGeo=botanicalGeo(false),petalGeo=botanicalGeo(true)
+// A fitted rocket tent has real openings, sewn panels, and a separate soft roof.
+const rocketDoorAngle=.52
+const tentRadius=y=>.735+.038*Math.sin(Math.PI*Math.max(0,Math.min(1,(y-.085)/1.59)))-.015*Math.max(0,(y-1.22)/.45)
+const doorTop=a=>.965+.255*Math.sqrt(Math.max(0,1-(a/rocketDoorAngle)**2))
+function tentWallGeo(){
+ const p=[],idx=[]
+ function panel(start,end,low,segments,inside){
+  const offset=p.length/3,rows=12
+  for(let j=0;j<=rows;j++)for(let i=0;i<=segments;i++){
+   const a=start+(end-start)*i/segments,y=low(a)+(1.68-low(a))*j/rows,r=tentRadius(y)-(inside?.019:0)
+   p.push(r*Math.sin(a),y,r*Math.cos(a))
+  }
+  for(let j=0;j<rows;j++)for(let i=0;i<segments;i++){const a=offset+j*(segments+1)+i,b=a+1,c=a+segments+1,d=c+1;if(inside)idx.push(a,c,b,b,c,d);else idx.push(a,b,c,b,d,c)}
+ }
+ for(const inside of [false,true]){
+  panel(rocketDoorAngle,Math.PI*2-rocketDoorAngle,()=>.085,64,inside)
+  panel(-rocketDoorAngle,rocketDoorAngle,doorTop,24,inside)
+ }
+ const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(p,3));geo.setIndex(idx);geo.computeVertexNormals();return geo
+}
+const rocketWall=tentWallGeo()
+const rocketRoof=lathe([[.72,1.66],[.719,1.73],[.68,1.83],[.59,1.99],[.48,2.15],[.34,2.30],[.20,2.405],[.075,2.458],[0,2.475]])
+const finPath=new THREE.Shape();finPath.moveTo(0,-.5);finPath.lineTo(.53,-.5);finPath.quadraticCurveTo(.61,-.43,.48,-.22);finPath.quadraticCurveTo(.27,.16,.065,.48);finPath.quadraticCurveTo(-.025,.53,-.04,.37);finPath.closePath()
+const rocketFin=softExtrude(finPath,.32,.075)
+// True curved boat hull, sharing the same section data as the deck and rails.
+const shipSections=[[-.91,.225,.12,.49],[-.76,.355,.065,.52],[-.48,.405,.04,.48],[-.10,.418,.035,.455],[.29,.375,.055,.455],[.62,.255,.105,.50],[.85,.115,.19,.555],[.915,.024,.28,.585]]
+function shipHullGeo(){
+ const p=[],idx=[]
+ const section=([x,w,lo,hi])=>[[x,hi,-w*.85],[x,hi-.025,-w],[x,lo+(hi-lo)*.48,-w*.84],[x,lo+(hi-lo)*.10,-w*.43],[x,lo,0],[x,lo+(hi-lo)*.10,w*.43],[x,lo+(hi-lo)*.48,w*.84],[x,hi-.025,w],[x,hi,w*.85]]
+ for(const station of shipSections)for(const v of section(station))p.push(...v)
+ const size=9
+ for(let i=0;i<shipSections.length-1;i++)for(let j=0;j<size;j++){
+  const a=i*size+j,b=(i+1)*size+j,c=i*size+(j+1)%size,d=(i+1)*size+(j+1)%size;idx.push(a,b,c,b,d,c)
+ }
+ for(let j=1;j<size-1;j++){idx.push(0,j,j+1);const a=(shipSections.length-1)*size;idx.push(a,a+j+1,a+j)}
+ const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(p,3));geo.setIndex(idx);geo.computeVertexNormals();return geo
+}
+const shipHull=shipHullGeo()
+function shipSectionAt(x){
+ for(let j=1;j<shipSections.length;j++)if(x<=shipSections[j][0]){
+  const a=shipSections[j-1],b=shipSections[j],q=(x-a[0])/(b[0]-a[0]);return [a[1]+(b[1]-a[1])*q,a[3]+(b[3]-a[3])*q]
+ }
+ return shipSections.at(-1).slice(1,4).filter((_,i)=>i!==1)
+}
+function billowingSailGeo(){
+ const p=[],idx=[],rows=18,cols=18,layer=(rows+1)*(cols+1)
+ for(let side=0;side<2;side++)for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
+  const t=j/rows,u=i/cols*2-1,w=.39+.105*t,curve=.19*(1-u*u)*Math.sin(Math.PI*t)
+  p.push(u*w,.5-t+.055*u*u*Math.sin(Math.PI*t*.5),curve+(side?.011:-.011))
+ }
+ for(let side=0;side<2;side++)for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const a=side*layer+j*(cols+1)+i,b=a+1,c=a+cols+1,d=c+1;if(side)idx.push(a,c,b,b,c,d);else idx.push(a,b,c,b,d,c)}
+ const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(p,3));geo.setIndex(idx);geo.computeVertexNormals();return geo
+}
+const sailGeo=billowingSailGeo()
+
 // Hand-built miniature furniture. All measurements are in floor-grid units.
 export function detailed(g,t,H){
  const {group,box,ball,drum,ring,flower,teddy,paw,bow}=H
@@ -281,9 +336,48 @@ export function detailed(g,t,H){
    }
   }
   b(0,.57,front-.005,.96,.35,.14,C);b(0,.57,front+.075,.79,.23,.035,D);break}
- case 'piano':feet(2.67,.81,.16);b(0,1.04,-.12,2.72,1.72,.65,M);b(0,1.91,-.12,2.81,.15,.74,C);b(0,1.03,.24,2.73,.19,.45,P);for(let j=0;j<16;j++){b(-1.20+j*.16,1.16,.29,.145,.09,.38,W);if(j%7!==2&&j%7!==6)b(-1.12+j*.16,1.24,.19,.083,.08,.22,D)}
-  for(const k of [-1,1]){const cat=box(g,k*1.0,2.12,-.12,.39,.45,.21,C,true);cat.geometry=catEar;cat.rotation.z=-k*.16;const inner=box(g,k*1.0,2.13,-.037,.22,.27,.085,P,true);inner.geometry=catEar;inner.rotation.z=-k*.16;b(k*.98,1.64,.22,.46,.38,.075,C);face(k*.98,1.66,.275,.31)}
-  for(let j=-1;j<=1;j++)b(j*.15,.29,.19,.09,.08,.28,Y);break
+ case 'piano':{
+  // Real upright cabinet with a broad fallboard, keys, supports and pedals.
+  const body=0x79cdb6,trim=0xffe9c4,edge=0x3f9e96
+  b(0,.11,-.08,2.65,.21,.77,edge)
+  b(0,.74,-.23,2.48,1.24,.42,body)
+  b(0,.66,-.012,2.17,.77,.10,trim)
+  b(0,.66,.045,2.02,.65,.055,body)
+  for(const k of [-1,1]){
+   b(k*1.19,.58,.235,.20,.93,.23,edge)
+   b(k*1.19,.13,.235,.33,.22,.36,trim)
+   b(k*1.20,1.19,.235,.23,.32,.47,body)
+   b(k*1.27,1.72,-.19,.20,1.08,.50,edge)
+  }
+  b(0,1.08,.19,2.68,.21,.55,trim)
+  b(0,1.20,.225,2.41,.11,.43,0x5a9388)
+  // Key groups really repeat 2+3 across the board, with a dark backing behind them.
+  const n=18,step=.127,start=-(n-1)*step/2
+  for(let j=0;j<n;j++){
+   b(start+j*step,1.275,.256,step-.008,.084,.376,W)
+   if(j<n-1&&[0,1,3,4,5].includes(j%7))b(start+(j+.5)*step,1.337,.155,.078,.078,.206,D)
+  }
+  b(0,1.40,-.045,2.54,.12,.15,edge);b(0,1.76,-.18,2.67,.75,.51,body)
+  b(0,2.13,-.17,2.76,.14,.62,trim)
+  // Cat silhouette is integrated into the furniture rather than two tiny attached heads.
+  for(const k of [-1,1]){
+   const cat=sculpt(catEar,k*.88,2.23,-.15,.66,.61,.49,trim);cat.rotation.z=-k*.13
+   const inner=sculpt(catEar,k*.88,2.25,-.004,.39,.40,.115,P);inner.rotation.z=-k*.13
+  }
+  b(0,1.77,.092,2.19,.56,.10,trim)
+  e(0,1.77,.149,.73,.255,.038,0xfff6e5)
+  for(const k of [-1,1]){
+   e(k*.26,1.82,.188,.057,.073,.023,D);e(k*.245,1.845,.205,.020,.025,.010,W)
+   e(k*.46,1.72,.187,.102,.045,.018,P)
+   for(let j=0;j<2;j++)b(k*.54,1.76-j*.08,.187,.21,.019,.022,A).rotation.z=k*(j?-.08:.14)
+  }
+  e(0,1.746,.190,.062,.042,.024,R)
+  for(const k of [-1,1]){e(k*.038,1.709,.188,.043,.020,.014,D).rotation.z=-k*.45}
+  b(0,1.475,.132,.76,.055,.13,edge)
+  // Brass-mounted pedals are attached to the lower case; never dangling.
+  b(0,.16,.14,.60,.12,.25,edge)
+  for(let j=-1;j<=1;j++){const pedal=b(j*.142,.146,.265,.087,.065,.23,Y);pedal.rotation.x=-.09}
+  break}
  case 'drums':{
   // Real bass drum, two mounted toms, cymbal stands and kick pedal.
   const kick=group(g,0,.43,.30);kick.rotation.x=Math.PI/2;drum(kick,0,0,0,.40,.57,M);for(const k of [-1,1])drum(kick,0,k*.29,0,.425,.065,C);paw(g,0,.44,.635,.48,P)
@@ -382,13 +476,73 @@ export function detailed(g,t,H){
  case 'quilt':b(0,.035,0,3.94,.055,3.94,P);for(let x=-2;x<2;x++)for(let z=-2;z<2;z++){b(x+.5,.068,z+.5,.95,.03,.95,[P,C,M,L,Y,B][((x+2)*3+z+2)%6]);const o=group(g,x+.5,.095,z+.5);o.rotation.x=-Math.PI/2;star(o,0,0,0,.18,W)}break
  case 'lilypad':c(0,.035,0,.96,.06,G);c(0,.068,0,.84,.025,M);for(let j=0;j<6;j++){let a=j*Math.PI/3;b(.42*Math.cos(a),.09,.42*Math.sin(a),.62,.015,.025,G).rotation.y=-a}const o=group(g,.48,.1,-.36);o.rotation.x=-Math.PI/2;flower(o,0,0,0,.32,P);break
  case 'toyship':{
-  e(0,.29,0,.92,.28,.40,A);b(0,.45,0,1.52,.13,.56,Y);for(const k of [-1,1]){b(0,.52,k*.25,1.50,.13,.08,A);e(k*.72,.47,0,.20,.16,.26,A)}
-  rod([0,.45,0],[0,1.50,0],.045,A);rod([-.42,1.04,0],[.42,1.04,0],.035,A);b(-.03,1.02,.015,.65,.59,.10,C);star(g,-.03,1.02,.079,.16,R);b(.17,1.48,0,.30,.17,.05,P)
-  for(const k of [-1,1])for(let j=-1;j<=1;j++){e(j*.43,.31,k*.365,.09,.09,.043,Y);e(j*.43,.31,k*.40,.05,.05,.025,D)}break}
+  // Miniature pirate ship: sculpted curved hull, deck boards, gunwales and two canvas sails.
+  sculpt(shipHull,0,0,0,1,1,1,0xb9764e)
+  for(let j=0;j<15;j++){const x=-.81+j*.111,[w,h]=shipSectionAt(x);b(x,h+.011,0,.105,.032,w*1.66,j%2?0xf3c78c:0xe6ad72)}
+  for(const k of [-1,1]){
+   chain(shipSections.map(([x,w,lo,hi])=>[x,hi+.045,k*w*.90]),.038,Y)
+   chain(shipSections.map(([x,w,lo,hi])=>[x,lo+(hi-lo)*.48,k*w*.85]),.028,A)
+   for(const x of [-.70,-.47,-.18,.12,.39,.63]){
+    const [w,h]=shipSectionAt(x);rod([x,h-.03,k*w*.86],[x,h+.125,k*w*.86],.025,A)
+   }
+   chain(shipSections.map(([x,w,lo,hi])=>[x,hi+.12,k*w*.85]),.024,0xe5af65)
+   for(const x of [-.47,-.15,.17,.45]){const [w,h]=shipSectionAt(x);e(x,h-.16,k*w*.92,.064,.065,.035,Y);e(x,h-.16,k*(w*.92+.024),.037,.039,.017,D)}
+  }
+  // Tiny deckhouse and captain's wheel at the stern.
+  b(-.70,.60,0,.28,.219,.46,C);b(-.70,.725,0,.35,.105,.52,R)
+  b(-.70,.60,.237,.12,.12,.03,B);b(-.54,.59,0,.025,.15,.13,A)
+  rod([-.51,.49,0],[-.51,.85,0],.034,A);r(-.51,.85,.025,.109,.028,A)
+  for(let j=0;j<6;j++){const u=j*Math.PI/3;rod([-.51,.85,.025],[-.51+Math.cos(u)*.116,.85+Math.sin(u)*.116,.025],.013,Y)}
+  // Each mast enters the deck, with a yardarm and a genuinely billowed sail.
+  for(const [x,height,width,sh,y,z,col] of [[-.20,1.85,.85,.81,1.28,.014,0xffedc9],[.49,1.51,.52,.58,1.075,.012,0xffc1c8]]){
+   rod([x,.45,z],[x,height,z],.035,A)
+   rod([x-width*.43,y+sh*.49,z],[x+width*.43,y+sh*.49,z],.026,A)
+   sculpt(sailGeo,x,y,z+.013,width,sh,width,col)
+   const corners=[[x-width*.49,y-sh*.44,z+.018],[x+width*.49,y-sh*.44,z+.018]]
+   for(const q of corners)rod(q,[x,.49,z],.010,A)
+  }
+  // A friendly plush pirate emblem in the middle of the main sail.
+  const sx=-.20,sy=1.31,sz=.171
+  for(const k of [-1,1]){e(sx+k*.112,sy+.08,sz,.064,.060,.029,D);rod([sx-k*.108,sy-.20,sz-.035],[sx+k*.108,sy-.085,sz-.035],.023,D)}
+  e(sx,sy,sz,.141,.116,.027,D);e(sx,sy-.077,sz,.078,.058,.024,D)
+  for(const k of [-1,1])e(sx+k*.050,sy+.012,sz+.025,.026,.033,.013,C)
+  e(sx,sy-.045,sz+.026,.017,.018,.010,C)
+  // Masthead pennant with a contrasting icon; bow sprit finishes the prow.
+  b(-.043,1.78,.008,.298,.148,.047,0x68495d);H.paw(g,-.043,1.778,.038,.14,C)
+  rod([.76,.54,0],[.93,.69,0],.036,A);e(.93,.69,0,.044,.049,.047,Y)
+  break}
  case 'rocket':{
-  c(0,.13,0,.85,.24,B);e(0,1.10,0,.68,1.03,.69,C);e(0,2.03,0,.47,.58,.48,P);e(0,2.50,0,.10,.12,.10,Y)
-  for(const k of [-1,1]){e(k*.60,.51,0,.25,.45,.32,R).rotation.z=-k*.46;b(k*.64,.18,0,.29,.22,.54,R)}
-  e(0,.95,.60,.32,.58,.12,D);r(0,1.69,.42,.20,.053,Y);e(0,1.69,.43,.16,.16,.05,B);b(0,.37,.63,.55,.10,.12,M);for(const k of [-1,1])star(g,k*.43,1.35,.49,.13,L);break}
+  // A play tent, not a solid rocket ornament. Real open arched doorway and padded interior.
+  c(0,.047,0,.775,.088,M);c(0,.104,0,.684,.075,L)
+  sculpt(rocketWall,0,0,0,1,1,1,0xffe9d1)
+  sculpt(rocketRoof,0,0,0,1,1,1,P)
+  r(0,1.68,0,.724,.046,R).rotation.x=-Math.PI/2
+  // Curved fabric panel seams on the outside.
+  for(const a of [Math.PI*.25,Math.PI*.75,Math.PI*1.25,Math.PI*1.75]){
+   chain(Array.from({length:10},(_,j)=>{const y=.12+j*1.54/9,r=tentRadius(y)+.009;return [r*Math.sin(a),y,r*Math.cos(a)]}),.015,0xffc6ad)
+  }
+  // Thick fabric doorway piping, the opening is left completely empty.
+  for(const k of [-1,1]){
+   chain(Array.from({length:8},(_,j)=>{const y=.112+j*(.965-.112)/7,r=tentRadius(y);return [k*r*Math.sin(rocketDoorAngle),y,r*Math.cos(rocketDoorAngle)]}),.035,M)
+   const x=k*.435,z=.649
+   e(x,.55,z,.072,.43,.065,P);b(x,.52,z+.052,.133,.065,.078,Y)
+  }
+  chain(Array.from({length:19},(_,j)=>{const a=-rocketDoorAngle+j*rocketDoorAngle*2/18,y=doorTop(a),r=tentRadius(y);return [r*Math.sin(a),y,r*Math.cos(a)]}),.035,M)
+  // Circular mesh-style porthole and little sewn stars.
+  const py=1.455,pz=tentRadius(py)
+  e(0,py,pz,.152,.152,.032,B);r(0,py,pz+.020,.154,.029,Y)
+  b(-.045,py+.034,pz+.042,.038,.104,.012,W).rotation.z=-.39
+  for(const k of [-1,1]){
+   const o=sculpt(rocketFin,k*.58,.65,0,.59,1.08,.52,R);o.rotation.y=k<0?Math.PI:0
+   const side=group(g,k*.51,1.26,.54);side.rotation.y=k*.53;star(side,0,0,0,.12,L)
+  }
+  // Soft landing mat and two cushions visible through the actual doorway.
+  b(0,.186,-.235,.70,.125,.55,0xffccdc)
+  const pillow=group(g,-.22,.266,-.19);pillow.rotation.x=-Math.PI/2;star(pillow,0,0,0,.17,Y)
+  e(.23,.226,-.18,.16,.105,.15,C)
+  r(0,.15,0,.729,.025,M).rotation.x=-Math.PI/2
+  e(0,2.464,0,.071,.085,.071,Y)
+  break}
  // Reworked existing ornament models.
  case 'moon':{
   c(0,.075,0,.36,.145,L);rod([.19,.12,0],[.19,.53,0],.065,Y)
