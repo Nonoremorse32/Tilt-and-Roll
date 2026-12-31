@@ -156,6 +156,9 @@ export function arenaArtist(canvas){
   // Moving spotlights and stage glow (behind all actors).
   for(let side of [-1,1]){const x=180+side*135,X=180+sin(t*.56+side*1.6)*91;const g=c.createLinearGradient(x,65,X,275);g.addColorStop(0,'#fff2b635');g.addColorStop(1,'#fff2b600');c.beginPath();c.moveTo(x,66);c.lineTo(X-65,290);c.lineTo(X+65,290);c.closePath();c.fillStyle=g;c.fill()}
   warning(engine)
+  for(const p of engine.attractions()){const {x,y,r,kind}=p;shadow(x,y,r+5,r*.7);if(kind==='wheel'||kind==='prize'){line(x-12,y+20,x,y,'#78517c',5);line(x+12,y+20,x,y,'#78517c',5);oval(x,y,r,r,'#795c94','#f8d9a1',3);for(let k=0;k<8;k++){const a=t*(kind==='wheel'?1:2)+k*TAU/8;line(x,y,x+cos(a)*r,y+sin(a)*r,'#ffe2aa',2);sphere(x+cos(a)*r,y+sin(a)*r,4,palette[k%5],'#815278')}sphere(x,y,5,'#fff2ba','#c88a86')}else if(kind==='cups'){oval(x,y,r+3,r,'#b48cb7','#ffe0ae',2);for(let k=0;k<3;k++){const a=t*2+k*TAU/3,X=x+cos(a)*10,Y=y+sin(a)*9;rr(X-6,Y-5,12,10,4,palette[k],'#fff0cb');oval(X,Y-4,5,3,'#754e79')}}else if(kind==='ramp'){rr(x-13,y-19,26,38,5,grad(x,y-19,0,38,'#fbe1a6','#b16e9a'),'#775278',2);for(let k=0;k<3;k++)text('↑',x,y+11-k*11,12,'#fff4c6')}else{rr(x-15,y-15,30,30,5,'#875b91','#f7ce9c',2);for(let k=0;k<3;k++)sphere(x-9+k*9,y,4,'#f9b2bd','#9b517a')}}
+  for(const l of engine.gates()){line(...l,'#6d486c',12);line(...l,'#f2b7a0',7)}
+  for(const p of engine.hazards()){c.save();c.translate(p.x,p.y);c.rotate(t*9);c.beginPath();for(let k=0;k<24;k++){const a=k*TAU/24,r=k%2?10:16;c.lineTo(cos(a)*r,sin(a)*r)}c.closePath();c.fillStyle='#a6a8ba';c.fill();sphere(0,0,8,'#f2d5ce','#6d506e');c.restore()}
   // Draw at authored depths: lower elements cover the feet of actors above.
   const j=engine.boss(),drawables=[...engine.props().map(p=>({y:p.y,draw:()=>drum(p,t)})),{y:j.y+30,draw:()=>giantJack(engine,t)},...s.active.map(b=>({y:b.y,draw:()=>{
    shadow(b.x,b.y+7,18,10);if(b.charge>0){oval(b.x,b.y,21+sin(t*12)*2,21+sin(t*12)*2,'#ffe6a02a','#ffedb1aa',1.5);star(b.x-17,b.y-13,4,'#ffe9aa')}
@@ -163,6 +166,8 @@ export function arenaArtist(canvas){
   }}))]
   drawables.sort((a,b)=>a.y-b.y).forEach(d=>d.draw())
   paddles(s,t)
+  if(s.phase>1&&!s.armor[s.phase-1]){const w=engine.weak();oval(w.x,w.y,19,13,'#fff1a544','#fff3a0',2);text(w.name,w.x,w.y-19,9)}
+  if(s.hp<=4&&s.state==='play'){c.fillStyle='rgba(90,0,35,.15)';c.fillRect(0,0,360,660);text('FINAL STAND',180,100,17,'#ffb2be')}
   for(let i=0;i<3;i++){const x=j.x+(i-1)*35,y=j.y+36;if(i<s.armor[s.phase-1]){shadow(x,y,17,9);rr(x-15,y-12,30,25,7,grad(x-15,y-12,30,25,'#ffe5a1','#ad704c'),'#fff0bd',2);star(x,y,9,'#b16c8b')}else{line(x-10,y-5,x+9,y+6,'#78445c',3);line(x+7,y-9,x-4,y+9,'#78445c',2)}}
   for(const p of s.pickups){oval(p.x,p.y,17+sin(t*8)*2,17,'#8bffe044','#c8ffdd',2);c.save();c.translate(p.x,p.y);c.scale(9,9);if(p.id>=13)model(c,p.limb,p.id);else plushPart(c,p.limb,p.id);c.restore()}
   if(s.guard>0){line(120,635,240,635,'#a2ffe1',6);for(let i=0;i<7;i++)star(125+i*18,635,5,'#fff4ba')}
