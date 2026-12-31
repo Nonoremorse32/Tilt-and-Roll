@@ -788,3 +788,13 @@ for(let i=0;i<100;i++){
 let mallet={kind:'mallet',offset:0,home:0};carnivalMotion(mallet,0,15,0,.02);if(mallet.live)throw Error('Mallet telegraph');carnivalMotion(mallet,1.8,15,0,.02);if(!mallet.live)throw Error('Mallet impact')
 let duck={kind:'duck',x:0,home:0};carnivalMotion(duck,1,15,4,.1);if(duck.x<=0||duck.x>=4)throw Error('Duck pursuit')
 console.log('Carnival course: 100 random layouts, gifts, branch speed, mallet timing and duck pursuit passed')
+const {carnivalBump}=await import('./carnival.mjs')
+for(let i=0;i<12;i++){
+ const m=carnivalLayout(40)
+ for(const v of m.islands){
+  const b=carnivalBump(m.islands,v.d,v.x*22,22)
+  if(!b||b.speed>=1||!b.side||!b.strength)throw Error('Landmark contact must redirect without damage')
+ }
+ if(carnivalBump(m.islands,0,0,22))throw Error('Start must be clear')
+}
+console.log('Carnival landmark contact and clear entry passed')

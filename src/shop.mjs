@@ -84,7 +84,7 @@ function draw(){
  }else if(page===5){
   html='<h2>Test Levels</h2><p>Practice any level with your team. Gifts, records and unlocks stay in the main game.</p>'
   for(let j=0;j<5;j++)html+=btn('trial'+(j+1),(j+1)+' · '+routes[j]+'<small>'+tips[j]+'</small>')
-  html+=btn('carnivalTest','Mission 2 · Cotton Candy Avenue<small>Prototype · safe and fast paths, carnival hazards</small>')
+  html+=btn('carnivalTest','Mission 2 · Cotton Candy Avenue<small>Carnival preview · rides, ponds and branching paths</small>')
   html+=btn('play','Return to campaign · Level '+s.level)+'<p>Starting a level replaces this run.</p><a href="#test">Original saw course</a>'
  }else{
   html='<h2>Trophy cabinet</h2><p>Finish for bronze (+1 gift), beat or match 2:45 for silver (+3) or 1:45 for gold (+5). Only the highest reward pays out.</p>'
@@ -117,13 +117,13 @@ export function workshop(start,canTravel=()=>true,findMirror=null){
  const menu=document.getElementById('menu')
  menu.onclick=()=>{computer=false;page=0;detail=null;msg='';draw();D.showModal()}
  D.onclick=e=>{
-  const travelButton=e.target.closest('[data-act=play],[data-act^=level],[data-act^=trial],a')
+  const travelButton=e.target.closest('[data-act=play],[data-act^=level]')
   if(travelButton){
    if(findMirror&&travelButton.matches('[data-act=play],[data-act^=level]')){D.close();findMirror();return}
    const allowed=canTravel()
    if(allowed!==true){e.preventDefault();alert(typeof allowed==='string'?allowed:'Close the shop and finish serving customers before leaving.');return}
   }
-  if(e.target.closest('a[href="#test"]')){e.preventDefault();return start('test')}
+  if(e.target.closest('a[href="#test"]')){e.preventDefault();D.close();return start('test')}
   const a=e.target.closest('button')?.dataset.act
   if(!a)return
   const n=Number(a.match(/\d+$/)?.[0]),s=save

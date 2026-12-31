@@ -1,4 +1,5 @@
-import {carnivalLayout,carnivalMotion,carnivalArt,carnivalHazard,carnivalPace} from './carnival.mjs'
+import {carnivalWorld} from './carnival-world.mjs'
+import {carnivalLayout,carnivalMotion,carnivalOverlay,carnivalPace,carnivalBump,carnivalPath} from './carnival.mjs'
 import {recordAttempt,souvenir,filePhoto} from './scrapbook.mjs'
 import {character,goodbye,reaction} from './character.mjs'
 import {contactSlot,secondLimb} from './moves.mjs'
@@ -19,7 +20,7 @@ let carts=[],lastCart=-10,lastShelf=-10
 import {ceiling} from './ceiling.mjs'
 import {wreck,arrange,advance as eventStep,scatter,aftermath,weather} from './events.mjs'
 import {animate,vacuum,tool} from './machines.mjs'
-let overhead
+let overhead,carnivalDraw
 import {aisle,drawCart} from './shop-art.mjs'
 import {showroom} from './displays.mjs'
 let display,stars=0,starShield=false,best=0,record=0
@@ -72,7 +73,7 @@ function input(side,up){
  b=clamp(dead((up-zero[1]+540)%360-180)/23);
 }
 function sample(type,gx,gy,gz){
- if(!run||done||puppet.over||drag||![gx,gy,gz].every(Number.isFinite))return;
+ if(!run||done||puppet.over||drag||(permissionAPI()&&!motionGranted)||![gx,gy,gz].every(Number.isFinite))return;
  if(sensor&&sensor!==type&&performance.now()-stamp<900)return;
  if(sensor!==type)zero=null;
  sensor=type;stamp=performance.now();
@@ -155,14 +156,25 @@ $('jump').onclick=e=>{if(e.detail===0)jump()};
 
 $('reset').onclick=()=>{if(mode==='touch'||mode==='waiting')return enableTilt();zero=null;a=b=0;label.textContent='Centered · Tilt active'};
 window.addEventListener('orientationchange',()=>{zero=null;a=b=0});
-board.onpointerdown=e=>{if(!run||done||puppet.over)return;drag=[e.clientX,e.clientY];board.setPointerCapture(e.pointerId)};
-board.onpointermove=e=>{if(drag){a=clamp((e.clientX-drag[0])/85);b=clamp((drag[1]-e.clientY)/95)}};
-board.onlostpointercapture=()=>{drag=null;a=b=0};
+function touchSteer(e){const rect=deck.getBoundingClientRect();a=clamp((e.clientX-rect.left-rect.width/2)/(rect.width*.33));b=clamp((drag[1]-e.clientY)/95)}
+function stopDrag(){drag=null;a=b=0}
+function bindSteering(){
+ deck.style.touchAction='none'
+ deck.onpointerdown=e=>{if(!run||done||puppet.over||drag)return;e.preventDefault();if(mode!=='tilt')touchMode();drag=[e.clientX,e.clientY];deck.setPointerCapture(e.pointerId);touchSteer(e)}
+ deck.onpointermove=e=>{if(drag){e.preventDefault();touchSteer(e)}}
+ deck.onpointerup=deck.onpointercancel=deck.onlostpointercapture=stopDrag
+ const keys=new Set()
+ function keyInput(){a=Number(keys.has('ArrowRight')||keys.has('d'))-Number(keys.has('ArrowLeft')||keys.has('a'));b=Number(keys.has('ArrowUp')||keys.has('w'))-Number(keys.has('ArrowDown')||keys.has('s'))}
+ window.addEventListener('keydown',e=>{if(!run||done||paused()||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','w','a','s','d'].includes(e.key))return;e.preventDefault();if(mode!=='tilt')touchMode();keys.add(e.key);keyInput()})
+ window.addEventListener('keyup',e=>{if(keys.delete(e.key))keyInput()})
+ window.addEventListener('blur',()=>{keys.clear();stopDrag()})
+}
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {rig,names} from './rig.mjs';
 const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,100),deck=$('deck');
+bindSteering()
 const renderer=new T.WebGLRenderer({alpha:true,antialias:true});
 camera.position.z=50;
 scene.add(new T.HemisphereLight(0xfff7e7,0xffdfd2,1.47));
@@ -174,7 +186,7 @@ function resize(){
  w=board.clientWidth;h=board.clientHeight;
  let d=Math.min(devicePixelRatio,1.75);
  board.width=w*d;board.height=h*d;c.setTransform(d,0,0,d,0,0);
- unit=Math.min((w-22)/14,h/19);width=(w-20)/unit;if(shopping){unit=Math.min(w/21,h/20);width=w*.74/unit}cy=h*(map?.level===5?.435:.30);
+ unit=Math.min((w-22)/14,h/19);width=(w-20)/unit;if(shopping){unit=Math.min(w/21,h/20);width=w*.74/unit}if(carnival){unit=Math.min(w/24,h/24);width=w*.92/unit}cy=h*(map?.level===5?.435:.30);
  if(puppet&&Math.abs(width-oldWidth)>.05){
  let old=puppet;puppet=rig(width);
  for(let i=2;i<6;i++)puppet.material(i,old.types[i],...fabrics[old.types[i]].slice(2))
@@ -203,7 +215,7 @@ function capture(label,score=0){
 }
 function readyPlush(){
  id=map.available()[0]
- board.setAttribute('aria-label','Tilt to steer '+cast[id][0]+(shopping?' through the store':' past the saws'))
+ board.setAttribute('aria-label','Tilt to steer '+cast[id][0]+(carnival?' through Sugarplum Carnival':shopping?' through the store':' past the saws'))
  reset();paint()
 }
 $('switch').href=shopping?'#test':'#store'
@@ -222,7 +234,7 @@ function select(fresh){
    const level=practice||save.level
    const spec=carnival?carnivalLayout(h/unit):layout(h/unit,undefined,level)
    const {zones,stars,carts,blades,items,finish,bands,gifts}=spec
-   map={...attempts(blades,items,finish,[],[],[...save.team]),zones,carts,stars,bands,level,earned:[],wallet:practice?emptyCollection():save};if(carnival)Object.assign(map,{branches:spec.branches,overhead:[],spills:[],pops:new Set(),dents:new Map()});else arrange(map,h/unit);if(gifts)map.gifts=gifts.map(g=>({...g,rank:rarity(level,false,Math.random(),map.wallet)}));else hideGifts(map,level)
+   map={...attempts(blades,items,finish,[],[],[...save.team]),zones,carts,stars,bands,level,earned:[],wallet:practice?emptyCollection():save};if(carnival)Object.assign(map,{branches:spec.branches,islands:spec.islands,overhead:[],spills:[],pops:new Set(),dents:new Map()});else arrange(map,h/unit);if(gifts)map.gifts=gifts.map(g=>({...g,rank:rarity(level,false,Math.random(),map.wallet)}));else hideGifts(map,level)
   }else map=course(width,h/unit)
   cy=h*(map.level===5?.435:.30)
   window.plushAudio.stage(map.level)
@@ -364,7 +376,9 @@ function bake(){
  const bc=back.getContext('2d');bc.translate(back.width,0);bc.scale(-1,1)
  bc.drawImage(renderer.domElement,0,0)
  scene.traverse(m=>{if(m.isMesh){m.geometry.dispose();m.material.dispose()}});
- if(shopping){display=showroom(renderer,deck);overhead=ceiling(deck)}else renderer.dispose();scene.clear();
+ scene.clear();
+ if(carnival){renderer.setSize(1,1,false);carnivalDraw=carnivalWorld(renderer,deck,board)}
+ else if(shopping){display=showroom(renderer,deck);overhead=ceiling(deck)}else renderer.dispose();
 }
 import {anchor,landingScale} from './joints.mjs'
 function drawPiece(i,u){
@@ -528,7 +542,7 @@ function step(dt){
   boss.rate=rate*speedFactor()*(boss.hug>.36?.29:boss.hug>0?1.48:1)
   travel*=boss.rate/(speed*speedFactor())
  }
- if(carnival)travel*=carnivalPace(map.branches,dist,focus().x/width,air)
+ if(carnival){const path=carnivalPath(dist,width);if(!air&&Math.abs(focus().x-path.center)>path.half)travel*=.76;travel*=carnivalPace(map.branches,dist,focus().x/width,air);const b=carnivalBump(map.islands,dist-focus().y,focus().x,width);if(b&&!air&&!puppet.over){travel*=b.speed;const body=puppet.bodies[puppet.solo?1:0];body.applyLinearImpulse({x:b.side*b.strength*dt*body.getMass()*46,y:0},body.getWorldCenter())}}
  const strip=belt(map,dist)
  if(strip&&map.level===4&&!air)travel*=1.38
  if(strip&&map.level===2&&!air&&!puppet.over){
@@ -750,7 +764,7 @@ function step(dt){
 }
 function disc(radius,color){c.fillStyle=color;c.beginPath();c.arc(0,0,radius,0,Math.PI*2);c.fill()}
 function blade(s){
- if(carnival)return carnivalHazard(c,s,w/2+s.x*unit,cy-s.y*unit,s.radius*unit,clock)
+ if(carnival)return
  if(s.kind)return tool(c,s,w/2+s.x*unit,cy-s.y*unit,s.radius*unit)
  c.save();c.translate(w/2+s.x*unit,cy-s.y*unit);let radius=s.radius*unit;c.scale(radius,radius);
  c.translate(0,.13);disc(.99,'#08243199');c.translate(0,-.13);
@@ -770,13 +784,13 @@ function paint(){
  if(map.zones){
   deck.style.transform+=' scale(1.055) rotateX(-7deg)'
   if(map.chase?.shake)deck.style.transform+=' translate('+Math.sin(clock*57)*map.chase.shake*6+'px,'+Math.cos(clock*67)*map.chase.shake*5+'px)'
-  if(carnival)carnivalArt(c,map,w,h,cy,dist,unit,clock);else{
+  if(carnival){c.clearRect(0,0,w,h);carnivalDraw(map,w,h,cy,dist,unit,clock,saws,width);carnivalOverlay(c,map,w,h,cy,dist,unit)}else{
   aisle(c,map,w,h,cy,dist,unit,clock)
   if(!map.chase?.ending)aftermath(c,map,w,h,cy,unit,dist,clock)
   display(map,w,h,cy,dist,unit,clock,roll,Math.max(0,1-(clock-Math.max(lastCart,lastShelf))*2))
   }
   const i=map.zones.findIndex(z=>dist<z.end)
-  const status=carnival?'M2 · L1 · '+map.zones[Math.max(0,i<0?3:i)].name+' · '+timeText(clock):(practice?'TEST ':'M1 · L')+map.level+' · '+(map.chase?map.chase.rush?'Last chance!':phases[map.chase.phase]:(i<0?5:i+1)+'/5')+'  ·  '+stars+' ★'+(starShield&&!puppet.solo?'  ◆':'')+'  ·  '+timeText(clock)
+  const status=carnival?map.zones[Math.max(0,i<0?3:i)].name+' · '+timeText(clock):(practice?'TEST ':'M1 · L')+map.level+' · '+(map.chase?map.chase.rush?'Last chance!':phases[map.chase.phase]:(i<0?5:i+1)+'/5')+'  ·  '+stars+' ★'+(starShield&&!puppet.solo?'  ◆':'')+'  ·  '+timeText(clock)
   if($('stats').textContent!==status)$('stats').textContent=status
  }else{
  let g=c.createLinearGradient(0,0,w,0);for(let [p,col] of [[0,'#103844'],[.09,'#156373'],[.5,'#218292'],[.91,'#156373'],[1,'#103844']])g.addColorStop(p,col);
@@ -900,7 +914,7 @@ function paint(){
 }
 workshop((test=0)=>{
  if(test==='carnival')return travel('#carnival')
- if(carnival)return travel(test==='test'?'#test':test?'#trial'+test:'#mission')
+ if(carnival||practice)return travel(test==='test'?'#test':test?'#trial'+test:'#mission')
  if(test==='test'||!shopping)return travel(test==='test'?'#test':test?'#trial'+test:'#mission')
  practice=test
  if(parts.length)select(true)
