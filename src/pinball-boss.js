@@ -32,6 +32,8 @@ function events(){
   if(e.kind==='bumper'){sound('star');burst(e.x,e.y,'#b9ffeb',7)}
   if(e.kind==='charged'){sound('repair');burst(e.x,e.y,'#ffe6a0',12)}
   if(e.kind==='hurt'){sound('hurt');text('JACK −'+(e.amount||2)+' STITCHES',1);burst(e.x,e.y,'#fff5db',22)}
+  if(e.kind==='catch'){sound('warn');text('CAUGHT! Alternate LEFT / RIGHT!',2.4)}
+  if(e.kind==='escape'){sound('repair');text('ESCAPED!',1)}
   if(e.kind==='armor'){sound('crash');text('ARMOR SHATTERED!',1);burst(e.x,e.y,'#ffd47e',35);navigator.vibrate?.(45)}
   if(e.kind==='guard'){sound('repair');text('SAFETY NET!',1.5);burst(e.x,e.y,'#9dffe2',30)}
   if(e.kind==='repair'){sound('repair');text('LIMB RECOVERED!',1.3)}
@@ -78,10 +80,11 @@ function state(){
   lastState=s.state
  }
  if(s.state==='won'&&s.time-s.winTime>1.45)results(true)
- if(clock>announceUntil)$('pbannouncement').classList.remove('show')
+ if(s.caught){$('pbannouncement').textContent='ESCAPE · '+s.caught.hits+'/5 · '+s.caught.time.toFixed(1)+'s';$('pbannouncement').classList.add('show')}
+ if(!s.caught&&clock>announceUntil)$('pbannouncement').classList.remove('show')
 }
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.06,(now-prev)/1000);prev=now;if(paused()||document.querySelector('dialog[open]')||document.hidden)return;clock+=dt;acc+=dt
- while(acc>=1/240){engine.tick(1/240);acc-=1/240}
+ while(acc>=1/240){engine.tick(engine.s.state==='won'?1/480:1/240);acc-=1/240}
  events();for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=dt*70;p.life-=dt}particles=particles.filter(p=>p.life>0);for(const l of limbs){l.x+=l.vx*dt;l.y+=l.vy*dt;l.vy+=320*dt;l.spin+=dt*7;l.life-=dt}limbs=limbs.filter(l=>l.life>0);state();draw(engine,clock,particles,limbs)
 }
 function buttons(id,i){const b=$(id);b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);audio.unlock();engine.press(i,true);b.classList.add('held');sound('jump')};const up=()=>{engine.press(i,false);b.classList.remove('held')};b.onpointerup=b.onpointercancel=b.onlostpointercapture=up}
