@@ -103,7 +103,7 @@ window.openingDay = function({save,plan,commit,remember,walk,project,placed,laun
       art.innerHTML='<div class="memory" style="background-image:url('+sheet+'.webp);background-position:'+tile%3*50+'% '+Math.floor(tile/3)*50+'%"></div>'+Array.from({length:night?5:8},(_,j)=>'<i style="--j:'+j+';left:'+((j*43+6)%90)+'%">'+(night?'✦':mood==='sad'?'❀':['✦','♥','♥','❀','❀','✦','✧','★'][j])+'</i>').join('')
       words.innerHTML='<small>'+(night?'THROUGH THE MOONVEIL':'A LITTLE DREAM')+' &nbsp; · &nbsp; '+stamp(index+1)+' / '+stamp(pages.length)+'</small><h2>'+title+'</h2><div>'+line+'</div>'+reply.split('|').map(x=>'<aside>'+x+'</aside>').join('')
       booth.querySelector('.back').disabled=!index
-      booth.querySelector('.next').textContent=index===pages.length-1?(night?'Back to the shop ›':'Open shop ›'):'Next ›'
+      booth.querySelector('.next').textContent=index===pages.length-1?(replay?'Return ›':night?'Back to the shop ›':'Open shop ›'):'Next ›'
     }
     booth.onclose=()=>{
       if(!night)sound.story('end')
@@ -463,3 +463,76 @@ window.shopDetails={
   }
 }
 
+
+window.previewHugStory=function(kind,onDone=()=>{}){
+  const data=window.hugStory,save={},persist=()=>{},clear=()=>{},update=()=>{booth.remove();onDone()};
+  let reading=false;
+  const booth=document.createElement('dialog');booth.className='storybook';document.body.append(booth);
+  const photos=Object.fromEntries(['promise55','moonveil55'].map(sheet=>{const photo=new Image();photo.src=sheet+'.webp';return [sheet,photo]}));
+  return story(kind,true);
+  function story(kind='intro',replay=false){
+    if(reading||booth.open)return false
+    if(kind==='night'&&!replay&&!data.firstNightPending(save))return false
+    reading=true;clear()
+    if(kind==='intro'&&!replay&&!save.introSeen){save.introStarted=true;persist()}
+    const sound=window.plushAudio, pages=data[kind], night=kind!=='intro'
+    if(!night)sound.story('begin')
+    else sound.fx('portal')
+    let index=0,elapsed=0,prev=0,paused=false
+    const durations=pages.map(p=>p[5]),total=durations.reduce((a,b)=>a+b,0)
+    const stamp=n=>String(n).padStart(2,'0')
+    booth.classList.toggle('nightChapter',night)
+    booth.innerHTML='<div class="bookbar"><strong>'+({night:'The first night',forgotten:'The Forgotten Name',carnival:'One More Game',prize:'The Prize Nobody Claimed'}[kind]||'Hug & Stitch')+'</strong><button class="skipstory">Skip scene</button></div><div class="spread"><div class="print"></div><section aria-live="polite"></section></div><div class="bookbar"><button class="back">Back</button><button class="pause">Pause</button><button class="next">Next ›</button></div><div class="threadline"><i></i></div>'
+    const art=booth.querySelector('.print'), words=booth.querySelector('section')
+    function turn(n){
+      if(n>=pages.length){booth.close();return}
+      index=Math.max(0,n);elapsed=0
+      const [title,line,reply,sheet,tile,_seconds,mood]=pages[index]
+      booth.dataset.scene=index;booth.dataset.mood=mood
+      if(n>0)sound.fx(night&&index===3?'portal':'paper')
+      art.innerHTML='<div class="memory" style="background-image:url('+sheet+'.webp);background-position:'+tile%3*50+'% '+Math.floor(tile/3)*50+'%"></div>'+Array.from({length:night?5:8},(_,j)=>'<i style="--j:'+j+';left:'+((j*43+6)%90)+'%">'+(night?'✦':mood==='sad'?'❀':['✦','♥','♥','❀','❀','✦','✧','★'][j])+'</i>').join('')
+      words.innerHTML='<small>'+(night?'THROUGH THE MOONVEIL':'A LITTLE DREAM')+' &nbsp; · &nbsp; '+stamp(index+1)+' / '+stamp(pages.length)+'</small><h2>'+title+'</h2><div>'+line+'</div>'+reply.split('|').map(x=>'<aside>'+x+'</aside>').join('')
+      booth.querySelector('.back').disabled=!index
+      booth.querySelector('.next').textContent=index===pages.length-1?(replay?'Return ›':night?'Back to the shop ›':'Open shop ›'):'Next ›'
+    }
+    booth.onclose=()=>{
+      if(!night)sound.story('end')
+      reading=false
+      if(!replay){
+        if(kind==='night')data.completeFirstNight(save)
+        else if(kind!=='intro')save['chapter_'+kind]=true
+        else{save.introSeen=true;try{localStorage.setItem('hug.story.1','read')}catch{}}
+        persist()
+      }
+      booth.replaceChildren()
+      update()
+    }
+    booth.querySelector('.skipstory').onclick=()=>booth.close()
+    function skipTo(n){
+      if(n>=pages.length)return booth.close()
+      turn(n)
+      if(!night)sound.story('seek',durations.slice(0,index).reduce((a,b)=>a+b,0))
+    }
+    booth.querySelector('.next').onclick=()=>skipTo(index+1)
+    booth.querySelector('.back').onclick=()=>skipTo(index-1)
+    booth.querySelector('.pause').onclick=e=>{
+      if(!night)sound.story('pause')
+      paused=!paused;e.target.textContent=paused?'Play':'Pause'
+      booth.classList.toggle('paused',paused)
+    }
+    booth.classList.remove('paused')
+    turn(0);booth.showModal()
+    function clock(t){
+      if(!booth.open)return
+      if(!paused&&!document.hidden&&photos[pages[index][3]].complete)elapsed+=Math.min(.2,(t-(prev||t))/1000)
+      prev=t
+      const at=durations.slice(0,index).reduce((a,b)=>a+b,0)+elapsed
+      if(!night)sound.story('clock',at)
+      booth.querySelector('.threadline i').style.width=Math.min(100,at*100/total)+'%'
+      if(elapsed>=durations[index])turn(index+1)
+      requestAnimationFrame(clock)
+    }
+    requestAnimationFrame(clock)
+    return true
+  }
+}
