@@ -218,7 +218,7 @@ function preview(type){
  const o=furniture(s,type),bounds=new T.Box3().setFromObject(o),at=bounds.getCenter(new T.Vector3())
  const l=new T.DirectionalLight(0xfff9e9,1.8);l.position.set(-4,8,6);s.add(l,new T.HemisphereLight(0xfffaf5,0xffd2c2,2))
  u.position.copy(at).add(new T.Vector3(3,5,9));u.lookAt(at)
- u.zoom=3.36/Math.max(...bounds.getSize(new T.Vector3()).toArray(),1.75);u.updateProjectionMatrix()
+ u.zoom=3.36/Math.max(...bounds.getSize(new T.Vector3()).toArray(),.94);u.updateProjectionMatrix()
  const dest=new T.WebGLRenderTarget(148,148)
  dest.texture.colorSpace=T.SRGBColorSpace
  renderer.setRenderTarget(dest);renderer.render(s,u)
@@ -526,4 +526,5 @@ function frame(t){
  window.shiftLife.tiles(marker,build);renderer.render(scene,cam);guide?.position?.();dirty=false
 }
 requestAnimationFrame(frame)
+
 

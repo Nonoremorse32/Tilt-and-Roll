@@ -31,10 +31,10 @@ export function furnitureActivity({scene,save,player,hint,persist,plan}){
   player.position.copy(rest.pos);player.rotation.copy(rest.rot);rest=null
  }
  function light(m,i){
-  const h={moon:1.3,lantern:.55,mushlamp:1.1,jellylamp:1.48}[i.type]||1.2
+  const [x,h,z,r]={moon:[.36,.93,.12,.068],lantern:[0,.55,.287,.067],mushlamp:[0,1.04,.39,.070],jellylamp:[0,1.43,.38,.075]}[i.type]||[0,1.2,.15,.07]
   const color=i.type==='jellylamp'?0xe1acff:0xffc36c
-  const l=new T.PointLight(color,i.off?0:2.5,3.5,1.8);l.position.y=h;m.add(l);m.userData.glow=l
-  const bulb=ball(m,0,h,.15,.16,.13,.14,color);bulb.material=new T.MeshBasicMaterial({color});bulb.visible=!i.off;m.userData.bulb=bulb
+  const l=new T.PointLight(color,i.off?0:2.5,3.5,1.8);l.position.set(x,h,z);m.add(l);m.userData.glow=l
+  const bulb=ball(m,x,h,z,r,r,.045,color);bulb.material=new T.MeshBasicMaterial({color});bulb.visible=!i.off;m.userData.bulb=bulb
  }
  function display(m,i){
   let slot=0;i.display??=Array(9).fill(null)
@@ -88,3 +88,4 @@ export function furnitureActivity({scene,save,player,hint,persist,plan}){
   })
  }}
 }
+

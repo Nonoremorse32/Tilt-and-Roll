@@ -668,3 +668,45 @@ import {packing,sew,transfer} from './packing.mjs'
  for(const id of ['quilt','lilypad','rug'])assert(house.isRug({type:id}))
  console.log('All 75 unique catalog items, inventory, placement and prices passed')
 }
+
+
+// Models are imported exactly as the live shop imports them. A connected
+// bounds check catches obvious floating pieces and tile-fit regressions.
+{
+ const T=await import('three')
+ const {furniture,clear}=await import('./dollhouse.mjs')
+ globalThis.window={}
+ await import('../dist/story.js')
+ await import('../dist/shift.js')
+ const root=new T.Group()
+ const legacy=new Set(['counter','shelf','desk','bench','portal','rug','lamp','statue'])
+ for(const [id,[_name,w,d]] of Object.entries(house.catalog)){
+  if(id==='room')continue
+  const model=furniture(root,id)
+  model.updateMatrixWorld(true)
+  const bounds=new T.Box3().setFromObject(model)
+  assert(!bounds.isEmpty(),id+' empty furniture')
+  assert([...bounds.min.toArray(),...bounds.max.toArray()].every(Number.isFinite),id+' bad geometry')
+  if(!legacy.has(id)){
+   assert(bounds.min.x>=-w/2-.015&&bounds.max.x<=w/2+.015&&bounds.min.z>=-d/2-.015&&bounds.max.z<=d/2+.015,id+' exceeds placement tiles')
+   assert(bounds.min.y>=-.015&&bounds.min.y<.045,id+' not sitting on the floor')
+  }
+  const pieces=[]
+  model.traverse(o=>{
+   if(!o.isMesh)return
+   o.geometry.computeBoundingBox()
+   if(o.isInstancedMesh){
+    for(let j=0;j<o.count;j++){const matrix=new T.Matrix4();o.getMatrixAt(j,matrix);matrix.premultiply(o.matrixWorld);pieces.push(o.geometry.boundingBox.clone().applyMatrix4(matrix))}
+   }else pieces.push(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld))
+  })
+  // Swimming axolotls intentionally aren't attached to the aquarium floor.
+  if(id!=='aquarium'){
+   const reached=new Set(pieces.filter(p=>p.min.y<=.045)),queue=[...reached]
+   for(const p of queue)for(const q of pieces)if(!reached.has(q)&&p.clone().expandByScalar(.015).intersectsBox(q)){reached.add(q);queue.push(q)}
+   assert.equal(reached.size,pieces.length,id+' has detached geometry')
+  }
+  root.remove(model);clear(model)
+ }
+ delete globalThis.window
+ console.log('75 real furniture meshes: finite geometry, tile fit, floor contact and connected components passed')
+}

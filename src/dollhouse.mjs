@@ -38,7 +38,7 @@ export function pack(g){
  g.clear();g.add(out,...glass);return g
 }
 export function clear(g){
- g.traverse(o=>{if(o.isInstancedMesh)o.dispose()})
+ g.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.userData.glass)o.material.dispose()})
  g.clear()
 }
 function paw(g,x,y,z,s,f){
@@ -230,6 +230,12 @@ export function building(root,p,build){
 function fitFurniture(g,type){
  const p=new T.Box3().setFromObject(g),size=p.getSize(new T.Vector3()),[,w,d]=catalog[type]
  const factor=Math.min(1,(w-.025)/size.x,(d-.025)/size.z)
+ // Keep the feet on the floor and the entire footprint within its saved tile.
+ // Shift the packed geometry, not the placement/pickup anchor.
+ const fit=(lo,hi,limit)=>Math.max(-limit/2+.0125-lo*factor,Math.min(limit/2-.0125-hi*factor,0))/factor
+ const x=fit(p.min.x,p.max.x,w),z=fit(p.min.z,p.max.z,d)
+ const y=type==='rug'||type==='quilt'||type==='lilypad'?0:-p.min.y
+ if(Math.abs(x)+Math.abs(y)+Math.abs(z)>.001){const children=[...g.children],base=group(g,x,y,z);base.add(...children)}
  if(factor<1)g.scale.setScalar(factor)
  return g
 }
@@ -410,4 +416,5 @@ export function carton(parent,qty){
  for(let j=0;j<qty;j++)ball(g,(j%3-1)*.28,.71,Math.floor(j/3)*.31-.15,.14,.15,.14,rose)
  return pack(g)
 }
+
 
