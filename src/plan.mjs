@@ -1,4 +1,4 @@
-import {additions,extraFloors} from './furnishings.mjs'
+import {additions,extraFloors,rewardAvailable} from './furnishings.mjs'
 export const isRug=i=>i.type==='rug'||extraFloors.includes(i.type)
 export const N=10,price=250
 export const catalog={
@@ -141,6 +141,6 @@ export function rotated(p,item,valid=canPlace){
 export const furniturePrices={"counter":125,"shelf":100,"desk":150,"bench":150,"portal":200,"rug":50,"plant":50,"lamp":75,"statue":200,"cloud":125,"heart":85,"tea":75,"moon":90,"rainbow":100,"cake":50,"clock":80,"books":150,"flowers":65,"music":110,...Object.fromEntries(Object.entries(additions).map(([k,v])=>[k,v[3]]))}
 export const starterFurniture=['counter','shelf','desk','bench','portal','rug','plant','lamp','statue','bed']
 export function appeal(p){return (p?.items||[]).reduce((sum,i)=>sum+(i.paid||0),0)*.0001}
-export function buyFurniture(s,t){const cost=furniturePrices[t];if(!cost||s.coins<cost)return false;const p=s.floorPlan??=freshPlan();p.purchased??={};p.purchased[t]=(p.purchased[t]||0)+1;s.coins-=cost;return true}
+export function buyFurniture(s,t){const cost=furniturePrices[t];if(!rewardAvailable(s,t)||!cost||s.coins<cost)return false;const p=s.floorPlan??=freshPlan();p.purchased??={};p.purchased[t]=(p.purchased[t]||0)+1;s.coins-=cost;return true}
 
 
