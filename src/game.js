@@ -292,9 +292,9 @@ function finish(won){
   $('tally').textContent=practice?'TEST · '+timeText(clock)+' · '+stars+' ★':(won?['','🥉','🥈','🥇'][n]+medals[n]+' · +'+bonus[n]+(n===1?' gift · ':' gifts · '):'')+timeText(clock)+' · '+map.gifts.filter(g=>g.taken).length+'/'+map.gifts.length+' found · '+stars+' ★'
  }
  $('endTitle').textContent=won?(practice?'Test complete!':map.level===5?'World 1 complete!':'Course cleared!'):more?'Attempt '+map.used.length+' of 3':'Out of attempts'
- $('again').textContent=more?'Next up · '+cast[map.available()[0]][0]:won&&practice?'Test again':won?(carnival?(map.level===4?'Return to shop':'Level '+(map.level+1)+' · '+carnivalLevels[map.level].name):shopping?(map.level===4?'Boss · One Last Hug':map.level===5?'Replay boss':'Level '+(map.level+1)):'Next course'):'Try again'
+ $('again').textContent=more?'Next up · '+cast[map.available()[0]][0]:won&&practice?'Test again':won?(carnival?(map.level===4?'Boss · Jackpot Jack':'Level '+(map.level+1)+' · '+carnivalLevels[map.level].name):shopping?(map.level===4?'Boss · One Last Hug':map.level===5?'Replay boss':'Level '+(map.level+1)):'Next course'):'Try again'
  $('change').hidden=!more
- const resume=()=>carnival&&won&&!practice&&map.level===4?travel():select(won&&!practice&&map.level!==5?'next':!more)
+ const resume=()=>carnival&&won&&!practice&&map.level===4?travel('#carnival-run5'):select(won&&!practice&&map.level!==5?'next':!more)
  const action=$('again').textContent
  const pending=()=>map.earned.filter(box=>map.wallet.boxes.includes(box))
  if(shopping&&!more&&pending().length){
@@ -328,7 +328,7 @@ function reset(){
  survival=lastStitch()
  $('jump').classList.remove('emergency')
  $('incoming').hidden=$('stitch').hidden=true
- move=moves(Math.min(6,2+powers[0]+permanent(0)+(id===26?2:0)),jumpCooldown());charges();move.handling=linked(powers,6,13)?1:powers[6]*.25+(id===21?.4:0)+.15*permanent(3)
+ move=moves(Math.min(6,2+powers[0]+permanent(0)+(id===26?2:id===29?1:0)),jumpCooldown());charges();move.handling=linked(powers,6,13)?1:powers[6]*.25+(id===21?.4:0)+.15*permanent(3)
  if(permanent(7))revive=true;
  guard=protection(powers);slow=shield=until=0;nextSew=20;returns=[];spares=Array.from({length:Math.min(9,powers[1]+permanent(5))},(_,i)=>[1,3,0,1][i%4])
  puppet=rig(width);air=landing=endTime=clock=dist=acc=offset=0;speed=1;
@@ -550,7 +550,6 @@ function step(dt){
   travel*=boss.rate/(speed*speedFactor())
  }
  if(carnival){
-  const path=carnivalPath(dist,width,map.level);if(!air&&Math.abs(focus().x-path.center)>path.half)travel*=.66
   if(!air&&!puppet.over){
    const f=carnivalForce(map,dist-focus().y,focus().x,width)
    if(f){const body=puppet.bodies[puppet.solo?1:0];body.applyLinearImpulse({x:f.force*body.getMass()*dt,y:0},body.getWorldCenter());travel*=f.boost
@@ -574,6 +573,7 @@ function step(dt){
  move.surface=strip&&map.level===2?'cloud':strip&&map.level===4?'belt':map.level===3?'velvet':'carpet'
  if(carnival)puppet.syncScenery(visibleScenery(map.scenery,dist-12,dist+14),dist,width,travel,dt,lift())
  puppet.step(dt,puppet.over?0:roll,lift(),air>duration-.09?13:landing>.08?-10:0,travel,pitch,move);
+ if(carnival)puppet.keepOnTrack(d=>carnivalPath(d,width,map.level),dist)
  if(carnival){
   const prop=puppet.takeSceneryImpact()
   if(prop&&!puppet.over&&clock-lastCart>.40){
@@ -725,7 +725,7 @@ function step(dt){
  falling=falling.filter(f=>{
   const body=puppet.bodies[f.slot],p=body.getWorldCenter()
   if(clock-f.time<.23&&body.isActive()&&p.y<cy/unit-1)return true
-  const drop=map.drop(f.slot,f.type,p.x/width,dist-p.y,f.pattern);const ret=returns.find(q=>q.slot===f.slot);if(ret)ret.drop=drop
+  const drop=map.drop(f.slot,f.type,p.x/width,dist-p.y,f.pattern);if(carnival){const path=carnivalPath(drop.d,width,map.level);drop.x=Math.max(path.center-path.half+1,Math.min(path.center+path.half-1,drop.x*width))/width}const ret=returns.find(q=>q.slot===f.slot);if(ret)ret.drop=drop
   if(shopping&&!carnival)cleaner.drop(drop,!!ret)
   body.setActive(false)
   return false
@@ -940,7 +940,7 @@ function paint(){
  $('speed').textContent=(map.chase?.rate??speed*speedFactor()*(map.level===4&&!air&&belt(map,dist)?1.38:1)).toFixed(2)+'×'
 }
 workshop((test=0)=>{
- if(typeof test==='string'&&/^carnival(?:-run)?[1-4]?$/.test(test))return travel('#'+test)
+ if(typeof test==='string'&&/^carnival(?:-run)?[1-5]?$/.test(test))return travel('#'+test)
  if(carnival||practice)return travel(test==='test'?'#test':test?'#trial'+test:'#mission')
  if(test==='test'||!shopping)return travel(test==='test'?'#test':test?'#trial'+test:'#mission')
  practice=test

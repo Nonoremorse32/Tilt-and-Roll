@@ -14,13 +14,15 @@ export const species=[
  ['Sol','Phoenix','#ff7954','Survives one fatal hit per run.'],
  ['Bramble','Jackalope','#d6a880','Starts with two more jumps.'],
  ['Nova','Celestial fox','#8c82dd','Doubles legendary odds on picked-up presents.'],
- ['Poppy','Boss doll','#39c8bc','Starts with a star shield and takes half the slowdown from obstacles.']
+ ['Poppy','Boss doll','#39c8bc','Starts with a star shield and takes half the slowdown from obstacles.'],
+ ['Jackpot Jack','Jester rabbit','#a88ce5','Starts every tilt run with one extra jump charge.']
 ]
 export const starters=[0,1,3],ids=[...starters,...species.map((_,i)=>i+13)]
 export const tiers=['Common','Rare','Legendary'],labels=['Body','Head','Left arm','Right arm','Left leg','Right leg']
 export const medals=['—','Bronze','Silver','Gold'],bonus=[0,1,3,5]
 export const odds=[.03,.05,.07,.09,.12]
-export const tier=id=>id===28?2:Math.floor((id-13)/5)
+export const bossIds=[28,29]
+export const tier=id=>bossIds.includes(id)?2:Math.floor((id-13)/5)
 export const medal=t=>t<=105?3:t<=165?2:1
 export const upgradeLevel=(s,level)=>Math.max(0,Math.min(5,s?.missionLuck?.[level-1]??(level===1?Math.max(0,...(s?.lootUpgrades||[])):0)))
 export const upgradeCost=(s,level)=>Math.round([100,250,600,1500,3500][upgradeLevel(s,level)]*Math.pow(2,level-1))
@@ -32,9 +34,9 @@ export function rarity(level,fox=false,r=Math.random(),s){
 export function fresh(){
  return {team:[...starters],owned:[...starters],coins:0,boxes:[],parts:species.map(()=>Array(6).fill(0)),records:[0,0,0,0,0],times:[0,0,0,0,0],level:1,lootUpgrades:[0,0,0,0,0]}
 }
-export function bossGift(s){
- if(!s.records[4]||s.owned.includes(28)||s.boxes.some(b=>b.boss===28))return false
- s.boxes.push({rank:2,boss:28})
+export function bossGift(s,id=28){
+ if(!bossIds.includes(id)||!(id===28?s.records[4]:s.carnivalRecords?.[4])||s.owned.includes(id)||s.boxes.some(b=>b.boss===id))return false
+ s.boxes.push({rank:2,boss:id})
  return true
 }
 export function finishLevel(s,level,t){
@@ -48,9 +50,9 @@ export const boxTier=box=>box.rank??box
 export function openBox(s,index=0){
  if(!Number.isInteger(index)||index<0||index>=s.boxes.length)return
  const gift=s.boxes.splice(index,1)[0]
- if(gift.boss===28){
-  if(!s.owned.includes(28))s.owned.push(28)
-  return [28,6]
+ if(bossIds.includes(gift.boss)){
+  if(!s.owned.includes(gift.boss))s.owned.push(gift.boss)
+  return [gift.boss,6]
  }
  const rank=boxTier(gift),i=rank*5+Math.floor(Math.random()*5),a=s.parts[i]
  const missing=a.flatMap((n,j)=>n?[]:[j])
@@ -73,7 +75,7 @@ export function starterShop(){
 }
 export const pieces=(s,id)=>s.parts[id-13]||s.extra?.[id]
 export function assemble(s,id,stock=false){
- if(id===28)return false
+ if(bossIds.includes(id))return false
  const a=pieces(s,id)
  if(!a||!a.every(n=>n>0)||(!stock&&s.owned.includes(id)))return false
  for(let j=0;j<6;j++)a[j]--
@@ -118,3 +120,4 @@ export function perk(s,i,mission=1){return i===8?upgradeLevel(s,mission):Math.ma
 export function perkCost(s,i,mission=1){return [100,250,600,1500,3500][perk(s,i,mission)]*Math.pow(2,i<12?mission-1:0)}
 export function buyPerk(s,i,mission=1){if(!Number.isInteger(i)||i<0||i>=19||mission!==1||perk(s,i,mission)>=(i===7?1:5))return false;if(i===8)return buyLootUpgrade(s,mission);const cost=perkCost(s,i,mission);if(s.coins<cost)return false;const n=perk(s,i,mission)+1;s.perks??={};const key=i<12?mission:0;s.perks[key]??={};s.perks[key][i]=n;s.coins-=cost;return true}
 export const carryLimit=s=>6+2*perk(s,14)
+

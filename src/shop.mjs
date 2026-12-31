@@ -8,6 +8,7 @@ import {bossGift,starterShop,boxTier,openBox,assemble,price,ids,tiers,tier,label
 import {cast} from './plush.mjs'
 import {portrait,skin} from './skins.mjs'
 export const save=normalizeCycle(history.state?.handoff||starterShop())
+while(save.parts.length<16+1)save.parts.push(Array(6).fill(0))
 history.replaceState(null,'')
 window.frontDoor.bind(save)
 export function persist(){window.frontDoor.write()}
@@ -32,7 +33,7 @@ export const paused=()=>D.open
 const btn=(a,label,off=false)=>'<button data-act="'+a+'" '+(off?'disabled':'')+'>'+label+'</button>'
 const image=id=>'<canvas width="300" height="340" data-pet="'+id+'"></canvas>'
 const complete=id=>save.parts[id-13]?.every(v=>v>0)
-const summary=id=>id===28?(save.owned.includes(id)?"Forever yours":save.boxes.some(b=>b.boss)?"In gift chest":"Boss exclusive"):save.owned.includes(id)?'Playable':save.parts[id-13].filter(Boolean).length+'/6 pieces'
+const summary=id=>id>=28?(save.owned.includes(id)?"Forever yours":save.boxes.some(b=>b.boss===id)?"In gift chest":"Boss exclusive"):save.owned.includes(id)?'Playable':save.parts[id-13].filter(Boolean).length+'/6 pieces'
 const card=id=>btn('see'+id,image(id)+'<b>'+cast[id][1]+'</b><small>'+summary(id)+'</small>')
 function draw(){
  const s=save
@@ -61,13 +62,13 @@ function draw(){
  }else if(page===1){
   if(detail==null){
    html='<h2>All stuffed animals</h2><p>Tap any plush to see its model, ability and parts.</p>'
-   for(let k=-1;k<3;k++)html+='<h3>'+(tiers[k]||'Starters')+'</h3><div class="shelf">'+ids.filter(id=>k<0?id<13:id!==28&&tier(id)===k).map(card).join('')+'</div>'
-   html+='<h3>Boss collectibles</h3><div class="shelf">'+card(28)+'</div>'
+   for(let k=-1;k<3;k++)html+='<h3>'+(tiers[k]||'Starters')+'</h3><div class="shelf">'+ids.filter(id=>k<0?id<13:id<28&&tier(id)===k).map(card).join('')+'</div>'
+   html+='<h3>Boss collectibles</h3><div class="shelf">'+card(28)+card(29)+'</div>'
   }else{
    const id=detail,a=s.parts[id-13],animal=cast[id]
    html='<div class="browse">'+btn('prev','‹')+btn('tab1','All animals')+btn('next','›')+'</div><div class="model">'+image(id)+'</div><h2>'+animal[0]+' · '+animal[1]+'</h2><b>'+(tiers[tier(id)]||'Starter')+' · '+summary(id)+'</b><p>'+animal[2]+'</p>'
-   if(id===28){
-    html+='<p>One of a kind · Cannot be sold</p>'+(s.owned.includes(id)?btn('tab3','Choose for team'):s.boxes.some(b=>b.boss)?btn('tab2','Open your boss gift'):'<p>Beat One Last Hug in the campaign to earn Poppy.</p>')
+   if(id>=28){
+    html+='<p>One of a kind · Cannot be sold</p>'+(s.owned.includes(id)?btn('tab3','Choose for team'):s.boxes.some(b=>b.boss===id)?btn('tab2','Open your boss gift'):'<p>Defeat '+(id===28?'Poppy in One Last Hug':'Jackpot Jack in the pinball battle')+' in the campaign.</p>')
    }else if(a){
     html+='<div class="pieces">'+a.map((v,i)=>'<span class="'+(v?'found':'')+'">'+labels[i]+' ×'+v+'</span>').join('')+'</div>'
     if(!s.owned.includes(id))html+=btn('keep','Stitch & keep',!complete(id))
@@ -77,7 +78,7 @@ function draw(){
   }
  }else if(page===2){
   html='<h2>Gift chest · '+s.boxes.length+'</h2><div class="shelf">'+tiers.map((name,k)=>'<div><canvas width="110" height="90" data-gift="'+k+'"></canvas><b>'+name+'</b><small>× '+s.boxes.filter(x=>boxTier(x)===k).length+'</small></div>').join('')+'</div>'
-  if(s.boxes.some(b=>b.boss))html+='<h3>★ Poppy’s boss gift is waiting!</h3>'
+  if(s.boxes.some(b=>b.boss))html+='<h3>★ A boss gift is waiting!</h3>'
   html+=btn('open','Choose a present',!s.boxes.length)+btn('all','Unwrap all',!s.boxes.length)+btn('buy','Buy a Level '+s.level+' present · $75',s.coins<75)
   html+='<p>Each regular gift contains three matching-rarity pieces. Duplicates count toward future sales.</p>'
  }else if(page===3){
@@ -86,6 +87,7 @@ function draw(){
   html='<h2>Test Levels</h2><p>Practice any level with your team. Gifts, records and unlocks stay in the main game.</p>'
   for(let j=0;j<5;j++)html+=btn('trial'+(j+1),(j+1)+' · '+routes[j]+'<small>'+tips[j]+'</small>')
   html+='<h3>Mission 2 · Sugarplum Carnival</h3>'+carnivalLevels.map((l,i)=>btn('carnivalTest'+(i+1),'M2 · L'+(i+1)+' · '+l.name+'<small>'+l.tip+'</small>')).join('')
+  html+=btn('carnivalTest5','M2 · L5 · Jackpot Jack<small>Boss · Pinball duel</small>')
   html+=btn('play','Return to campaign · Level '+s.level)+'<p>Starting a level replaces this run.</p><a href="#test">Original saw course</a>'
  }else{
   html='<h2>Trophy cabinet</h2><p>Finish for bronze (+1 gift), beat or match 2:45 for silver (+3) or 1:45 for gold (+5). Only the highest reward pays out.</p>'
@@ -96,7 +98,7 @@ function draw(){
   html+=btn('tab6','★ Victory scrapbook')+btn('title','Main menu')
   html+=s.records[4]?'<h3>★ World 1 complete! ★</h3>':'<p>Finish each level to unlock the next. Beat Midnight Mail to face the boss.</p>'
  }
- D.innerHTML='<div class="top"><b>$'+s.coins+'</b><b>'+s.owned.length+'/19</b><button class="mixSettings">Sound</button>'+btn('close','Close ×')+'</div><nav>'+(computer?[[8,'Shop'],[9,'Renovations'],[7,'Upgrades'],[10,'Gifts']]:names.slice(0,7).map((n,i)=>[i,n])).map(([i,n])=>btn('tab'+i,n+(i===2&&s.boxes.length?' •':''),page===i&&detail==null)).join('')+'</nav><div class="room">'+html+'<div class="receipt">'+msg+'</div></div>'
+ D.innerHTML='<div class="top"><b>$'+s.coins+'</b><b>'+s.owned.length+'/'+ids.length+'</b><button class="mixSettings">Sound</button>'+btn('close','Close ×')+'</div><nav>'+(computer?[[8,'Shop'],[9,'Renovations'],[7,'Upgrades'],[10,'Gifts']]:names.slice(0,7).map((n,i)=>[i,n])).map(([i,n])=>btn('tab'+i,n+(i===2&&s.boxes.length?' •':''),page===i&&detail==null)).join('')+'</nav><div class="room">'+html+'<div class="receipt">'+msg+'</div></div>'
  if(page===6)browse(D.querySelector('.scraps'),save.photos)
  for(const c of D.querySelectorAll('[data-pet]'))portrait(c,+c.dataset.pet)
  for(const c of D.querySelectorAll('[data-gift]'))present(c.getContext('2d'),55,46,29,+c.dataset.gift,0)

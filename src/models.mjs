@@ -8,7 +8,7 @@ const coats=[
  ['#aa6443','#63362d','#ffdfae'],['#344576','#1d284f','#fffcf4'],
  ['#52cbb0','#217e88','#fff199'],['#fff3ff','#9666de','#ffd5f0'],
  ['#ff6236','#ab254a','#fff3ae'],['#cd9368','#79412d','#fff0cd'],
- ['#8272db','#413492','#fff5f0'],['#39c8bc','#80353c','#ffcca3']
+ ['#8272db','#413492','#fff5f0'],['#39c8bc','#80353c','#ffcca3'],['#a88ce5','#55417e','#fff3de']
 ]
 const cache=new Map()
 const furry=id=>[13,14,18,20,21,26,27].includes(id)
@@ -82,6 +82,38 @@ function draw(c,i,id,back){
  const stitch=(p,col='#85405178')=>line(p,col,1.6,[3,4])
  function star(x,y,r,col){
   c.save();c.translate(x,y);c.scale(r,r);fill(path('M0 -1 Q.18 -.18 .9 0 Q.18 .18 0 1 Q-.18 .18 -.9 0 Q-.18 -.18 0 -1'),col);c.restore()
+ }
+ if(id===29){
+  const teal='#61d9c6',rose='#f48eb5',bell='#e8b848'
+  if(i===1){
+   // Asymmetric jester cap/long rabbit ears, sewn seams and mismatched button eyes.
+   both(k=>{const col=k<0?teal:rose
+    soft(path('M24 -154 Q31 -286 78 -304 Q127 -302 115 -225 Q109 -190 62 -142Z'),base,76,-221,48,87)
+    puff(76,-229,19,55,col,.30);stitch(path('M48 -172 Q72 -214 98 -278'),'#f2e2ff')
+    soft(path('M-4 -165 Q38 -260 118 -233 Q163 -218 163 -172 Q126 -203 101 -190 L20 -157Z'),col,72,-201,86,43)
+    puff(161,-172,17,17,bell)
+   })
+   puff(0,-92,123,101,base)
+   if(back){stitch(path('M0 -188 Q12 -96 0 5'));return}
+   puff(0,-52,66,38,milk)
+   both(k=>{puff(51,-96,26,29,k<0?'#514078':'#73395d');line(oval(51,-96,20,23),bell,3);dot(45,-104,4,4,milk);dot(57,-88,4,4,milk);line(path('M45 -104 L57 -88'),milk,2.8);puff(91,-64,19,10,rose)})
+   puff(0,-68,13,9,ink);line(path('M0 -58 Q-11 -39 -24 -48 M0 -58 Q11 -39 24 -48'),ink,3.2)
+   star(0,-151,19,bell);stitch(path('M-86 -147 Q-105 -126 -108 -90'))
+  }else if(i===0){
+   puff(0,25,84,103,base)
+   const suit=path('M-74 -42 Q0 -81 74 -42 L85 75 Q0 112 -85 75Z')
+   soft(suit,back?base:teal,0,29,83,90)
+   if(!back){c.save();c.clip(suit);c.fillStyle=rose;c.fillRect(0,-80,100,200);c.restore();line(path('M0 -56 L0 99'),dark,3,[4,5]);for(let j=0;j<3;j++)puff(0,j*29-17,11,11,bell)}
+   both(k=>{soft(path('M0 -38 L66 -55 L36 7Z'),k<0?rose:teal,31,-20,40,30);puff(36,7,9,9,bell)})
+   stitch(path('M-66 75 Q0 102 66 75'),'#fff5d3')
+  }else if(i<6){
+   const arm=i<4,k=i%2?1:-1;c.rotate(k*(arm?-.34:-.1))
+   puff(0,45,32,65,k<0?teal:rose)
+   for(let j=0;j<3;j++)line(path('M-26 '+(13+j*23)+' q26 9 52 0'),base,7)
+   puff(0,arm?94:113,arm?30:41,arm?30:36,base);puff(0,arm?95:117,arm?19:25,arm?17:20,milk)
+   if(!arm)star(0,117,11,bell)
+  }
+  return
  }
  if(id===28){
   const rose='#eb4278'
@@ -315,3 +347,4 @@ function draw(c,i,id,back){
   line(path('M-24 -62 Q0 -55 24 -62'),'#ba5520',3)
  }
 }
+

@@ -10,7 +10,7 @@ export const carnivalLevels=[
 export function carnivalPath(d,width,level=1){
  const center=Math.sin(d*(level===3?.049:.072))*width*(level===3?.11:level===4?.035:.075)+Math.sin(d*.029)*width*.045
  const half=width*((level===3?.335:level===4?.41:.39)+.075*(.5+.5*Math.cos(d*.105)))
- return {center,half}
+ return {center,half:Math.min(half,width*.495-Math.abs(center))}
 }
 export function visibleScenery(list,lo,hi){
  let a=0,b=list.length
@@ -67,15 +67,15 @@ export function carnivalLayout(height,r=Math.random,width=22,level=1){
    const x=clamp((center+side*(half+.65))/width,-.485,.485)
    if(nearLandmark(d,x,1,.7))continue
    const n=i+side+3,kind=([['tree','lamp','lollipop','balloons','planter'],['lamp','gearpost','gearpost','balloons','planter'],['reed','buoy','buoy','reed','reed'],['neon','neon','ticketstack','neon','balloons']][level-1])[((i+(side===1?2:0))%5)]
-   add(kind,x,d+side*.6,1,n)
-   if(i%4===2){const xx=clamp(x-side*.10,-.44,.44);if(!nearLandmark(d+2.5,xx,1,.6))add(i%12===2?'eerie':level===3?'buoy':level===4?'ticketstack':'mascot',xx,d+2.5,1,n)}
+   add(kind,x,d+side*.6,1,n,{edge:true})
+   if(i%4===2){const xx=clamp(x-side*.10,-.44,.44);if(!nearLandmark(d+2.5,xx,1,.6))add(i%12===2?'eerie':level===3?'buoy':level===4?'ticketstack':'mascot',xx,d+2.5,1,n,{edge:true})}
   }
  }
  for(let i=0;i*9<finish-5;i++){
   const d=i*9+5,side=i%2===0?1:-1,x=side*.425
   if(nearLandmark(d,x,1.3,1.8))continue
   const kind=([['booth','booth','prizeCart','popcorn','bench','booth'],['booth','gearpost','prizeCart','popcorn','bench','booth'],['booth','buoy','prizeCart','popcorn','bench','reed'],['neon','booth','prizeCart','ticketstack','bench','booth']][level-1])[i%6]
-  add(kind,x,d,1,i,{type:i%3})
+  add(kind,x,d,1,i,{type:i%3,edge:true})
  }
  // More objects in the playable center, alternating flanks so no wall of props.
  for(let z=0;z<5;z++)for(let j=0;j<12;j++){
@@ -85,10 +85,17 @@ export function carnivalLayout(height,r=Math.random,width=22,level=1){
   add(pick([['prizeCart','popcorn','bench','planter','mascot'],['prizeCart','gearpost','bench','planter','mascot'],['buoy','reed','bench','planter','mascot'],['ticketstack','neon','prizeCart','bench','mascot']][level-1],r),x,d,1,z*12+j)
  }
  for(const d of [-1.5,finish])for(const sign of [-1,1])add('gate',sign*.37,d)
+ for(const o of scenery){
+  if(o.kind==='gate')continue
+  if(o.edge){const p=carnivalPath(o.d,width,level),side=o.x*width<p.center?-1:1;o.x=(p.center+side*(p.half+(o.rx??o.r)*.68+.18))/width;continue}
+  const p=carnivalPath(o.d,width,level),extent=o.rx??o.r
+  const margin=Math.min(p.half-.1,extent+1.9)
+  o.x=clamp(o.x*width,p.center-p.half+margin,p.center+p.half-margin)/width
+ }
  scenery.sort((a,b)=>a.d-b.d)
  const blades=[],items=[],stars=[],gifts=[]
  const lanes=[-.32,-.17,0,.17,.32]
- const clear=(x,d,pad=1.0)=>!visibleScenery(scenery,d-6,d+6).some(v=>Math.abs(v.d-d)<(v.ry??v.r)+pad&&Math.abs((v.x-x)*width)<(v.rx??v.r)+pad)
+ const clear=(x,d,pad=1.0)=>Math.abs(x*width-carnivalPath(d,width,level).center)+pad<carnivalPath(d,width,level).half&&!visibleScenery(scenery,d-6,d+6).some(v=>!v.edge&&Math.abs(v.d-d)<(v.ry??v.r)+pad&&Math.abs((v.x-x)*width)<(v.rx??v.r)+pad)
  for(let z=0;z<5;z++){
   const rows=[20,22,23,24,25][z]+(level-1)*2,step=14.15*height/rows,mirror=r()<.5?-1:1
   const kinds=level===1?[['candyball','mallet','spinner'],['spinner','mallet','candyball'],['duck','duck','mallet','candyball'],['candyball','mallet','spinner','duck'],['spinner','duck','mallet','candyball']][z]:profile.hazards
@@ -129,7 +136,7 @@ export function carnivalLayout(height,r=Math.random,width=22,level=1){
  for(let i=0;i<count;i++){
   const d=(i+.65)*finish/count
   const free=lanes.filter(v=>clear(v,d,1.15))
-  gifts.push({d,x:free.length?pick(free,r):0})
+  gifts.push({d,x:free.length?pick(free,r):carnivalPath(d,width,level).center/width})
  }
  return {finish,zones,islands,scenery,blades,items,stars,gifts,features,level,carts:[],bands:[]}
 }

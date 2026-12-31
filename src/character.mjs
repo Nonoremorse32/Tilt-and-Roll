@@ -18,7 +18,8 @@ const traits={
  25:[.16,1.06,-1.3,1.25,'happy','fire','Back in a minute.'],
  26:[.21,1.32,.69,1.68,'fear','leaves','Too much bounce.'],
  27:[.2,.82,-1.5,.82,'normal','moon','See you in orbit.'],
- 28:[.26,.94,.56,1.09,'happy','bows','Just one more hug!']
+ 28:[.26,.94,.56,1.09,'happy','bows','Just one more hug!'],
+ 29:[.18,1.1,.81,1.45,'happy','stars','No refunds, darling!']
 }
 export const character=id=>traits[id]||traits[0]
 export function gesture(c,id,i,t,air){
@@ -57,3 +58,4 @@ export function reaction(c,id,t,x,y,u,w,dead){
  }
  c.restore()
 }
+

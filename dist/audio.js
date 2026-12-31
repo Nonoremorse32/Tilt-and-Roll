@@ -9,7 +9,7 @@ window.plushAudio=(()=>{
     if(saved&&[saved.music,saved.effects].every(x=>Number.isFinite(x)&&x>=0&&x<=100))prefs={music:saved.music||46,effects:saved.effects||68,mute:saved.mute===true}
   }catch{}
   const level=()=>prefs.mute?0:prefs.music/100
-  const names={title:'Buttons & Bows',intro:'A Little Dream',closed:'The Last Stitch',open:'Doors Wide Open',run:'Some Assembly Required',carnival:'Sugarplum Shuffle',carousel:'Clockwork Waltz',boardwalk:'Splashmallow Rag',arcade:'Midnight Jackpot',boss:'One Last Hug'}
+  const names={title:'Buttons & Bows',intro:'A Little Dream',closed:'The Last Stitch',open:'Doors Wide Open',run:'Some Assembly Required',carnival:'Sugarplum Shuffle',carousel:'Clockwork Waltz',boardwalk:'Splashmallow Rag',arcade:'Midnight Jackpot',pinballBoss:'Jackpot Showdown',boss:'One Last Hug'}
   function volumes(){
     if(!ctx)return
     music.gain.setTargetAtTime(paused?0:level(),ctx.currentTime,.025)
@@ -294,5 +294,5 @@ window.plushAudio=(()=>{
     if(/save|shield|block|guard|refill/i.test(msg))fx('shield')
     if(/regrown|reborn|snap back|fitted|new!|kiss it/i.test(msg))fx('repair')
   }
-  return {needsTap:()=>!prefs.mute&&!!prefs.music&&ctx?.state!=='running',title:()=>theme('title'),notice,unlock,fx,sign,stage,result,story,settings,enabled:()=>!!ctx&&ctx.state==='running'}
+  return {pinballBoss:()=>theme('pinballBoss'),needsTap:()=>!prefs.mute&&!!prefs.music&&ctx?.state!=='running',title:()=>theme('title'),notice,unlock,fx,sign,stage,result,story,settings,enabled:()=>!!ctx&&ctx.state==='running'}
 })()

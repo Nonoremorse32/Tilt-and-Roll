@@ -9,7 +9,7 @@ import {skin,portrait} from './skins.mjs'
 import {cell,path,placed,dims,blocked,roomAt} from './plan.mjs'
 
 const names=['Daisy','Arthur','Chloe','Oliver','Susan']
-const animals=ids.filter(id=>id!==28)
+const animals=ids.filter(id=>id<28)
 const face=id=>'<canvas width="240" height="272" data-face="'+id+'"></canvas>'
 const name=id=>cast[id][0]
 const button=(key,title,off=false,cls='')=>'<button class="'+cls+'" data-key="'+key+'" '+(off?'disabled':'')+'>'+title+'</button>'
@@ -357,4 +357,5 @@ export function business({scene,ui,plan,save,hint,refresh,project,walk,changed,p
   if(!open&&shift&&!customers.length&&!modal.open)receipt()
  }}
 }
+
 

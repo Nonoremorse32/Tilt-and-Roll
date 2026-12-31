@@ -102,7 +102,7 @@ for(const limbs of [[4,5],[4,5,3],[4,5,3,2]]){
 console.log('Speed, jump charges, tricks, landing damage, near misses and crawling passed')
 import {repair,fabrics,cast} from './plush.mjs'
 import {effects} from './effects.mjs'
-assert.equal(cast.filter(Boolean).length,21)
+assert.equal(cast.filter(Boolean).length,22)
 for(let type=1;type<fabrics.length;type++){
  const doll=rig(14),fx=effects([])
  for(const slot of [2,3,4,5])assert(doll.cut(slot))
@@ -562,7 +562,7 @@ import {recordAttempt} from './scrapbook.mjs'
   if(b===19){p[b]=1;const guard=protection(p);for(let j=0;j<3;j++)assert(guard.block(2,1,0));assert(!guard.block(2,1,0))}
  }
  assert.deepEqual([grade(0),grade(3),grade(8)],[0,1,2])
- assert.equal(new Set(prizes.ids.map(i=>character(i)[6])).size,19)
+ assert.equal(new Set(prizes.ids.map(i=>character(i)[6])).size,20)
  for(let n=1;n<=5;n++){
   for(const [i,event] of ['golden','giant','nurse'].entries()){
    const m=layout(36,undefined,n),s=secret(m,.01+i*.06)
@@ -611,7 +611,7 @@ import * as house from './plan.mjs'
 
 {
  const s=prizes.starterShop()
- for(const id of prizes.ids.filter(x=>x!==28)){
+ for(const id of prizes.ids.filter(x=>x<28)){
   if(![0,1,3].includes(id)){assert(!prizes.assemble(s,id,true));continue}
   for(let i=0;i<3;i++)assert(prizes.assemble(s,id,true))
   assert(!prizes.assemble(s,id,true))
@@ -832,3 +832,44 @@ for(let level=1;level<=4;level++){
 }
 assert.equal(new Set(carnivalLevels.map(l=>l.music)).size,4)
 console.log('Four unique full-length carnival courses, progressive threats, themed props, distinct music keys, and movement mechanics passed')
+
+{
+ const {rig}=await import('./rig.mjs'),{carnivalPath}=await import('./carnival.mjs')
+ for(let level=1;level<=4;level++)for(const dir of [-1,1]){
+  const p=rig(22)
+  for(let i=0;i<1000;i++){
+   const d=i*.16,pth=q=>carnivalPath(q,22,level)
+   p.syncScenery([{id:100,kind:'booth',x:dir*.4,d:d+1,rx:2,ry:2,edge:true}],d,22,19.2,1/120,0)
+   p.step(1/120,dir,i%100<40?.7:0,0,19.2)
+   p.keepOnTrack(pth,d)
+   assert.equal(p.takeSceneryImpact(),null)
+   for(let j=0;j<6;j++)for(let f=p.bodies[j].getFixtureList();f;f=f.getNext()){
+    const sh=f.getShape(),point=p.bodies[j].getWorldPoint(sh.getCenter()),path=pth(d-point.y)
+    assert(Math.abs(point.x-path.center)+sh.getRadius()<=path.half+.09,'attached plush escapes winding road')
+   }
+  }
+ }
+ console.log('Curved invisible walls contain every attached limb on both sides, also during jumps; decorative roadside props never jam the plush')
+}
+{
+ const {pinball}=await import('./pinball-engine.mjs')
+ let wins=0
+ for(let run=0;run<10;run++){
+  let seed=run+1,r=()=>((seed=seed*16807%2147483647)/2147483647)
+  const e=pinball(r),s=e.s
+  e.launch()
+  for(let i=0;i<240*220&&!['won','lost'].includes(s.state);i++){
+   if(s.state==='ready')e.launch()
+   for(let j=0;j<2;j++)e.press(j,s.active.some(b=>b.y>510&&b.y<585&&b.vy>0&&(j===0?b.x<185:b.x>175)))
+   e.tick(1/240);s.events.length=0
+   assert(s.active.every(b=>Number.isFinite(b.x)&&Number.isFinite(b.y)))
+  }
+  if(s.state==='won'){wins++;assert.equal(s.phase,3);assert.equal(s.hp,0)}
+ }
+ assert(wins>=3,'Pinball must be winnable by correctly timed flippers')
+ const no=pinball(()=>.5);no.launch();for(let j=0;j<240*90&&no.s.state!=='lost';j++){if(no.s.state==='ready')no.launch();no.tick(1/240);no.s.events.length=0}
+ assert(no.s.state==='lost','No input must eventually lose')
+ const prize=prizes.fresh();prize.carnivalRecords=[1,1,1,1,1]
+ assert(prizes.bossGift(prize,29));assert(!prizes.bossGift(prize,29));assert.deepEqual(prizes.openBox(prize,0),[29,6]);assert(!prizes.bossGift(prize,29));assert(!prizes.assemble(prize,29,true));assert.equal(prizes.price(prize,29),0)
+ console.log('Pinball flippers, shields, phases, multiball, win/loss and one-time protected collectible passed; '+wins+'/10 automated wins')
+}

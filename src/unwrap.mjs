@@ -46,13 +46,13 @@ export function unwrap(wallet,batch,persist,proceed,label,practice,exclusive=fal
  function choose(){
   if(exclusive){
    d.className='exclusive tier2'
-   d.innerHTML='<small>★ WORLD 1 COMPLETE ★</small><h2>One last present</h2><p>Legendary · One of a kind</p><button class="prize" data-box="0"><canvas width="200" height="160"></canvas>Tap to unwrap</button>'
+   d.innerHTML='<small>★ BOSS DEFEATED ★</small><h2>One last present</h2><p>Legendary · One of a kind</p><button class="prize" data-box="0"><canvas width="200" height="160"></canvas>Tap to unwrap</button>'
    icon(d.querySelector('canvas'),2)
    d.querySelector('.prize').onclick=()=>reveal(0)
    return
   }
   d.className=''
-  d.innerHTML=heading()+'<h2>Pick a present!</h2><p>'+batch.length+' waiting to be unwrapped</p><div class="gifts">'+batch.map((b,i)=>'<button data-box="'+i+'" class="tier'+boxTier(b)+'"><canvas width="200" height="160"></canvas>'+(b.boss?'★ Poppy':tiers[boxTier(b)])+'</button>').join('')+'</div>'+footer()
+  d.innerHTML=heading()+'<h2>Pick a present!</h2><p>'+batch.length+' waiting to be unwrapped</p><div class="gifts">'+batch.map((b,i)=>'<button data-box="'+i+'" class="tier'+boxTier(b)+'"><canvas width="200" height="160"></canvas>'+(b.boss?'★ '+species[b.boss-13][0]:tiers[boxTier(b)])+'</button>').join('')+'</div>'+footer()
   d.querySelectorAll('[data-box]').forEach((el,i)=>{
    icon(el.querySelector('canvas'),boxTier(batch[i]))
    el.onclick=()=>reveal(i)
@@ -66,9 +66,9 @@ export function unwrap(wallet,batch,persist,proceed,label,practice,exclusive=fal
   const gift=batch.splice(i,1)[0],rank=boxTier(gift)
   const [id,part,rewards]=openBox(wallet,wallet.boxes.indexOf(gift))
   persist()
-  const [name,animal]=species[id-13],pieces=wallet.parts[id-13],total=pieces.filter(Boolean).length
+  const [name,animal]=species[id-13],pieces=wallet.parts[id-13]||Array(6).fill(0),total=pieces.filter(Boolean).length
   d.className='show tier'+rank
-  d.innerHTML=heading()+'<canvas class="stage" width="640" height="510"></canvas><div class="tag" aria-live="polite">'+(id===28?'<b>Legendary · Boss collectible</b><h2>Poppy</h2>All six pieces stitched!<br>Forever yours · Ready for your team':'<b>'+tiers[rank]+' · '+animal+'</b><h2>'+name+'’s '+labels[part].toLowerCase()+'</h2><div class="pips">'+pieces.map(n=>'<i class="'+(n?'have':'')+'"></i>').join('')+'</div>'+total+'/6 pieces · '+(total===6?'Ready to stitch!':pieces[part]>1?'Spare ×'+pieces[part]:'New piece!')+'')+'</div>'+rewardGrid(rewards||[[id,part]])+'<div class="actions">'+(batch.length?'<button class="another">Pick another · '+batch.length+'</button>':'')+footer()+'</div>'
+  d.innerHTML=heading()+'<canvas class="stage" width="640" height="510"></canvas><div class="tag" aria-live="polite">'+(id>=28?'<b>Legendary · Boss collectible</b><h2>'+name+'</h2>All six pieces stitched!<br>Forever yours · Ready for your team':'<b>'+tiers[rank]+' · '+animal+'</b><h2>'+name+'’s '+labels[part].toLowerCase()+'</h2><div class="pips">'+pieces.map(n=>'<i class="'+(n?'have':'')+'"></i>').join('')+'</div>'+total+'/6 pieces · '+(total===6?'Ready to stitch!':pieces[part]>1?'Spare ×'+pieces[part]:'New piece!')+'')+'</div>'+rewardGrid(rewards||[[id,part]])+'<div class="actions">'+(batch.length?'<button class="another">Pick another · '+batch.length+'</button>':'')+footer()+'</div>'
   paintRewards(d)
   d.scrollTop=0
   d.querySelector('.go').onclick=leave
@@ -111,7 +111,7 @@ export function unwrap(wallet,batch,persist,proceed,label,practice,exclusive=fal
      c.restore()
     }
     c.save();c.translate(0,173-90*pop+Math.sin(t*4)*3)
-    if(id===28){
+    if(id>=28){
      c.scale(pop*31,pop*31)
      const pos=[[0,0],[0,-.38],[-.7,-.27],[.7,-.27],[-.4,.75],[.4,.75]]
      for(const j of [4,5,2,3,0,1]){
@@ -132,4 +132,5 @@ export function unwrap(wallet,batch,persist,proceed,label,practice,exclusive=fal
  }
  choose();d.showModal()
 }
+
 

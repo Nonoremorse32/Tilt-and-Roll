@@ -26,7 +26,7 @@ export function rig(width){
  function syncScenery(props,dist,courseWidth,travel,dt,lift){
   const wanted=new Set()
   for(const prop of props){
-   if(prop.jumpable&&lift>.32)continue
+   if(prop.edge||prop.jumpable&&lift>.32)continue
    wanted.add(prop.id)
    let body=sceneryBodies.get(prop.id)
    if(!body){
@@ -46,6 +46,24 @@ export function rig(width){
   const i=bodies.indexOf(part)
   if(prop&&i>=0&&!loose.has(i)&&!over)sceneryImpact=prop
  })
+ function keepOnTrack(path,dist){
+  const attached=bodies.filter((b,i)=>b.isActive()&&!loose.has(i)&&(solo?i===1:true))
+  if(!attached.length||over)return
+  let lo=-Infinity,hi=Infinity
+  for(const b of attached)for(let f=b.getFixtureList();f;f=f.getNext()){
+   const shape=f.getShape(),p=b.getWorldPoint(shape.getCenter()),r=shape.getRadius()
+   const bounds=path(dist-p.y)
+   lo=Math.max(lo,bounds.center-bounds.half+r-p.x+.035)
+   hi=Math.min(hi,bounds.center+bounds.half-r-p.x-.035)
+  }
+  const dx=lo>hi?(lo+hi)/2:Math.max(lo,Math.min(hi,0))
+  if(Math.abs(dx)<.00001)return
+  for(const b of attached){
+   const p=b.getPosition(),v=b.getLinearVelocity()
+   b.setTransform(Vec2(p.x+dx,p.y),b.getAngle())
+   if(v.x*dx<0)b.setLinearVelocity(Vec2(0,v.y))
+  }
+ }
  function takeSceneryImpact(){const p=sceneryImpact;sceneryImpact=null;return p}
 
  function releaseHead(){
@@ -258,6 +276,6 @@ export function rig(width){
  }
  return nearest
  }
- return {releaseHead,syncScenery,takeSceneryImpact,get solo(){return solo},get railHit(){return railHit},attach,material,sealed,types,plush,step,bodies,joints,loose,contact,cut,get over(){return over}}
+ return {releaseHead,syncScenery,keepOnTrack,takeSceneryImpact,get solo(){return solo},get railHit(){return railHit},attach,material,sealed,types,plush,step,bodies,joints,loose,contact,cut,get over(){return over}}
 }
 

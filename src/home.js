@@ -474,7 +474,7 @@ function arrive(){
   if(guide?.portal())return
   if(ticket()){
    if(save.records?.[4]){
-    const d=document.createElement('dialog');d.className='snugBrief';d.innerHTML='<h2>Through the mirror</h2><p>Choose your mission.</p><button data-mission="1">Mission 1 · Hug & Stitch</button><h3>Mission 2 · Sugarplum Carnival</h3>'+carnivalLevels.map((l,i)=>'<button data-mission="'+(i+2)+'" '+(i&&!save.carnivalRecords?.[i-1]?'disabled':'')+'>Level '+(i+1)+' · '+l.name+(save.carnivalRecords?.[i]?' ✓':'')+'</button>').join('')+'<button data-leave>Back</button>'
+    const d=document.createElement('dialog');d.className='snugBrief';d.innerHTML='<h2>Through the mirror</h2><p>Choose your mission.</p><button data-mission="1">Mission 1 · Hug & Stitch</button><h3>Mission 2 · Sugarplum Carnival</h3>'+carnivalLevels.map((l,i)=>'<button data-mission="'+(i+2)+'" '+(i&&!save.carnivalRecords?.[i-1]?'disabled':'')+'>Level '+(i+1)+' · '+l.name+(save.carnivalRecords?.[i]?' ✓':'')+'</button>').join('')+'<button data-mission="6" '+(!save.carnivalRecords?.[3]?'disabled':'')+'>Boss · Jackpot Jack'+(save.carnivalRecords?.[4]?' ✓':'')+'</button><button data-leave>Back</button>'
     d.onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const m=+b.dataset.mission;d.close();if(m){ui.classList.add('travel');setTimeout(()=>launch(m===1?0:'carnival-run'+(m-1)),480)}}
     d.onclose=()=>d.remove();document.body.append(d);d.showModal()
    }else{ui.classList.add('travel');setTimeout(()=>launch(),480)}
