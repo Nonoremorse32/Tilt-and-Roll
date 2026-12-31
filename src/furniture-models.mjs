@@ -1,4 +1,52 @@
 import * as THREE from 'three'
+
+// Batch 1: large midway attractions.
+// Batch 2: shop counters and kiosks.
+// Batch 3: Sugarplum home furnishings.
+// Batch 4: decorative carnival architecture and ornaments.
+// Batch 5: remaining mobile and decorative pieces.
+export const fairFurnitureComponents={
+ carousel:['spinning platform','carousel horses','saddle','center pole','striped canopy'],
+ wheel:['support frame','central axle','spokes','gondola capsules','wheel rim'],
+ tent:['striped panels','entry opening','support poles','finial'],
+ booth:['ring-toss bottles','toss rings','service counter','awning','prize shelf'],
+ duck:['water basin','duck paddles','launch rail','prize wheel'],
+ hammer:['bell tower','height markers','mallet','striker base'],
+ pinball:['sloped playfield','backglass','pinball bumpers','flippers','plunger','leg set'],
+ skeeball:['alley ramp','scoring rings','ball return','side rails'],
+ fortune:['crystal face','moon booth','curtain','fortune desk'],
+ bumper:['bunny body','bumper ring','seat','steering control','wheel base'],
+ popcorn:['glass wagon enclosure','heating kettle','popped kernels','scoop','awning'],
+ candy:['cart frame','spinning sugar spindle','glass canisters','wheels'],
+ ticket:['ticket window','printer','counter','awning','ticket rack'],
+ prize:['prize shelves','stuffed prizes','glass counter','shop awning'],
+ balloon:['balloon cluster','vendor strings','cart stand','weight basket'],
+ lollipop:['display rods','assorted lollipops','counter tray','base'],
+ pretzel:['pretzel rack','baked pretzels','warming cabinet','cart wheels'],
+ lemon:['lemonade barrels','ladle','cup shelf','cart canopy'],
+ icecream:['ice cream cones','freezer tub','dipping scoop','awning'],
+ capsule:['capsule dome','star capsules','coin slot','twist dispenser'],
+ moonseat:['crescent moon seat','star backrest','support legs','cushions'],
+ ticketsofa:['ticketed upholstery','seat cushions','rolled arms','ticket studs'],
+ candybed:['striped mattress','headboard','pillows','bed rails','crown'],
+ drumtable:['drum shell','tension rods','drumhead','table rim'],
+ teacup:['teacup bowl','handle','saucer base','spinning support'],
+ bowchair:['ribbon back','seat','bow crest','legs'],
+ starcab:['cabinet doors','drawers','star crest','brass pulls'],
+ circusdesk:['sloped writing top','drawer','paper slot','striped pedestal'],
+ cloudbench:['cloud cushions','seat','soft arms','gold feet'],
+ cushion:['peppermint cushion','radial seams','tuft','soft base'],
+ arch:['entry pillars','crowned arch','bunting','gold finial'],
+ lamppost:['streetlight post','lantern cage','glowing panel','ornamental base'],
+ flags:['banner poles','festival pennants','rope','weighted feet'],
+ clock:['clock face','hour markers','hands','tower cabinet','feet'],
+ trophy:['cup bowl','handles','plinth','winner star'],
+ mask:['display stand','masquerade mask','mask straps','jewel crest'],
+ music:['music box','carousel canopy','wind-up key','dancing figures'],
+ star:['fallen star','orbit trail','sculpture base','small stars'],
+ candyplant:['planter','candy stems','blossoms','leaf canopy'],
+ moon:['crescent','hanging stars','mobile rings','ceiling cord']
+}
 const earShape=new THREE.Shape();earShape.moveTo(-.5,-.5);earShape.lineTo(.5,-.5);earShape.lineTo(0,.5);earShape.closePath()
 const catEar=new THREE.ExtrudeGeometry(earShape,{depth:.55,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.07,bevelThickness:.05});catEar.translate(0,0,-.275)
 function softExtrude(shape,depth=.20,bevel=.055){
@@ -156,6 +204,7 @@ export function detailed(g,t,H){
 
  if(t.startsWith('fair_')){
  const id=t.slice(5),gold=0xe6b65d,plum=0x80598f,cream=0xffe7bc,pink=0xe78aa8,mint=0x8bd3bd,blue=0x8fa9d9
+ g.userData.fairComponents=fairFurnitureComponents[id]||[]
  const stripe=(y,w,h,d)=>{b(0,y,0,w,h,d,cream);for(let j=0;j<7;j++)b((j-3)*w/7,y,d/2+.012,w/14,h,.035,j%2?pink:plum)}
  const base=(w=1.6,d=.9)=>{b(0,.075,0,w,.15,d,0x583246);b(0,.17,0,w*.97,.09,d*.97,plum);b(0,.23,0,w,.045,d,gold);b(0,.27,0,w*.94,.065,d*.94,cream);for(const x of [-w*.35,w*.35])e(x,.15,d*.49,.055,.055,.025,gold)}
  const pole=(x,z,h=1.7)=>c(x,h/2+.25,z,.045,h,gold)
@@ -168,15 +217,15 @@ export function detailed(g,t,H){
  const seat=(w,col)=>{for(const x of [-w*.37,w*.37])for(const z of [-.31,.31]){e(x,.13,z,.095,.14,.095,gold)}b(0,.28,0,w,.18,.87,plum);b(0,.40,0,w*.97,.10,.88,gold);b(0,.56,0,w,.25,.85,col);b(0,.94,-.32,w,.72,.23,col);for(let j=0;j<Math.ceil(w*5);j++){const x=-w*.42+j*w*.84/Math.max(1,Math.ceil(w*5)-1);e(x,.98,-.18,.025,.025,.018,gold)}for(const x of [-w/2+.12,w/2-.12]){b(x,.72,0,.20,.45,.8,cream);e(x,.89,.31,.105,.10,.11,col)}}
  switch(id){
  case 'carousel': c(0,.16,0,1.18,.3,plum);c(0,.34,0,1.12,.09,gold);pole(0,0,2);canopy(2.15,2.5);for(let j=0;j<4;j++){let a=j*Math.PI/2,x=.76*Math.cos(a),z=.76*Math.sin(a);pole(x,z,1.65);const horse=group(g,x,.72,z);horse.rotation.y=-a;ball(horse,0,.13,0,.26,.17,.14,mint);ball(horse,.19,.29,0,.12,.21,.11,cream);ball(horse,.29,.39,0,.15,.10,.10,cream);ball(horse,.38,.35,0,.09,.065,.08,pink);for(const k of [-1,1]){ball(horse,.24,.51,k*.07,.045,.13,.045,cream);ball(horse,.30,.41,k*.09,.025,.025,.012,plum);for(const l of [-1,1])ball(horse,l*.16,-.04,k*.09,.045,.16,.045,cream)}box(horse,-.02,.29,0,.22,.08,.29,pink,true);ball(horse,-.28,.12,0,.08,.18,.08,gold)}break
- case 'wheel':base(2.5,1.1);for(let x of [-.65,.65])rod([x,.3,0],[0,1.65,0],.07,plum);r(0,1.65,0,1.03,.045,gold);r(0,1.65,-.18,1.03,.045,gold);e(0,1.65,.04,.19,.19,.11,plum);for(let j=0;j<8;j++){let a=j*Math.PI/4,x=Math.cos(a),y=1.65+Math.sin(a);rod([0,1.65,0],[x,y,0],.025,cream);b(x,y-.12,.08,.34,.24,.3,j%2?pink:mint);b(x,y-.02,-.06,.34,.28,.055,cream);for(const k of [-1,1]){rod([x+k*.15,y-.12,.21],[x+k*.15,y+.15,.21],.018,gold)}b(x,y+.15,.08,.39,.07,.34,gold)}break
+ case 'wheel':base(2.5,1.1);for(let x of [-.65,.65])rod([x,.3,0],[0,1.65,0],.07,plum);r(0,1.65,0,1.03,.045,gold);r(0,1.65,-.18,1.03,.045,gold);rod([0,1.65,.04],[0,1.65,-.18],.09,plum);e(0,1.65,.04,.19,.19,.11,plum);for(let j=0;j<8;j++){let a=j*Math.PI/4,x=Math.cos(a),y=1.65+Math.sin(a);rod([0,1.65,.04],[x,y,.08],.035,cream);rod([x,y-.32,.08],[x,y+.32,.08],.028,gold);b(x,y-.12,.08,.34,.24,.3,j%2?pink:mint);b(x,y-.02,-.06,.34,.28,.055,cream);for(const k of [-1,1]){rod([x+k*.15,y-.12,.21],[x+k*.15,y+.15,.21],.018,gold)}b(x,y+.15,.08,.39,.07,.34,gold)}break
  case 'tent':base(2.4,2.4);for(let x of [-.95,.95])for(let z of [-.95,.95])pole(x,z,1.7);canopy(2.1,2.6);for(let x of [-.9,.9])b(x,1,0,.14,1.5,1.9,pink);break
- case 'booth':case 'prize':base(2.5,1.25);stripe(.65,2.3,.75,1.1);for(let x of [-1.05,1.05])pole(x,-.45,1.8);b(0,1.8,-.48,2.3,1.1,.12,plum);canopy(2.3,2.5);for(let j=0;j<5;j++){if(id==='booth')c((j-2)*.4,1.12,0,.08,.36,mint);else teddy(g,(j-2)*.4,1.15,-.25,.27,pink)}break
+ case 'booth':case 'prize':base(2.5,1.25);stripe(.65,2.3,.75,1.1);for(let x of [-1.05,1.05])pole(x,-.45,1.8);b(0,1.8,-.48,2.3,1.1,.12,plum);canopy(2.3,2.5);if(id==='booth'){for(let j=0;j<5;j++){const x=(j-2)*.4;rod([x,.74,.32],[x,1.12,0],.04,gold);c(x,1.12,0,.08,.36,mint);c(x,1.32,0,.095,.035,gold);rod([x,1.32,0],[x,1.42,.02],.018,cream);e(x,1.42,.02,.025,.025,.025,cream)}for(let j=0;j<7;j++){const ring=r((j%3-1)*.33,.75+(j%2)*.045,.32+(j%2)*.06,.09+(j%4)*.012,.018,j%2?pink:cream);ring.rotation.x=Math.PI/2};b(0,.65,.32,2.12,.18,.46,cream)}else{for(let j=0;j<5;j++)teddy(g,(j-2)*.4,1.15,-.25,.27,pink)}break
  case 'duck':base(2.3,1.6);b(0,.42,0,2.1,.1,1.4,blue);for(let j=0;j<5;j++){let x=(j-2)*.38,z=j%2?.35:-.35;e(x,.48,z,.32,.23,.25,gold);e(x+.12,.66,z,.19,.19,.19,gold);e(x+.24,.65,z,.12,.06,.08,pink)}break
  case 'hammer':base(.85,.8);b(0,1.3,0,.22,2,.22,plum);for(let j=0;j<8;j++)b(0,.55+j*.19,.14,.18,.06,.05,j%2?pink:gold);e(0,2.4,0,.43,.28,.4,gold);rod([-.35,.3,.3],[.3,.65,.3],.05,cream);b(.35,.7,.3,.35,.2,.25,pink);break
- case 'pinball':case 'skeeball':base(1.55,1.8);b(0,.65,0,1.4,.55,1.65,plum);let deck=b(0,1,0,1.25,.12,1.55,mint);deck.rotation.x=-.15;b(0,1.55,-.7,1.4,.9,.18,pink);for(let j=0;j<5;j++){let x=(j%3-1)*.34,z=Math.floor(j/3)*.4-.25;if(id==='pinball')c(x,1.15,z,.12,.18,gold);else{let o=r(x,1.12,z,.12,.03,gold);o.rotation.x=Math.PI/2}}jewel(0,1.65,-.58);break
+ case 'pinball':case 'skeeball':base(1.55,1.8);b(0,.65,0,1.4,.55,1.65,plum);let deck=b(0,1,0,1.25,.12,1.55,mint);deck.rotation.x=-.15;b(0,1.55,-.7,1.4,.9,.18,pink);for(let j=0;j<5;j++){let x=(j%3-1)*.34,z=Math.floor(j/3)*.4-.25;if(id==='pinball')c(x,1.15,z,.12,.18,gold);else{let o=r(x,1.12,z,.12,.03,gold);o.rotation.x=Math.PI/2}}jewel(0,1.65,-.58);if(id==='pinball'){for(const x of [-.46,.46]){const flipper=b(x,1.18,.43,.38,.09,.12,pink);flipper.rotation.y=x>0?-.28:.28};rod([.58,.82,-.55],[.58,1.15,-.55],.055,cream);c(.58,.88,-.55,.065,.28,gold);b(.58,1.22,-.55,.12,.12,.12,cream);for(const x of [-.58,.58])rod([x,.22,.58],[x,.65,.58],.07,plum)}else{for(let j=0;j<3;j++){const lane=r((j-1)*.38,1.12,.55,.22,.025,j%2?pink:gold);lane.rotation.x=Math.PI/2};rod([-.64,.82,.68],[.64,.82,.68],.07,cream)}break
  case 'fortune':case 'ticket':cabinet(plum);b(0,1.15,.38,1.1,.7,.06,blue);if(id==='fortune'){e(0,1.08,.45,.42,.45,.25,cream);e(0,.84,.55,.25,.25,.25,mint)}else{for(let j=0;j<4;j++)b(0,1.35-j*.13,.43,.7,.06,.05,cream)}canopy(2,1.5);break
  case 'bumper':base(1.5,1.4);e(0,.5,0,1.5,.55,1.3,pink);b(0,.8,-.2,.65,.5,.5,plum);c(0,.9,.25,.05,.45,gold);r(0,1.15,.25,.19,.04,cream);e(-.3,.8,.55,.2,.18,.1,cream);e(.3,.8,.55,.2,.18,.1,cream);break
- case 'popcorn':cart(pink);for(let x of [-.55,.55])pole(x,0,1.3);b(0,1.95,0,1.4,.15,.85,pink);for(let j=0;j<18;j++)e((j%6-2.5)*.18,1.2+Math.floor(j/6)*.11,0,.17,.17,.2,cream);break
+ case 'popcorn':cart(pink);for(let x of [-.55,.55])pole(x,0,1.3);b(0,1.95,0,1.4,.15,.85,pink);for(const x of [-.64,.64])b(x,1.35,0,.025,.82,.78,blue);b(0,1.35,-.39,1.28,.82,.025,blue);for(let j=0;j<24;j++){const x=(j%6-2.5)*.18,z=(j%3-1)*.12;e(x,1.12+Math.floor(j/6)*.09,z,.16,.15,.16,cream)}c(0,1.05,0,.42,.38,0x59404a);c(0,1.33,0,.48,.09,gold);for(let j=0;j<8;j++){const a=j*Math.PI/4;e(.40*Math.cos(a),1.30,.40*Math.sin(a),.10,.10,.10,pink)}rod([.42,1.08,.36],[.75,1.40,.36],.035,cream);b(.79,1.43,.36,.26,.08,.18,cream);break
  case 'candy':cart(mint);c(0,1.15,0,.48,.16,gold);for(let j=0;j<5;j++){let x=(j-2)*.24;c(x,1.43,0,.025,.6,cream);e(x,1.77,0,.34,.48,.32,j%2?blue:pink)}break
  case 'balloon':base(.7,.7);for(let j=0;j<7;j++){let x=(j%3-1)*.23,y=1.35+Math.floor(j/3)*.35;rod([0,.3,0],[x,y,0],.012,cream);e(x,y,0,.3,.4,.3,[pink,mint,blue,gold][j%4])}break
  case 'lollipop':base(.7,.7);for(let j=0;j<5;j++)candy((j%3-1)*.22,.85+Math.floor(j/3)*.42,0,j%2?mint:pink);break
