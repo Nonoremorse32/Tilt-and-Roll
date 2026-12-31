@@ -322,7 +322,7 @@ $('change').onclick=()=>select(true)
 $('restart').onclick=()=>select(true)
 function reset(){
  cleaner=janitor();map.reaction=-10
- map.chase=!carnival&&map.level===5?newChase():null;map.lastFeature=-1
+ map.chase=!carnival&&map.level===5?newChase():null;map.lastFeature=-1;map.brokenProps=new Map()
  lastShelf=-10;stars=0;starShield=id===18||id===28;revive=id===25;flame=0;regen=30;for(const s of map.stars||[])s.taken=false
  carts=(map.carts||[]).filter(cart=>!cart.broken).map(cart=>({...cart,source:cart}));lastCart=-10
  survival=lastStitch()
@@ -553,7 +553,7 @@ function step(dt){
   if(!air&&!puppet.over){
    const f=carnivalForce(map,dist-focus().y,focus().x,width)
    if(f){const body=puppet.bodies[puppet.solo?1:0];body.applyLinearImpulse({x:f.force*body.getMass()*dt,y:0},body.getWorldCenter());travel*=f.boost
-    if(map.lastFeature!==f.feature.id){map.lastFeature=f.feature.id;window.plushAudio.fx('pass');pop(f.feature.kind==='turntable'?'Spinning floor!':f.feature.kind==='current'?'Water current!':'Kick pad!')}
+    if(map.lastFeature!==f.feature.id){map.lastFeature=f.feature.id;if(f.feature.kind==='ramp'){jumpSpan=duration;air=jumpSpan;landing=0;window.plushAudio.fx('jump')}window.plushAudio.fx('pass');pop(f.feature.kind==='ramp'?'Ramp jump!':f.feature.kind==='turntable'?'Spinning floor!':f.feature.kind==='current'?'Water current!':'Kick pad!')}
    }
   }
  }
@@ -571,13 +571,13 @@ function step(dt){
  dist+=dt*travel
  offset=(offset+dt*unit*travel)%120;
  move.surface=strip&&map.level===2?'cloud':strip&&map.level===4?'belt':map.level===3?'velvet':'carpet'
- if(carnival)puppet.syncScenery(visibleScenery(map.scenery,dist-12,dist+14),dist,width,travel,dt,lift())
+ if(carnival)puppet.syncScenery(visibleScenery(map.scenery,dist-12,dist+14).filter(v=>!map.brokenProps.has(v.id)),dist,width,travel,dt,lift())
  puppet.step(dt,puppet.over?0:roll,lift(),air>duration-.09?13:landing>.08?-10:0,travel,pitch,move);
  if(carnival)puppet.keepOnTrack(d=>carnivalPath(d,width,map.level),dist)
  if(carnival){
   const prop=puppet.takeSceneryImpact()
   if(prop&&!puppet.over&&clock-lastCart>.40){
-   lastCart=clock;window.plushAudio.fx('crash')
+   lastCart=clock;window.plushAudio.fx('crash');if(prop.breakable||['balloons','popcorn'].includes(prop.kind)){map.brokenProps.set(prop.id,clock);stars+=2;refund();pop('+2 stars & jump refill!');try{navigator.vibrate?.(25)}catch{}}
    const body=puppet.bodies[puppet.solo?1:0],dx=focus().x-prop.x*width
    const side=Math.abs(dx)>.12?Math.sign(dx):Math.abs(roll)>.14?Math.sign(roll):prop.x>0?-1:1
    body.applyLinearImpulse({x:side*body.getMass()*3.6,y:-body.getMass()*1.1},body.getWorldCenter())
