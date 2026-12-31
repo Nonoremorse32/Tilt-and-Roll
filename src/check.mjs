@@ -820,7 +820,8 @@ for(let level=1;level<=4;level++){
   assert(c.blades.length>=115+(level-1)*10&&c.blades.length<=200)
   assert(c.blades.every(b=>Number.isFinite(b.radius)&&b.level===level))
   assert(c.scenery.every(b=>b.r>0||b.rx>0&&b.ry>0))
-  assert.equal(c.features.length,level===1?0:25)
+  assert.equal(c.features.length,25)
+  if(level===1){assert(c.features.every(f=>f.kind==='ramp'));assert(c.scenery.some(v=>v.breakable));const f=c.features[0];assert(carnivalForce(c,f.d,f.x*22,22)?.feature.kind==='ramp')}
   if(level>1){
    const f=c.features[0],v=carnivalForce(c,f.d,f.x*22,22)
    assert(v&&v.force*f.dir>0&&v.boost>=1)
