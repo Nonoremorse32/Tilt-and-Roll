@@ -9,7 +9,7 @@ export const bumpers=[{x:68,y:306,r:26,kind:'drum'},{x:292,y:306,r:26,kind:'drum
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n))
 export function flipperEnd(f,angle){return {x:f.x+f.side*86*Math.cos(angle),y:f.y+86*Math.sin(angle)}}
 export function pinball(r=Math.random,extra=0,team=[0,1,3]){
- const s={phase:1,hp:36,max:36,balls:3+extra,score:0,time:0,state:'ready',active:[],shield:0,charge:0,flip:[.58,.58],pressed:[false,false],events:[],hit:0,phaseTime:0,playTime:0,flash:0,bumpHits:0,attack:null,nextAttack:2.2,serveIndex:0,defeated:[],intro:0,winTime:0,armor:[3,3,3],combo:0,comboTime:0,guard:0,pickups:[],multiUsed:false,caught:null,catchCooldown:12}
+ const s={phase:1,hp:36,max:36,balls:3+extra,score:0,time:0,state:'ready',active:[],shield:0,charge:0,flip:[.58,.58],pressed:[false,false],events:[],hit:0,phaseTime:0,playTime:0,flash:0,bumpHits:0,attack:null,nextAttack:2.2,serveIndex:0,defeated:[],intro:0,winTime:0,armor:[3,3,3],combo:0,comboTime:0,guard:0,pickups:[],multiUsed:false,caught:null,catchCooldown:12,idle:0}
  const emit=(kind,x=180,y=160,extra={})=>s.events.push({kind,x,y,...extra})
  const boss=()=>({x:180+Math.sin(s.phaseTime*(s.phase===3?1.24:s.phase===2?.94:.57))*(s.phase===3?69:s.phase===2?48:22),y:161+(s.phase===3?18*Math.sin(s.phaseTime*.87)+35:4*Math.sin(s.phaseTime*.78)),r:47})
  const weak=()=>{const j=boss(),i=Math.floor(s.phaseTime/10)%3;return {i,x:j.x,y:j.y+[-32,0,32][i],name:['HEAD','CHEST','BELLY'][i]}}
@@ -21,7 +21,7 @@ export function pinball(r=Math.random,extra=0,team=[0,1,3]){
  function launch(){
   if(s.state!=='ready')return false
   s.state='play';const id=team[s.serveIndex%team.length]??0;s.serveIndex++
-  s.caught=null;s.catchCooldown=12;s.active=[spawn(id,310,510,-154-r()*18,-760-r()*30)];s.attack=null;s.nextAttack=s.playTime+1.6
+  s.idle=0;s.caught=null;s.catchCooldown=12;s.active=[spawn(id,310,510,-154-r()*18,-760-r()*30)];s.attack=null;s.nextAttack=s.playTime+1.6
   emit('launch',310,510,{id});return true
  }
  function damage(){
@@ -78,6 +78,7 @@ export function pinball(r=Math.random,extra=0,team=[0,1,3]){
   const speeds=[]
   for(let i=0;i<2;i++){const prev=s.flip[i],goal=s.pressed[i]?-.73:.58;s.flip[i]+=clamp(goal-prev,-16*dt,11*dt);speeds.push((s.flip[i]-prev)/dt)}
   if(s.state!=='play')return
+  s.idle+=dt;if(s.idle>18){for(const b of s.active){b.vy=Math.max(b.vy,550);b.charge=0}if(s.idle>22){for(const b of s.active)b.dead=true}}
   s.phaseTime+=dt;s.playTime+=dt;s.catchCooldown-=dt;s.guard=Math.max(0,s.guard-dt);s.comboTime-=dt;if(s.comboTime<=0)s.combo=0;for(const p of s.pickups)p.life-=dt;s.pickups=s.pickups.filter(p=>p.life>0)
   if(!s.attack&&s.playTime>=s.nextAttack)attack()
   if(s.attack){const a=s.attack;a.t+=dt
@@ -134,5 +135,5 @@ export function pinball(r=Math.random,extra=0,team=[0,1,3]){
   s.active=s.active.filter(b=>b.y<680&&!b.dead)
   if(!s.active.length){s.balls--;s.attack=null;s.state=s.balls>0?'ready':'lost'}
  }
- return {s,boss,props,weak,attractions,hazards,gates,hand,launch,tick,press:(i,v)=>{if(v&&!s.pressed[i]&&s.caught&&s.caught.last!==i){s.caught.hits++;s.caught.last=i}s.pressed[i]=v}}
+ return {s,boss,props,weak,attractions,hazards,gates,hand,launch,tick,press:(i,v)=>{if(v&&!s.pressed[i])s.idle=0;if(v&&!s.pressed[i]&&s.caught&&s.caught.last!==i){s.caught.hits++;s.caught.last=i}s.pressed[i]=v}}
 }
