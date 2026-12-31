@@ -370,7 +370,7 @@ export function carnivalWorld(renderer,deck,board){
   cam.position.y=-dist+(cy-h/2)/u
   for(const b of batches)b.count=0
   const lo=dist-cy/u-8,hi=dist+(h-cy)/u+9
-  const zones=map.zones,level=map.level||1
+  const zones=map.zones,level=map.level||1;sun.intensity=2.8
   scene.background.set([0x9bc49b,0x708fa1,0x64b5ce,0x343657][level-1]);sun.color.set(level===4?0xffcce7:level===2?0xffdfa4:0xffeddb)
   // Winding, overlapping plazas. No fixed rails, wall shelves, or repeating tile aisle.
   for(let i=Math.floor(lo/3.2);i<=Math.ceil(hi/3.2);i++){
@@ -414,17 +414,19 @@ export function carnivalWorld(renderer,deck,board){
   }
   // Visible, non-solid movement surfaces: rotating disks, cool flowing streams, and flashing launch pads.
   for(const f of map.features||[]){if(f.d<lo-12||f.d>hi+12)continue;const x=f.x*width,y=-f.d,r=f.radius
-   if(f.kind==='turntable'){C(x,y,.05,r*2,r*2,.10,plum);C(x,y,.115,r*1.82,r*1.82,.07,0xe1b9d8);O(x,y,.18,r*1.87,r*1.87,1,cream);for(let j=0;j<8;j++){const a=t*f.dir*.8+j*TAU/8;B(x+cos(a)*r*.55,y+sin(a)*r*.55,.18,r*.72,.22,.08,j%2?cream:gold,a);S(x+cos(a)*r*.82,y+sin(a)*r*.82,.21,.25,.25,.11,gold)}}
+   if(f.kind==='ramp'){for(let j=0;j<7;j++)B(x,y+(j-3)*.43,.10+j*.12,r*1.85,.44,.20+j*.24,j%2?cream:mint);for(let k of [-1,1])B(x+k*r*.90,y,.48,.14,3.1,.18,gold,0,.24)}else if(f.kind==='turntable'){C(x,y,.05,r*2,r*2,.10,plum);C(x,y,.115,r*1.82,r*1.82,.07,0xe1b9d8);O(x,y,.18,r*1.87,r*1.87,1,cream);for(let j=0;j<8;j++){const a=t*f.dir*.8+j*TAU/8;B(x+cos(a)*r*.55,y+sin(a)*r*.55,.18,r*.72,.22,.08,j%2?cream:gold,a);S(x+cos(a)*r*.82,y+sin(a)*r*.82,.21,.25,.25,.11,gold)}}
    else if(f.kind==='current'){B(x,y,.12,r*2,f.length,.06,0x70bfd7);for(let j=0;j<5;j++)for(let k=0;k<4;k++){const X=x+((t*f.dir*.85+k*.25+10)%1-.5)*r*1.8,Y=y+(j-2)*f.length*.18;B(X,Y,.18,.67,.11,.03,cream,f.dir*.24);B(X+f.dir*.24,Y+.14,.18,.35,.09,.03,cream,-f.dir*.72)}}
    else {C(x,y,.18,r*2,r*2,.36,plum);C(x,y,.38,r*1.8,r*1.8,.15,0x5be5ce);O(x,y,.52,r*1.64,r*1.64,1.5,gold);for(let j=0;j<3;j++)B(x+f.dir*(j-1)*.44,y,.52,.47,.16,.10,cream,f.dir*.67)}
   }
   // All solid scenery uses exactly the same authored positions as the physics.
   for(const v of visibleScenery(map.scenery,lo-6,hi+6)){
    const x=v.x*width,y=-v.d,n=v.n||0
-   if(v.landmark){
+   if(map.brokenProps?.has(v.id)){const age=t-map.brokenProps.get(v.id);if(age<1.1)for(let j=0;j<12;j++){const a=j*TAU/12;B(x+cos(a)*age*3,y+sin(a)*age*3,.12+Math.sin(age/1.1*Math.PI)*1.7,.16,.23,.12,palette[j%6],a+age*5)}continue}if(v.landmark){
     D(x,y,v.size+.22,v.size+.22,[0x84bd8d,0xb193bb,0x67a9ba,0x65558b][level-1],.047)
     objects[v.kind](x,y,v.size,t)
    }else switch(v.kind){
+    case 'bottles':B(x,y,.16,1.7,1.4,.32,wood);for(let j=0;j<3;j++){const X=x+(j-1)*.48;C(X,y,.65,.38,.38,.65,cream);C(X,y,1.08,.19,.19,.29,rose);O(X,y,.68,.40,.40,.8,mint)}break;
+    case 'balloonGame':for(let j=0;j<5;j++){const a=j*TAU/5,X=x+cos(a)*.45,Y=y+sin(a)*.45;beam(x,y,.12,X,Y,1.2,.035,cream);S(X,Y,1.45+.09*sin(t*3+j),.61,.61,.81,palette[j])}break;
     case 'tree':tree(x,y,n,t);break
     case 'lamp':lamp(x,y);break
     case 'lollipop':lollipop(x,y,n);break
@@ -443,7 +445,7 @@ export function carnivalWorld(renderer,deck,board){
     case 'ticketstack':for(let j=0;j<5;j++)B(x,y,.15+j*.14,.78,.67,.13,j%2?cream:gold,.12*sin(j));break
    }
   }
-  if(lo<2&&hi>-5)gate(-1.5,width,t,false,level)
+  for(let i=Math.floor(lo/12);i<=Math.ceil(hi/12);i++){const y=-i*12-4;for(const side of [-1,1]){const x=side*width*.52;mascot(x+.25*sin(t*1.7+i),y,Math.abs(i)+20,t);if(i%3===0)bunting(x,y+2,Math.abs(i),t);if(i%4===0){B(x,y-2,1.4,1.1,.18,1.8,wood);B(x,y-2.13,1.5,.86,.08,1.35,cream);S(x,y-2.20,1.8,.43,.08,.43,plum);for(let j=0;j<3;j++)B(x,y-2.20,1.35-j*.16,.60,.06,.06,ink)}}}if(lo<2&&hi>-5)gate(-1.5,width,t,false,level)
   if(lo<map.finish+5&&hi>map.finish-5){gate(-map.finish,width,t,true,level);for(let j=0;j<12;j++)for(let k=0;k<2;k++)B((j-5.5)*width/13,-map.finish-1-k*.48,.07,width/13,.48,.05,(j+k)%2?cream:plum)}
   // Moving 3D hazards use exactly the collision position and timing.
   for(const s of saws){
