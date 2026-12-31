@@ -95,14 +95,14 @@ function nap(wake){
  c.classList.add('asleep')
  setTimeout(()=>{
   wake();sleepCycle(save);persist();applyPhase();store.syncTime();redraw()
-  hint(isNight(save)?'The mirror is awake. Tap it to enter.':'Morning! Open the shop whenever you are ready.',5000)
+  hint(isNight(save)?save.firstNightSeen?'The mirror is awake. Tap it to enter.':'Something is different tonight...':'Morning! Open the shop whenever you are ready.',5000)
   c.classList.remove('asleep')
-  setTimeout(()=>{sleeping=false;c.replaceChildren()},380)
+  setTimeout(()=>{sleeping=false;c.replaceChildren();if(isNight(save))guide?.firstNight()},380)
  },950)
 }
 function instruction(){
  const el=$('#guide')
- el.textContent=build?(selected?'Drag to move · Drop on the bar to store':tab===0?'Drag a handle · Tap walls to change them':tab===1?'Drag furniture onto the grid':tab===3?'Drag statue onto the grass grid':'Drag decor onto the grid'):isNight(save)?'Night · Tap your mirror to enter, or sleep until morning':!plan.items.some(i=>i.type==='bed')?'Build · Place your free bed to switch to night':!['bench','shelf','counter'].every(t=>plan.items.some(i=>i.type===t))?'Build · Place a rebuild station, shelf and cashier':save.held?.qty?'Tap a shelf to stock your plushies':store.occupied()?'Finish your shift before sleeping':save.ticket||save.coins>=25?'Day · Run the shop or nap to open the mirror':'Stitch → Stock → Open · Mission 1 costs $25'
+ el.textContent=build?(selected?'Drag to move · Drop on the bar to store':tab===0?'Drag a handle · Tap walls to change them':tab===1?'Drag furniture onto the grid':tab===3?'Drag statue onto the grass grid':'Drag decor onto the grid'):isNight(save)?'Night · Tap your mirror to enter, or sleep until morning':!plan.items.some(i=>i.type==='bed')?'Build · Place your free bed to switch to night':!['bench','shelf','counter'].every(t=>plan.items.some(i=>i.type===t))?'Build · Place a rebuild station, shelf and cashier':save.held?.qty?'Tap a shelf to stock your plushies':store.occupied()?'Finish your shift before sleeping':save.ticket||save.coins>=25?'Day · Run the shop or take a nap':save.firstNightSeen?'Stitch → Stock → Open · Mission 1 costs $25':'Stitch → Stock → Open · Rest when your shop is closed'
 }
 function toggleWall(key){
  remember();selected=null
@@ -467,7 +467,7 @@ function arrive(){
  if(item?.crate)return store.pick(item)
  if(item?.type==='portal'){
   steps=[];keys.clear()
-  if(!isNight(save))return hint('Just a mirror for now · Nap until night')
+  if(!isNight(save))return hint(save.firstNightSeen?'Just a mirror for now · Nap until night':'The old mirror from our favorite toy shop')
   if(store.occupied())return hint('Close up and finish serving first')
   if(guide?.portal())return
   if(ticket()){ui.classList.add('travel');setTimeout(()=>launch(),480)}
@@ -517,7 +517,7 @@ window.onkeydown=e=>{if(!build&&!sleeping&&!paused()&&!guide?.paused()&&!store.m
 window.onkeyup=e=>keys.delete(e.key.toLowerCase())
 window.onblur=()=>{keys.clear();pointers.clear();pinch=null;cancelDrag()}
 window.addEventListener('resize',resize)
-const activity=furnitureActivity({scene,save,player:player.g,hint,persist,plan:()=>plan,canSleep:()=>{if(store.occupied()){hint('Close the shop and finish serving before taking a nap');return false}return !sleeping},onSleep:nap})
+const activity=furnitureActivity({scene,save,player:player.g,hint,persist,plan:()=>plan,canSleep:()=>{if(store.occupied()){hint('Close the shop and finish serving before taking a nap');return false}if(!isNight(save)&&!save.firstNightSeen&&!plan.items.some(i=>i.type==='portal')){hint('Place your free Moonveil Mirror in Build before your first nap');return false}return !sleeping},onSleep:nap})
 const store=business({scene,ui,changed:()=>{undoStack=[]},plan:()=>plan,save,hint,project,walk,player:player.g,refresh:i=>{
  const g=objects.find(o=>o.userData.item===i)
  if(g)dressShelf(g,save.rack)
@@ -525,7 +525,7 @@ const store=business({scene,ui,changed:()=>{undoStack=[]},plan:()=>plan,save,hin
 store.modal.onclose=()=>{camera();money();if(!build&&!$('#guide').textContent.startsWith('Sale +'))instruction()}
 window.shiftLife.init({scene,save,plan:()=>plan,player:player.g,group,ball,box,drum,ring,flower,pack,clear,path,blocked,placed,portal:portalAt,Mesh:T.Mesh,Material:T.MeshBasicMaterial,Plane:T.PlaneGeometry,Texture:T.CanvasTexture,srgb:T.SRGBColorSpace,DoubleSide:T.DoubleSide})
 applyPhase();spawn();mode(false);money()
-const guide=window.openingDay?.({save,plan:()=>plan,commit,remember,walk,project,placed,launch})
+const guide=window.openingDay?.({save,plan:()=>plan,commit,remember,walk,project,placed,launch,persist,canPlace,occupied:store.occupied})
 const ambient=Array.from({length:3},(_,j)=>{const o=group(scene);for(const k of [-1,1])ball(o,k*.09,0,0,.105,.045,.08,[0xffb6d4,0xffe8a0,0xcbbaff][j]);return o})
 let last=0
 function frame(t){

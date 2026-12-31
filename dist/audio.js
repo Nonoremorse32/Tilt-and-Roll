@@ -87,15 +87,15 @@ window.plushAudio=(()=>{
     const t=ctx.currentTime,fade=voice?.85:.24
     retire(fade)
     const src=ctx.createBufferSource(),g=ctx.createGain()
-    src.buffer=buffer;src.loop=name!=='intro'
+    src.buffer=buffer;src.loop=true
     src.connect(g);g.connect(music)
     g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+fade)
     voice={src,g,name}
     src.onended=()=>{
       src.disconnect();g.disconnect()
-      if(voice?.src===src&&name!=='intro')voice=null
+      if(voice?.src===src)voice=null
     }
-    src.start(t,name==='intro'?Math.min(storyTime,buffer.duration-.05):0)
+    src.start(t,name==='intro'?storyTime%buffer.duration:0)
     if(name==='closed')load('open')
     if(name==='intro')load('closed')
     if(!['intro','closed','open'].includes(name))cache.delete('intro')
@@ -115,10 +115,11 @@ window.plushAudio=(()=>{
   function story(action,time=0){
     if(action==='clock'){storyTime=time;return}
     if(action==='pause'){paused=!paused;volumes();if(!paused&&ctx)play('intro');return}
+    if(action==='seek'){storyTime=time;if(ctx&&!paused)play('intro');return}
     paused=false;storyTime=0;volumes()
     if(action==='begin')theme('intro',true)
     else if(action==='end')theme(shop)
-    else if(action==='seek'){storyTime=time;if(ctx)play('intro')}
+
   }
   for(const type of ['pointerdown','touchend','click','keydown'])window.addEventListener(type,unlock,{capture:true,passive:true})
   document.addEventListener('visibilitychange',()=>{

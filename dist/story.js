@@ -1,5 +1,53 @@
-/* Hug & Stitch • The pinky promise */
-window.openingDay = function({save,plan,commit,remember,walk,project,placed,launch}) {
+/* Hug & Stitch • The pinky promise and the first night */
+window.hugStory=(()=>{
+  // Art uses two 3×3 contact sheets. Each tuple: title, narration, dialogue, sheet, tile, seconds, mood.
+  const intro=[
+    ['Our favorite shop','My little sister had three dollars and a very ambitious shopping list.','“All of them, please!”','promise',0,7,'warm'],
+    ['The finishing touch','At the toy shop, she chose a little lavender bunny. Even the crooked ears made her smile.','“She likes listening behind her.”|“A little crooked makes it special!”','promise',1,8,'warm'],
+    ['A familiar mirror','We spent the afternoon playing beside the big moon-crowned mirror. She refused to put her bunny down.','“Look! There are TWO of us!”','moonveil-story',0,7,'warm'],
+    ['A pinky promise','Outside the shop, we made plans for when we grew up.','“Let’s have a shop just like this!”|“Who’ll do all the work?” “You!”','promise',2,8,'warm'],
+    ['The day she disappeared','One afternoon, my little sister never came home. We searched everywhere. No one could tell us where she had gone.','“Please… let us find her.”','moonveil-story',1,9,'sad'],
+    ['All that was left','The only thing they found was her torn little bunny. We held a little service, but I never stopped wondering.','I kept her bunny.','promise',3,8,'sad'],
+    ['Ten years later','Our favorite toy shop had been closed for years. Then I saw a for-sale sign. I thought of our promise.','“I still owe you a shop.”','promise',4,8,'warm'],
+    ['The keys','I spent my savings buying the place from its old owner. The shelves, workbench, even that old mirror came with it.','“The key sticks. Give it a little cuddle.”','promise',5,8,'warm'],
+    ['Opening day','I moved into the little room behind the shop and began cleaning.','“One counter, two windows and… ACHOO!”|“Three million dust bunnies.”','promise',6,7,'warm'],
+    ['A place for you','I unpacked the one thing I had carried with me all these years.','“There. Now you’re home, too.”','moonveil-story',2,8,'warm'],
+    ['Mr. Snuggles','A bear mascot appeared from behind the counter. “Mr. Snuggles, shop mascot, at your service!”','“Your bow is crooked.”|“A little crooked makes it special!”','promise',7,9,'mascot']
+  ]
+  const night=[
+    ['A strange light','I had only meant to take a nap. When I woke, the shop was quiet and the moon was high.','“What’s that light?”','moonveil-story',3,7,'night'],
+    ['Not my reflection','The old mirror was glowing. There was no reflection of me, only a strange place beyond the glass.','“That… isn’t my shop.”','moonveil-story',4,8,'night'],
+    ['The little star','I picked up my sister’s bunny. Its little yellow star felt warm, and a thread of light led straight to the mirror.','“What is happening to you?”','moonveil-story',5,8,'night'],
+    ['Meet Pip','A tiny pink bunny popped into view on the other side and knocked on the glass.','“HEY! Can you hear me? I’m Pip!”|“You can TALK?!”','moonveil-story',6,9,'night'],
+    ['Through her eyes','Pip told me the toy shop on her side was dangerous. She and her friends needed a way out.','“Touch the glass. You can see what we see and help us get to the end!”','moonveil-story',6,9,'night'],
+    ['This is real','I touched the glass. For a moment, I could see through Pip’s eyes. A tiny wrapped gift slipped through the mirror into my hands.','“See? Whatever you bring back stays real! Put that gift in your chest.”','moonveil-story',8,9,'night'],
+    ['A way forward','I asked Pip if she had seen my sister. She wasn’t sure, but she knew there were more doors deeper inside.','“The mirror opens at night. First route needs a $25 ticket. Help us out?”|“I’ll try, Pip.”','moonveil-story',8,10,'night']
+  ]
+  const layout=[
+    {type:'bench',room:0,x:-3.5,z:-3},
+    {type:'shelf',room:0,x:3.5,z:-3.5},
+    {type:'counter',room:0,x:3.5,z:1},
+    {type:'desk',room:0,x:3.5,z:3},
+    {type:'bed',room:1,x:-3.5,z:-2},
+    {type:'portal',room:1,x:3.5,z:-3.5}
+  ]
+  function setup(p){
+    return layout.map(({type,room,x,z},j)=>{
+      const r=p.rooms[room]||p.rooms[0]
+      // Original starter room layout also fits if the extra room was stored.
+      if(room===1&&r===p.rooms[0]){x=-3.5;z=type==='bed'?3:.5}
+      return {type,x,z,turn:0,id:p.uid+j,room:r.id}
+    })
+  }
+  function completeFirstNight(s){
+    if(s.firstNightSeen)return false
+    s.firstNightSeen=true
+    ;(s.boxes??=[]).push({rank:0})
+    return true
+  }
+  return {intro,night,layout,setup,completeFirstNight,firstNightPending:s=>s.phase==='night'&&!s.firstNightSeen}
+})()
+window.openingDay = function({save,plan,commit,remember,walk,project,placed,launch,persist=()=>{},canPlace,occupied=()=>false}) {
   const $=s=>document.querySelector(s), till=$('#till'), shop=$('#shop')
   const make=(tag,cls,parent=document.body)=>{
     const el=document.createElement(tag)
@@ -7,44 +55,44 @@ window.openingDay = function({save,plan,commit,remember,walk,project,placed,laun
     parent.append(el)
     return el
   }
-  const pages=[
-    ['Our favorite shop','My little sister had three dollars and a very ambitious shopping list.','“All of them, please!”'],
-    ['The finishing touch','“You sewed her ears on backwards.”','“She likes listening behind her.”'],
-    ['A pinky promise','“When we grow up, let’s have a shop just like this!”','“Who’ll do all the work?”|“You!”'],
-    ['Ten years ago','Then my sister disappeared. All they ever found was her torn little bunny.','We held a little service. I kept her bunny.'],
-    ['For sale','Our favorite shop had been closed for years. Today, a little sign in the window gave me an idea.','“I still owe you a shop.”'],
-    ['Sold!','I spent my savings buying the place from its old owner.','“The key sticks. Give it a little cuddle.”'],
-    ['Opening day','“One counter, two windows, and… ACHOO!”','“Three million dust bunnies.”'],
-    ['Mr. Snuggles','“Make that three million and ONE! Mr. Snuggles, shop mascot, at your service!”','“How long have you been back there?”|“Is it still Tuesday?”']
-  ]
+  const data=window.hugStory
   let markerItem=null,reading=false,marked,active=!save.snugglesDone&&!save.ticket
-  const portrait='<i class="snout" aria-hidden="true"></i>'
+  const portrait='<i class="snout" aria-hidden="true"></i>',pipPortrait='<i class="snout pipPortrait" aria-hidden="true"></i>'
   const booth=make('dialog','storybook')
-  const photo=new Image()
-  photo.src='promise.webp'
-  function story(){
-    reading=true
-    const sound=window.plushAudio
-    sound.story('begin')
-    let waiting=!sound.enabled()&&!window.frontDoor?.fresh
+  const photos=Object.fromEntries(['promise','moonveil-story'].map(sheet=>{const photo=new Image();photo.src=sheet+'.webp';return [sheet,photo]}))
+  function story(kind='intro',replay=false){
+    if(reading||booth.open)return false
+    if(kind==='night'&&!replay&&!data.firstNightPending(save))return false
+    reading=true;clear()
+    if(kind==='intro'&&!replay&&!save.introSeen){save.introStarted=true;persist()}
+    const sound=window.plushAudio, pages=data[kind], night=kind==='night'
+    if(!night)sound.story('begin')
+    else sound.fx('portal')
     let index=0,elapsed=0,prev=0,paused=false
-    const durations=[7,6,8,9,8,7,6,9]
-    booth.innerHTML='<div class="bookbar"><strong>Hug & Stitch</strong><button class="skipstory">Skip intro</button></div><div class="spread"><div class="print"></div><section aria-live="polite"></section></div><div class="bookbar"><button class="back">Back</button><button class="pause">Pause</button><button class="next">Next ›</button></div><div class="threadline"><i></i></div>'
+    const durations=pages.map(p=>p[5]),total=durations.reduce((a,b)=>a+b,0)
+    const stamp=n=>String(n).padStart(2,'0')
+    booth.classList.toggle('nightChapter',night)
+    booth.innerHTML='<div class="bookbar"><strong>'+(night?'The first night':'Hug & Stitch')+'</strong><button class="skipstory">Skip scene</button></div><div class="spread"><div class="print"></div><section aria-live="polite"></section></div><div class="bookbar"><button class="back">Back</button><button class="pause">Pause</button><button class="next">Next ›</button></div><div class="threadline"><i></i></div>'
     const art=booth.querySelector('.print'), words=booth.querySelector('section')
     function turn(n){
       if(n>=pages.length){booth.close();return}
       index=Math.max(0,n);elapsed=0
-      const [title,line,reply]=pages[index]
-      booth.dataset.scene=index
-      if(n>0)sound.fx('paper')
-      art.innerHTML='<div class="memory" style="background-position:'+index%3*50+'% '+Math.floor(index/3)*50+'%"></div>'+['✦','♥','♥','❀','❀','✦','✧','★'].map((v,j)=>'<i style="--j:'+j+';left:'+((j*43+6)%90)+'%">'+(index===3||index===4?'❀':index===6?'☁':v)+'</i>').join('')
-      words.innerHTML='<small>A LITTLE DREAM &nbsp; · &nbsp; 0'+(index+1)+' / 08</small><h2>'+title+'</h2><div>'+line+'</div>'+reply.split('|').map(x=>'<aside>'+x+'</aside>').join('')
+      const [title,line,reply,sheet,tile,_seconds,mood]=pages[index]
+      booth.dataset.scene=index;booth.dataset.mood=mood
+      if(n>0)sound.fx(night&&index===3?'portal':'paper')
+      art.innerHTML='<div class="memory" style="background-image:url('+sheet+'.webp);background-position:'+tile%3*50+'% '+Math.floor(tile/3)*50+'%"></div>'+Array.from({length:night?5:8},(_,j)=>'<i style="--j:'+j+';left:'+((j*43+6)%90)+'%">'+(night?'✦':mood==='sad'?'❀':['✦','♥','♥','❀','❀','✦','✧','★'][j])+'</i>').join('')
+      words.innerHTML='<small>'+(night?'THROUGH THE MOONVEIL':'A LITTLE DREAM')+' &nbsp; · &nbsp; '+stamp(index+1)+' / '+stamp(pages.length)+'</small><h2>'+title+'</h2><div>'+line+'</div>'+reply.split('|').map(x=>'<aside>'+x+'</aside>').join('')
       booth.querySelector('.back').disabled=!index
-      booth.querySelector('.next').textContent=index===7?'Open shop ›':'Next ›'
+      booth.querySelector('.next').textContent=index===pages.length-1?(night?'Back to the shop ›':'Open shop ›'):'Next ›'
     }
     booth.onclose=()=>{
-      sound.story('end');reading=false
-      try{localStorage.setItem('hug.story.1','read')}catch{}
+      if(!night)sound.story('end')
+      reading=false
+      if(!replay){
+        if(night)data.completeFirstNight(save)
+        else{save.introSeen=true;try{localStorage.setItem('hug.story.1','read')}catch{}}
+        persist()
+      }
       booth.replaceChildren()
       update()
     }
@@ -52,39 +100,31 @@ window.openingDay = function({save,plan,commit,remember,walk,project,placed,laun
     function skipTo(n){
       if(n>=pages.length)return booth.close()
       turn(n)
-      sound.story('seek',durations.slice(0,index).reduce((a,b)=>a+b,0))
+      if(!night)sound.story('seek',durations.slice(0,index).reduce((a,b)=>a+b,0))
     }
     booth.querySelector('.next').onclick=()=>skipTo(index+1)
     booth.querySelector('.back').onclick=()=>skipTo(index-1)
     booth.querySelector('.pause').onclick=e=>{
-      sound.story('pause');paused=!paused;e.target.textContent=paused?'Play':'Pause'
+      if(!night)sound.story('pause')
+      paused=!paused;e.target.textContent=paused?'Play':'Pause'
       booth.classList.toggle('paused',paused)
     }
     booth.classList.remove('paused')
     turn(0);booth.showModal()
-    if(waiting){
-      const btn=booth.querySelector('.next')
-      btn.textContent='▶ Play with sound'
-      booth.querySelector('.pause').hidden=true
-      btn.onclick=()=>{
-        waiting=false
-        sound.unlock()
-        btn.textContent='Next ›'
-        booth.querySelector('.pause').hidden=false
-        btn.onclick=()=>skipTo(index+1)
-      }
-    }
     function clock(t){
       if(!booth.open)return
-      if(!waiting&&!paused&&!document.hidden&&photo.complete)elapsed+=Math.min(.2,(t-(prev||t))/1000)
+      if(!paused&&!document.hidden&&photos[pages[index][3]].complete)elapsed+=Math.min(.2,(t-(prev||t))/1000)
       prev=t
-      sound.story('clock',durations.slice(0,index).reduce((a,b)=>a+b,0)+elapsed)
-      booth.querySelector('.threadline i').style.width=(durations.slice(0,index).reduce((a,b)=>a+b,0)+elapsed)*100/60+'%'
+      const at=durations.slice(0,index).reduce((a,b)=>a+b,0)+elapsed
+      if(!night)sound.story('clock',at)
+      booth.querySelector('.threadline i').style.width=Math.min(100,at*100/total)+'%'
       if(elapsed>=durations[index])turn(index+1)
       requestAnimationFrame(clock)
     }
     requestAnimationFrame(clock)
+    return true
   }
+  const firstNight=()=>story('night')
   const coach=make('div','snugCoach'), arrow=make('button','snugPoint'), brief=make('dialog','snugBrief')
   coach.setAttribute('aria-live','polite')
   arrow.hidden=coach.hidden=true
@@ -94,10 +134,11 @@ window.openingDay = function({save,plan,commit,remember,walk,project,placed,laun
     document.body.classList.remove('snugOn')
   }
   function finish(){
-    save.snugglesDone=true;active=false;clear()
+    save.snugglesDone=true;active=false;clear();persist()
   }
   function portal(){
     if(save.phase!=='night')return false
+    if(data.firstNightPending(save))return firstNight()
     if(brief.open)return true
     clear()
     const routes=['Hug & Stitch','Cloud Works','Velvet Parade','Midnight Mail','One Last Hug']
@@ -114,7 +155,7 @@ window.openingDay = function({save,plan,commit,remember,walk,project,placed,laun
         const status=!save.ticket?'$25':locked?'Locked':medals[save.records[j]]+' ›'
         return '<button class="route '+(locked?'sealed':'')+'" data-stage="'+j+'" '+(locked&&save.ticket?'disabled':'')+'><span>0'+(j+1)+'</span><b>'+route+'</b><em>'+status+'</em></button>'
       }).join('')
-      brief.innerHTML=portrait+'<small>MISSION 1 &nbsp; • &nbsp; $'+save.coins+' in your purse</small><h2>Through the Moonveil</h2><p>'+(save.ticket?'“I packed snacks. I also ate them.”':'The old bunny trembles as the mirror shimmers. One $25 ticket covers all five stages.')+'</p>'+rows+'<p class="routeNote" aria-live="polite">'+(!save.ticket?(save.coins<25?'Earn $'+(25-save.coins)+' more at the register.':'Tap Hug & Stitch to buy your ticket.'):count<5?'Finish '+routes[count-1]+' to unlock '+routes[count]+'.':'All five stages unlocked!')+'</p><button class="later">Stay in shop</button>'
+      brief.innerHTML=pipPortrait+'<small>MISSION 1 &nbsp; • &nbsp; $'+save.coins+' in your purse</small><h2>Through the Moonveil</h2><p>'+(save.ticket?'“Ready? My ears are practically a parachute!”':'Pip: “The first $25 ticket opens all five stages. Help us find the way out!”')+'</p>'+rows+'<p class="routeNote" aria-live="polite">'+(!save.ticket?(save.coins<25?'Earn $'+(25-save.coins)+' more at the register.':'Tap Hug & Stitch to buy your ticket.'):count<5?'Finish '+routes[count-1]+' to unlock '+routes[count]+'.':'All five stages unlocked!')+'</p><button class="later">Stay in shop</button>'
       brief.querySelectorAll('[data-stage]').forEach(button=>button.onclick=()=>{
         const j=Number(button.dataset.stage)
         if(save.ticket&&j>=count)return
@@ -123,7 +164,7 @@ window.openingDay = function({save,plan,commit,remember,walk,project,placed,laun
           return
         }
         const buy=!save.ticket
-        brief.innerHTML=portrait+'<small>MR. SNUGGLES &nbsp; • &nbsp; STAGE 0'+(j+1)+'</small><h2>'+routes[j]+'</h2><p>'+(j===0?'“I’d go myself, but I’m wider than the door.”':tips[j])+'</p>'+(j===0?'<section><b>01 &nbsp; Pick a power-up</b>Choose a card. Get one of your three pals through Gift Wrap.<b>02 &nbsp; Reach the finish line</b>Tilt left or right, or drag to steer. Tap Jump to clear trouble. Keep a bolt in reserve!<b>03 &nbsp; Bring home presents</b>Hits cost body parts. Grab matching limbs to patch up and collect gifts for the shop.</section>':'')+'<button class="go">'+(buy?'Spend $25 & enter':'Enter stage '+(j+1))+' ›</button><button class="later">Back to mirror</button>'
+        brief.innerHTML=pipPortrait+'<small>PIP &nbsp; • &nbsp; STAGE 0'+(j+1)+'</small><h2>'+routes[j]+'</h2><p>'+(j===0?'“Let’s get to the end of the toy shop. Try not to lose all my friends!”':tips[j])+'</p>'+(j===0?'<section><b>01 &nbsp; Pick a power-up</b>Choose a card. Guide one of your three pals to the end of the toy shop.<b>02 &nbsp; Reach the finish line</b>Tilt left or right, or drag to steer. Tap Jump to clear trouble. Keep a bolt in reserve!<b>03 &nbsp; Bring home presents</b>Hits cost body parts. Grab matching limbs to patch up and collect gifts for the shop.</section>':'')+'<button class="go">'+(buy?'Spend $25 & enter':'Enter stage '+(j+1))+' ›</button><button class="later">Back to mirror</button>'
         brief.querySelector('.later').onclick=map
         brief.querySelector('.go').onclick=e=>{
           if(e.currentTarget.disabled)return
@@ -144,12 +185,13 @@ window.openingDay = function({save,plan,commit,remember,walk,project,placed,laun
     brief.showModal()
     return true
   }
-  const layout=[['bench',-3.5,-3],['shelf',3.5,-3.5],['counter',3.5,1],['portal',-3.5,0.5],['bed',-3.5,3]]
+  const layout=data.layout.map(i=>i.type)
   function furnish(){
     const p=plan()
     if(p.items.length||p.rooms[0]?.x!==0||p.rooms[0]?.z!==0)return
-    remember()
-    for(const [type,x,z] of layout){const r=type==='bed'&&p.rooms[1]?p.rooms[1]:p.rooms[0];p.items.push({type,x,z:type==='bed'&&r!==p.rooms[0]?-2:z,turn:0,id:p.uid++,room:r.id})}
+    const proposed=data.setup(p),test={...p,items:[]}
+    for(const i of proposed){if(canPlace&&!canPlace(test,i))return;test.items.push(i)}
+    remember();p.items.push(...proposed);p.uid+=proposed.length
     commit();update()
   }
   let last=''
@@ -157,7 +199,7 @@ window.openingDay = function({save,plan,commit,remember,walk,project,placed,laun
   new MutationObserver(()=>guide.classList.toggle('warn',/route|reach|No path|first|Earn|Sale|free tile|blocked/i.test(guide.textContent))).observe(guide,{childList:true})
   function say(title,line,sel,item,quick=false){
     const target=sel?$(sel):null
-    const remote=sel==='#placard'&&target.hidden
+    const remote=sel==='#placard'&&target?.hidden
     if(remote)line='Tap Entrance to walk back to the sign.'
     if(target!==marked){
       marked?.classList.remove('snugGlow')
@@ -169,10 +211,11 @@ window.openingDay = function({save,plan,commit,remember,walk,project,placed,laun
     if(coach.parentNode!==parent)parent.prepend(coach)
     coach.hidden=false
     document.body.classList.add('snugOn')
-    const msg=title+line+quick
+    const speaker=save.phase==='night'&&save.firstNightSeen?'Pip':'Mr. Snuggles'
+    const msg=speaker+title+line+quick
     if(last!==msg){
       last=msg
-      coach.innerHTML=portrait+'<div><strong>Mr. Snuggles &nbsp; · &nbsp; '+title+'</strong>'+line+(quick?'<button class="setup">Set it up for me</button>':'')+'</div><button aria-label="End tutorial" class="dismiss">×</button>'
+      coach.innerHTML=(speaker==='Pip'?pipPortrait:portrait)+'<div><strong>'+speaker+' &nbsp; · &nbsp; '+title+'</strong>'+line+(quick?'<button class="setup">Set it up for me</button>':'')+'</div><button aria-label="End tutorial" class="dismiss">×</button>'
       coach.querySelector('.dismiss').onclick=finish
       if(quick)coach.querySelector('.setup').onclick=furnish
     }
@@ -191,7 +234,7 @@ window.openingDay = function({save,plan,commit,remember,walk,project,placed,laun
       const a=placed(plan(),item),pt=project(a.x,a.z,1.4)
       arrow.style.left=Math.min(innerWidth-53,Math.max(53,pt.x))+'px'
       arrow.style.top=Math.min(innerHeight-195,Math.max(coach.offsetTop+coach.offsetHeight+22,pt.y-22))+'px'
-      arrow.textContent=({bench:'Sew',shelf:'Stock',portal:'Mirror',bed:'Nap'})[item.type]+' ↓'
+      arrow.textContent=({bench:'Sew',shelf:'Stock',portal:'Mirror',bed:'Nap',desk:'Computer'})[item.type]+' ↓'
       arrow.onclick=()=>walk(null,item)
     }
   }
@@ -202,16 +245,20 @@ window.openingDay = function({save,plan,commit,remember,walk,project,placed,laun
     if(till.open){
       if(till.matches('.bench')){
         if($('.sew'))return say('Stitching','One last stitch. Hold still, little toes!')
-        if($(key('make')).disabled)return say('Sew','Pick a pal with parts left. One kind per box.')
-        if(!$('.picked [data-face="19"]'))return say('Sew','Tap Sew to box your pick. We need $25 in sales for the mirror.',key('make'))
-        return say('Sew','Petal sells for $16. One little axolotl pays our whole fare! Tap Sew.',key('make'))
+        const make=$(key('make'))
+        if(make?.disabled){
+          if(save.held?.qty)return say('Stock first','Take your box to the plush shelf before sewing another animal.',key('close'))
+          return say('Choose a plush','Choose Biscuit, Pip or Mochi with enough parts. You start with three sets of each.')
+        }
+        return say('Sew','Choose a plush. Use + to sew up to three at once, then tap Sew to fill your box.',key('make'))
       }
       if(till.matches('.shelf')){
-        if(!save.held?.qty||stocked&&$(key('unload')+'.pink'))return say('Stock',stocked?'All tucked in! Tap Done.':'No plushies in hand. Tap Done and visit Rebuild.',key('close'))
+        if(!save.held?.qty)return say('Stock','All tucked in! Tap Done.',key('close'))
         if(!$(key('load')+'.pink'))return say('Stock','Choose Add to fill the shelf.',key('load'))
-        return say('Stock','Pick a row. I vote for the top. Better view.','#till .rack:enabled')
+        if(!$('#till .rack:enabled'))return say('Shelf full','Each row holds three of one animal. Sell some before stocking that row.',key('close'))
+        return say('Stock','Tap an empty or matching row to unpack the box.','#till .rack:enabled')
       }
-      if(till.matches('.receipt'))return say('Closing',enough?'We made our fare! Tap Done, then nap until night.':'Tap Done. We need $'+(25-save.coins)+' more for the mirror.',key('close'))
+      if(till.matches('.receipt'))return say('Closing',enough?'Our first shift is done! Tap Done, then get some rest.':'Tap Done. Open again to make more sales, or take a nap whenever you like.',key('close'))
       if($('.parcel:enabled'))return say('Checkout','Tap each plush to tuck it into a bag. Ears first!','.parcel:enabled')
       const pay=$(key('pay'))
       if(!pay)return say('Checkout','Wait for your shopper or leave the register.',key('close'))
@@ -221,32 +268,38 @@ window.openingDay = function({save,plan,commit,remember,walk,project,placed,laun
       const j=[1,5,10,20,50,100].findLastIndex(v=>v<=delta)
       return say('Change','Give $'+delta+' more. Tap bills to count it out. Minus undoes a bill.',key('bill'+j))
     }
+    const night=save.phase==='night',required=night?['bed','portal']:layout
     if($('#home.editing')){
-      const missing=layout.find(([t])=>!find(t))
+      const missing=required.find(t=>!find(t))
       if(!missing)return say('Setup','Lovely! Tap Done. You can rearrange later.','#done')
-      if(!$('#stock [data-type="'+missing[0]+'"]'))return say('Setup','Open Furniture to unpack the essentials.','#tabs button:nth-child(2)')
-      const name={bench:'Rebuild',shelf:'Plush shelf',counter:'Cashier',portal:'Mirror',bed:'Bed'}[missing[0]]
-      return say('Setup','Drag '+name+' onto the floor. Leave a clear path to the door.','#stock [data-type="'+missing[0]+'"]',null,!p.items.length)
+      if(!$('#stock [data-type="'+missing+'"]'))return say('Setup','Open Furniture to unpack the essentials.','#tabs button:nth-child(2)')
+      const names={bench:'Rebuild station',shelf:'Plush shelf',counter:'Cashier',desk:'Computer',portal:'Moonveil Mirror',bed:'Bunny bed'}
+      const desc={bench:'for sewing plushies',shelf:'for selling your finished plushies',counter:'for customer checkout',desk:'for furniture, renovations, upgrades and gifts',bed:'to rest in the back room',portal:'from the old toy shop'}
+      return say('Setup','Drag the '+names[missing]+' onto the floor '+desc[missing]+'. Leave a clear path.','#stock [data-type="'+missing+'"]',null,!p.items.length&&!night)
     }
     if(!$('#bell').hidden)return say('Checkout','A customer! Look busy. Tap Checkout.','#bell')
-    if($('#placard').disabled)return say('Closing','We’ll finish serving anyone inside, then count our earnings.')
+    if($('#placard').disabled||occupied()&&!$('#placard').classList.contains('on'))return say('Closing','We’ll finish serving anyone inside, then count our earnings.')
     if($('#placard').classList.contains('on'))return enough||!stocked?say('Closing','Tap OPEN to close. We’ll still serve everyone inside.','#placard'):say('Welcome','Watch them pick a pal. Checkout lights up when they’re ready.')
-    if(save.phase==='night'){
-      if(!find('bed')||!find('portal'))return say('Night','Place your mirror and bed in Build mode.','#build')
-      return enough?say('Adventure','The mirror changed! Tap it to explore the other side.','',find('portal')):say('Night','We need $25 for the first trip. Nap until morning to sell more plushies.','',find('bed'))
+    if(required.some(t=>!find(t)))return say(night?'Night':'Set up shop',night?'Place your bed and mirror using Build.':'I’m Mr. Snuggles! Tap Build to unpack your shop, computer, bed and old mirror.','#build')
+    if(night){
+      if(!save.firstNightSeen)return say('A strange light','Something is different about the mirror. Tap it.','',find('portal'))
+      return enough?say('Adventure','The mirror is open! Tap it to visit my side and choose Mission 1.','',find('portal')):say('First ticket','The first route costs $25. Tap your bed to nap until morning and earn $'+(25-save.coins)+' more.','',find('bed'))
     }
-    if(enough&&find('bed')&&find('portal'))return say('Nightfall','Tap your bed to nap until night. Then see what happens to our mirror.','',find('bed'))
-    if(layout.some(([t])=>!find(t)))return say('First shift','I’m Mr. Snuggles! Let’s earn $25 for the mirror. Tap Build to unpack.','#build')
-    if(stocked)return say('Welcome','Tap CLOSED to open. I’ll put on my best smile.','#placard')
-    if(save.held?.qty)return say('Delivery','Special delivery! Tap Stock to carry the box to your shelf.','',find('shelf'))
-    say('First stitch','Tap Sew to walk to Rebuild. Let’s make someone a friend!','',find('bench'))
+    if(enough)return say('Rest',save.ticket?'Keep selling or tap your bed to nap until nighttime.':'You’ve earned $25! You can keep selling or tap your bed to nap until nighttime.','',find('bed'))
+    if(save.held?.qty)return say('Delivery','Tap Stock and unpack your sewn plushies onto the shelf.','',find('shelf'))
+    if(stocked)return say('Welcome','Tap CLOSED to open the shop and make your first sales.','#placard')
+    if(save.rack.every(row=>!row.length)&&save.crates?.some(c=>c.qty))return say('Delivery','Pick up a box from the floor, then stock the shelf.')
+    const remaining=[0,1,3].some(id=>save.extra?.[id]?.every(n=>n>0))||save.parts?.some(a=>a.every(n=>n>0))
+    if(!remaining)return say('Rest','No more complete plushies to sew. Check your gift chest or take a nap to investigate the mirror.','',find('bed'))
+    say('First stitch','Tap Sew to walk to Rebuild. Make a few plushies from the free starter parts.','',find('bench'))
   }
   const badge=$('#home .brand')
   badge.tabIndex=0;badge.role='button';badge.title='Replay story or get help'
   window.shiftLife.print()
   badge.onclick=()=>{
-    brief.innerHTML=portrait+'<h2>Mr. Snuggles</h2><button class="rename">Name your shop</button><button class="mixSettings">Sound</button><button class="go">Replay intro</button><button class="help">'+(active?'End tutorial':'Guide me')+'</button><button class="later">Back</button>'
-    brief.querySelector('.go').onclick=()=>{brief.close();story()}
+    brief.innerHTML=portrait+'<h2>Mr. Snuggles</h2><button class="rename">Name your shop</button><button class="mixSettings">Sound</button><button class="go">Replay intro</button>'+(save.firstNightSeen?'<button class="replayNight">Replay first night</button>':'')+'<button class="help">'+(active?'End tutorial':'Guide me')+'</button><button class="later">Back</button>'
+    brief.querySelector('.go').onclick=()=>{brief.close();story('intro',true)}
+    if(brief.querySelector('.replayNight'))brief.querySelector('.replayNight').onclick=()=>{brief.close();story('night',true)}
     brief.querySelector('.rename').onclick=()=>{brief.close();window.shiftLife.rename()}
     brief.querySelector('.help').onclick=()=>{brief.close();if(active)finish();else{active=true;save.snugglesDone=false;update()}}
     brief.querySelector('.later').onclick=()=>brief.close()
@@ -255,11 +308,12 @@ window.openingDay = function({save,plan,commit,remember,walk,project,placed,laun
   badge.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')badge.click()}
   let seen=save.floorPlan||save.ticket||save.snugglesDone
   try{seen||=localStorage.getItem('hug.story.1')}catch{}
-  if(window.frontDoor?.fresh||(!window.frontDoor&&!seen))story()
+  if(window.frontDoor?.fresh||save.introStarted&&!save.introSeen||(!window.frontDoor&&!seen))story()
+  else if(data.firstNightPending(save)&&plan().items.some(i=>i.type==='portal'))firstNight()
   update()
   setInterval(update,140)
   function position(){if(!markerItem||arrow.hidden)return;const a=placed(plan(),markerItem),pt=project(a.x,a.z,1.4);arrow.style.left=Math.min(innerWidth-53,Math.max(53,pt.x))+'px';arrow.style.top=Math.min(innerHeight-195,Math.max(coach.offsetTop+coach.offsetHeight+22,pt.y-22))+'px'}
-  return {portal,position,paused:()=>reading||brief.open||!!document.querySelector('.shopName[open]')}
+  return {portal,firstNight,position,paused:()=>reading||brief.open||!!document.querySelector('.shopName[open]')}
 }
 
 // Details shared by the shop, inventory models and build preview.

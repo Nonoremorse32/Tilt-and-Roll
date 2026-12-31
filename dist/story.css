@@ -11,7 +11,7 @@
 .storybook .print{position:relative;overflow:hidden;width:min(100%,46dvh);aspect-ratio:1;margin:10px auto 0;box-shadow:0 4px 0 #be7d67,0 7px 12px #8a485438;border:6px solid white;border-radius:20px;transform:rotate(-1.4deg)}
 .memory,.snout{background:url(promise.webp) 100% 100%/300% 300% no-repeat}
 .memory{position:absolute;inset:-1%;animation:driftBook 10s ease-in-out both}
-.storybook[data-scene="7"] .memory{animation:peekBook .65s ease-out,driftBook 8s .65s both}
+.storybook[data-mood="mascot"] .memory{animation:peekBook .65s ease-out,driftBook 8s .65s both}
 .storybook .print i{position:absolute;top:-12%;font:900 20px system-ui;color:#fff7cb;text-shadow:0 2px #c58076;animation:fallBook 6s calc(var(--j)*.8s) infinite linear}
 .storybook section{position:relative;margin:0 auto 12px;background:#fff9e9;border-radius:18px;box-shadow:0 3px #d69776;padding:12px 14px;font-size:clamp(13px,1.9dvh,17px);min-height:11.6em}
 .storybook small,.snugBrief small{color:#9f3e59;font-size:10px;letter-spacing:1.5px}
@@ -20,8 +20,8 @@
 .storybook aside:before{content:'';position:absolute;top:-7px;left:18px;border:5px solid transparent;border-bottom:6px solid #ffe1db}
 .storybook aside+aside{margin:-2px 0 0 auto;background:#bcece1;animation-delay:1.9s}
 .storybook aside+aside:before{border-bottom-color:#bcece1;left:auto;right:16px}
-.storybook[data-scene="3"] aside{background:none;font-weight:600;padding:0;font-style:italic}
-.storybook[data-scene="3"] aside:before{display:none}
+.storybook[data-mood="sad"] aside{background:none;font-weight:600;padding:0;font-style:italic}
+.storybook[data-mood="sad"] aside:before{display:none}
 .storybook .threadline{height:5px;background:#eed2ac;margin:14px auto 0;border-radius:9px}
 .threadline i{display:block;height:100%;background:#16978b;border-radius:9px}
 .storybook.paused *{animation-play-state:paused!important}
@@ -109,3 +109,26 @@
 #home #placard,.snugPoint{animation:none!important;transition:none!important;will-change:left,top}
 
 #till.bench{overflow-anchor:none} #till.bench .choices button{transition:none!important} #till.bench .snugGlow{animation:none!important}
+
+/* Two chapters: warm memories and moonlit mirror. The illustration sheet
+   stays aligned to exact thirds, with the same accessible story controls. */
+.storybook.nightChapter{color:#e6daf4;background:radial-gradient(#bfc2ff15 1px,transparent 1.5px) 0 0/14px 14px,#282842;border-color:#b0a5db;box-shadow:0 7px #514271,0 18px 55px #17162bba}
+.storybook.nightChapter::backdrop{background:#17162bd9}
+.storybook.nightChapter strong{color:#e9bfe9}
+.storybook.nightChapter section{background:#3e385d;box-shadow:0 3px #221e38;color:#fff4da}
+.storybook.nightChapter h2{color:#fff1d6}
+.storybook.nightChapter small{color:#d2b9ef}
+.storybook.nightChapter aside{background:#73517d;color:#fff5ea}
+.storybook.nightChapter aside:before{border-bottom-color:#73517d}
+.storybook.nightChapter aside+aside{background:#375e72}
+.storybook.nightChapter aside+aside:before{border-bottom-color:#375e72}
+.storybook.nightChapter button{background:#5f548b;color:white;box-shadow:0 3px #382c58}
+.storybook.nightChapter .next{background:#ac5ece;box-shadow:0 3px #6c4393}
+.storybook.nightChapter .skipstory,.storybook.nightChapter button:disabled{background:transparent;box-shadow:none;color:#e6d8ed}
+.storybook.nightChapter .print{border-color:#b5a6df;box-shadow:0 4px #554777,0 6px 24px #8b61bb66}
+.storybook.nightChapter .threadline{background:#515079}
+.storybook.nightChapter .threadline i{background:#b2a3fc}
+.snout.pipPortrait{background-image:url(moonveil-story.webp);background-position:0 100%;background-size:300% 300%;border:2px solid #f2c7ed}
+.storybook{overflow:auto}
+@media(max-height:780px) and (orientation:portrait){.storybook .print{width:min(100%,35dvh)}.storybook section{min-height:0;font-size:13px;padding:9px 11px}.storybook .bookbar button{padding:8px 10px}.storybook aside{margin-top:5px;padding:5px 8px}}
+@media(max-height:650px) and (orientation:portrait){.storybook .print{width:min(100%,29dvh)}.storybook .threadline{margin-top:6px}}

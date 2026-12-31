@@ -678,6 +678,38 @@ import {packing,sew,transfer} from './packing.mjs'
  globalThis.window={}
  await import('../dist/story.js')
  await import('../dist/shift.js')
+ // Opening story, image references, complete reachable furniture quick-setup,
+ // first-night one-shot persistence and tangible gift transfer.
+ const story=window.hugStory
+ assert.equal(story.intro.length,11)
+ assert.equal(story.night.length,7)
+ assert(story.intro.reduce((n,p)=>n+p[5],0)>=75)
+ for(const chapter of [story.intro,story.night])for(const [title,line,reply,sheet,tile,seconds] of chapter){
+  assert(title&&line&&reply);assert(['promise','moonveil-story'].includes(sheet));assert(Number.isInteger(tile)&&tile>=0&&tile<=8);assert(seconds>=6)
+ }
+ for(const oneRoom of [false,true]){
+  const p=house.freshPlan()
+  if(oneRoom){p.rooms.pop();p.walls={}}
+  const placed=story.setup(p)
+  assert.equal(placed.length,6)
+  assert.deepEqual(new Set(placed.map(i=>i.type)),new Set(['bench','shelf','counter','desk','bed','portal']))
+  for(const i of placed){assert(house.canPlace(p,i),i.type+' tutorial layout is blocked');p.items.push(i)}
+  for(const i of p.items){
+   const a=house.placed(p,i),[w,h]=house.dims(i),neighbors=[]
+   for(let x=-w/2+.5;x<w/2;x++)for(let z=-h/2+.5;z<h/2;z++)for(const [dx,dz] of [[1,0],[-1,0],[0,-1],[0,1]]){
+    const b={x:a.x+x+dx,z:a.z+z+dz}
+    if(!house.blocked(p,b.x,b.z))neighbors.push(b)
+   }
+   assert(neighbors.some(b=>house.path(p,{x:.5,z:4.5},b)),i.type+' starter fixture is unreachable')
+  }
+ }
+ const s=prizes.starterShop()
+ assert(!story.firstNightPending(s))
+ s.phase='night'
+ assert(story.firstNightPending(s));assert(story.completeFirstNight(s));assert.equal(s.boxes.length,1)
+ assert(!story.firstNightPending(s));assert(!story.completeFirstNight(s));assert.equal(s.boxes.length,1)
+ assert(!story.firstNightPending(JSON.parse(JSON.stringify(s))))
+ console.log('11 opening scenes, 7 first-night scenes, accessible starter layout and one-time first-night gift passed')
  const root=new T.Group()
  const legacy=new Set(['counter','shelf','desk','bench','portal','rug','lamp','statue'])
  for(const [id,[_name,w,d]] of Object.entries(house.catalog)){

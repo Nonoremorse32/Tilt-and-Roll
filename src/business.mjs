@@ -59,7 +59,7 @@ export function business({scene,ui,plan,save,hint,refresh,project,walk,changed,p
  const modal=document.createElement('dialog');modal.id='till';document.body.append(modal)
  const sign=document.createElement('button'),bell=document.createElement('button')
  sign.id='placard';bell.id='bell';ui.append(sign,bell)
- let open=false,shift=null,customers=[],queue=[],shelves=[],counter,door,next=0,who=0,screen='',selected=19,fixture,busy=false
+ let open=false,shift=null,customers=[],queue=[],shelves=[],counter,door,next=0,who=0,screen='',selected=0,fixture,busy=false
  packing(save)
  window.frontDoor.track(sign,()=>customers)
  const pile=group(scene),hands=group(player,0,.6,.74),carry=document.createElement('div')
@@ -243,7 +243,9 @@ export function business({scene,ui,plan,save,hint,refresh,project,walk,changed,p
  function visit(i){
   if(i.type==='counter'&&isNight(save))return hint('The register is closed for the night')
   if(i.type==='counter'&&counter&&shift&&i!==counter.item)return hint('Use the checkout button for the active register')
-  fixture=i;screen=i.type;amount=1;remove=!save.held?.qty;busy=false;draw();modal.scrollTop=0
+  fixture=i;screen=i.type;amount=1;remove=!save.held?.qty;busy=false
+  if(screen==='bench'&&!capacity(save,selected))selected=animals.find(id=>capacity(save,id)>0)??selected
+  draw();modal.scrollTop=0
  }
  function spawn(){
   const n=who++%5,k=keeper(scene,n),g=k.g
