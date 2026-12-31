@@ -23,7 +23,7 @@ export function showDisplay(model,item,save){
   const m=new T.Mesh(geo,petMaterial(id));m.position.set((j%3-1)*.84,.87+Math.floor(j/3)*1.02,.36);m.scale.set(.9,1.02,1);m.rotation.x=-.08;root.add(m)
  })
 }
-export function furnitureActivity({scene,save,player,hint,persist,plan}){
+export function furnitureActivity({scene,save,player,hint,persist,plan,canSleep=()=>true,onSleep=()=>{}}){
  const modal=document.createElement('dialog');modal.id='furnish';document.body.append(modal)
  let rest=null,fx=[]
  function wake(){
@@ -63,8 +63,9 @@ export function furnitureActivity({scene,save,player,hint,persist,plan}){
    i.off=!i.off;m.userData.glow.intensity=i.off?0:2.5;m.userData.bulb.visible=!i.off;persist();hint(i.off?'Light off':'Light on');return
   }
   if(t==='bed'){
+   if(!canSleep())return
    wake();rest={pos:player.position.clone(),rot:player.rotation.clone(),end:performance.now()*.001+5}
-   const a=m.position,angle=m.rotation.y;player.position.set(a.x+Math.sin(angle)*.55,1.02,a.z+Math.cos(angle)*.55);player.rotation.set(-Math.PI/2,angle,0,'YXZ');hint('Sweet dreams… Tap the floor to get up',5000);spark(m,0xc9b9ff);return
+   const a=m.position,angle=m.rotation.y;player.position.set(a.x+Math.sin(angle)*.55,1.02,a.z+Math.cos(angle)*.55);player.rotation.set(-Math.PI/2,angle,0,'YXZ');spark(m,0xc9b9ff);onSleep(wake);return
   }
   if(t==='vending'){
    modal.innerHTML='<h2>Mystery gift machine</h2><p>A wrapped present for $75.</p><button data-buy '+(save.coins<75?'disabled':'')+'>Buy · $75</button><button class="close">Back</button>'

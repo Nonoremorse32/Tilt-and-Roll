@@ -239,7 +239,74 @@ function fitFurniture(g,type){
  if(factor<1)g.scale.setScalar(factor)
  return g
 }
-export function furniture(parent,type){
+// The same hand-carved mirror frame is used in both phases. Its glass
+// changes from a soft silvery reflection to a luminous spiral at night.
+const mirrorGeos=new Map(),mirrorMaterials=new Map()
+function mirrorArch(r,h){
+ const key=r+':'+h
+ if(!mirrorGeos.has(key)){
+  const a=new T.Shape();a.moveTo(-r,0);a.lineTo(r,0);a.lineTo(r,h-r)
+  a.absarc(0,h-r,r,0,Math.PI,false);a.lineTo(-r,0)
+  const solid=new T.ExtrudeGeometry(a,{depth:1,bevelEnabled:false,curveSegments:32})
+  const face=new T.ShapeGeometry(a,32),pos=face.attributes.position,uv=face.attributes.uv
+  for(let j=0;j<pos.count;j++)uv.setXY(j,(pos.getX(j)+r)/(2*r),pos.getY(j)/h)
+  mirrorGeos.set(key,{solid,face})
+ }
+ return mirrorGeos.get(key)
+}
+function mirrorGlass(night){
+ if(mirrorMaterials.has(night))return mirrorMaterials.get(night)
+ const W=160,H=256,raw=new Uint8Array(W*H*4)
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  const u=x/(W-1),v=y/(H-1),dx=(u-.5)*1.42,dy=(v-.49)*1.8,r=Math.hypot(dx,dy),a=Math.atan2(dy,dx)
+  let c
+  if(night){
+   const spiral=.5+.5*Math.sin(a*2-10*r+1.6*Math.sin(3*r))
+   const wisp=Math.pow(spiral,5)*Math.max(0,1-r*.72)
+   const edge=Math.exp(-Math.pow((r-.71)*18,2)),core=Math.exp(-r*r*17)
+   const seed=Math.sin(x*127.1+y*311.7)*43758.5453,f=seed-Math.floor(seed)
+   const spark=f>.995?70:0
+   c=[22+92*wisp+155*core+40*edge+spark,12+145*wisp+163*core+70*edge+spark,59+176*wisp+180*core+90*edge+spark]
+  }else{
+   const shine=Math.exp(-Math.pow((u-v*.57-.07)*35,2))*.76+Math.exp(-Math.pow((u-v*.57-.23)*50,2))*.46
+   const fade=.76+.24*v,glow=Math.max(0,1-r*.8)*.15
+   c=[128+59*fade+60*shine+45*glow,158+60*fade+40*shine+25*glow,189+48*fade+35*shine]
+  }
+  const i=(y*W+x)*4;raw.set([...c.map(v=>Math.min(255,Math.round(v))),255],i)
+ }
+ const map=new T.DataTexture(raw,W,H);map.colorSpace=T.SRGBColorSpace;map.magFilter=T.LinearFilter;map.minFilter=T.LinearFilter;map.needsUpdate=true
+ const m=new T.MeshBasicMaterial({map,side:T.DoubleSide});mirrorMaterials.set(night,m);return m
+}
+function moonveil(g,night){
+ const b=(...a)=>box(g,...a,true)
+ b(0,.105,0,2.64,.21,.89,0x633a59);b(0,.23,0,2.32,.095,.75,0xf4b977)
+ for(const k of [-1,1]){
+  b(k*.94,.35,0,.3,.18,.66,0xa76a87);ball(g,k*1.04,.42,.18,.15,.12,.2,0xe9a4bb)
+ }
+ const outer=mirrorArch(1.13,2.98),trim=mirrorArch(1.02,2.78),pane=mirrorArch(.92,2.58)
+ shape(g,outer.solid,0,.27,-.17,1,1,.34,0x9a5273)
+ for(const k of [-1,1]){
+  const o=group(g,0,0,k*.17);o.rotation.y=k<0?Math.PI:0
+  shape(o,trim.solid,0,.36,0,1,1,.085,0xf2c07a)
+  shape(o,pane.solid,0,.46,.076,1,1,.023,0x624a81)
+  for(const x of [-1,1]){
+   for(let j=0;j<5;j++)ball(o,x*1.045,.59+j*.37,.069,.059,.075,.052,j%2?0xffe5af:0xe5a2bf)
+   star(o,x*.8,2.75,.06,.145,0xffd48e)
+  }
+  // A moon crest joins the arch; the small star sits on its lower tip.
+  ball(o,0,3.22,.015,.27,.28,.13,0xf2be79)
+  ball(o,.095,3.29,.095,.205,.21,.043,0xa76a87)
+  star(o,-.11,3.19,.142,.107,0xffe7a8)
+ }
+ pack(g)
+ for(const k of [-1,1]){
+  const o=new T.Mesh(pane.face,mirrorGlass(night));o.position.set(0,.46,k*.271);o.rotation.y=k<0?Math.PI:0;g.add(o)
+ }
+ g.userData.mirrorNight=night
+ return g
+}
+
+export function furniture(parent,type,night=false){
  const g=group(parent)
  window.shopDetails.tools={group,ball,drum,ring,flower}
  const b=(...a)=>box(g,...a,true)
@@ -292,23 +359,7 @@ export function furniture(parent,type){
    paw(g,-.98,1.86,.36,.39,cream);teddy(g,.94,1.29,.08,.85,rose,true)
   }
  }else if(type==='portal'){
-  for(let k of [-1,1]){
-   b(k*1.18,1.04,0,.33,2.07,.76,lilac)
-   b(k*1.18,.21,0,.52,.39,.89,teal)
-   ball(g,k*.84,3.1,0,.41,.46,.3,honey);ball(g,k*.84,3.1,.21,.27,.28,.14,rose)
-   for(let j=0;j<4;j++)ball(g,k*1.18,.63+j*.38,.37,.093,.094,.07,cream)
-  }
-  for(let j=0;j<=18;j++){
-   const a=j*Math.PI/18,x=Math.cos(a)*1.18,y=1.92+Math.sin(a)*1.18
-   ball(g,x,y,0,.236,.24,.34,[pink,rose,gold,mint,blue,lilac][Math.floor(j/3)%6])
-   if(j%2)ball(g,x,y,.31,.086,.086,.064,cream)
-  }
-  b(0,1.02,0,2.16,1.99,.1,0x8549cd);ball(g,0,1.94,0,1.1,1.08,.075,0x8549cd)
-  for(let k of [-1,1]){
-   const o=group(g,0,1.46,k*.104);o.rotation.y=k<0?Math.PI:0
-   for(let j=0;j<3;j++)ring(o,0,0,j*.028,.89-.18*j,.03,[lilac,blue,white][j])
-   star(o,0,0,.14,.39,gold);bow(o,0,1.59,.29,1.25)
-  }
+  return moonveil(g,night)
  }else if(type==='rug'){
   b(0,.038,0,3.94,.038,1.91,pink);b(0,.06,0,3.74,.02,1.74,rose)
   window.shopDetails.trim(g,ball,box)

@@ -1,3 +1,4 @@
+import {isNight,sleepCycle} from './day-cycle.mjs'
 import {additions,department,lightTypes} from './furnishings.mjs'
 import {furnitureActivity,showDisplay} from './furniture-activity.mjs'
 import {business,dressShelf} from './business.mjs'
@@ -25,9 +26,16 @@ const icons={
 }
 const icon=name=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+icons[name]+'"/></svg>'
 const btn=(id,symbol,label='',title=label)=>'<button id="'+id+'" aria-label="'+title+'">'+icon(symbol)+label+'</button>'
-ui.innerHTML='<div class="hud">'+btn('drawer','menu','','Menu')+'<div class="brand"><small>PLUSH WORKSHOP</small>Hug & Stitch</div><span id="money">'+icon('bag')+'<b></b></span></div><div id="handles"></div><div class="tools">'+btn('center','focus','','Center view')+btn('plus','plus','','Zoom in')+btn('minus','minus','','Zoom out')+btn('undo','undo','','Undo layout change')+'</div><div id="guide"></div><div id="action"></div><div id="dock"><div id="playbar">'+btn('animals','bag','Collection')+btn('build','hammer','Build')+'</div><div id="tray"><div id="tabs"><button>Rooms</button><button>Furniture</button><button>Decor</button><button>Outside</button>'+btn('done','check','Done')+'</div><div id="stock"></div></div></div>'
-const launch=(n=0)=>travel(n==='test'?'#test':n?'#trial'+n:'#mission')
-workshop(launch,()=>!store.occupied())
+ui.innerHTML='<div class="hud">'+btn('drawer','menu','','Menu')+'<div class="brand"><small id="phase" role="status"></small>Hug & Stitch</div><span id="money">'+icon('bag')+'<b></b></span></div><div id="napCurtain" aria-live="polite"></div><div id="handles"></div><div class="tools">'+btn('center','focus','','Center view')+btn('plus','plus','','Zoom in')+btn('minus','minus','','Zoom out')+btn('undo','undo','','Undo layout change')+'</div><div id="guide"></div><div id="action"></div><div id="dock"><div id="playbar">'+btn('animals','bag','Collection')+btn('build','hammer','Build')+'</div><div id="tray"><div id="tabs"><button>Rooms</button><button>Furniture</button><button>Decor</button><button>Outside</button>'+btn('done','check','Done')+'</div><div id="stock"></div></div></div>'
+const launch=(n=0)=>{
+ if(!isNight(save)||store.occupied())return hint('Missions are only available after closing at night')
+ persist();travel(n==='test'?'#test':n?'#trial'+n:'#mission')
+}
+workshop(launch,()=>!isNight(save)?'Visit the mirror after sleeping until night.':store.occupied()?'Close and finish serving customers first.':true,()=>{
+ if(!isNight(save))return hint('Missions begin at night · Tap your bed to take a nap')
+ const i=plan.items.find(i=>i.type==='portal')
+ if(i)walk(null,i);else hint('Place your mirror using Build mode first')
+})
 function menu(page=0){undoStack=[];$('#menu').click();if(page)document.querySelector('[data-act="tab'+page+'"]').click()}
 $('#drawer').onclick=()=>menu()
 $('#animals').onclick=()=>menu(1)
@@ -36,7 +44,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,1.65))
 const canvas=renderer.domElement;canvas.id='town';ui.prepend(canvas)
 const scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.1,200)
 scene.background=new T.Color(0xa5d679)
-scene.add(new T.HemisphereLight(0xfff3e4,0xf1bda8,1.97))
+const hemi=new T.HemisphereLight(0xfff3e4,0xf1bda8,1.97);scene.add(hemi)
 const sun=new T.DirectionalLight(0xfff2d7,1.72)
 scene.add(sun,sun.target);sun.castShadow=true
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false
@@ -50,7 +58,7 @@ const blob=new T.Mesh(new T.CircleGeometry(.69,30),new T.MeshBasicMaterial({colo
 blob.rotation.x=-Math.PI/2;scene.add(blob)
 const v=(x,z)=>({x,z}),ray=new T.Raycaster(),ground=new T.Plane(new T.Vector3(0,1,0),0)
 let plan=save.floorPlan??=freshPlan(),build=false,tab=1,selected=null,drag=null,zoom=1,steps=[],target=null
-let W,H,focus=v(0,-2),span=17,centerY=0,area='',dirty=true,lockPortal=false,notice=0
+let W,H,focus=v(0,-2),span=17,centerY=0,area='',dirty=true,sleeping=false,notice=0
 let undoStack=[],handles=[],objects=[],keys=new Set(),pinch=null,pointers=new Map()
 const first=()=>plan.rooms.find(r=>r.z===0)||plan.rooms[0]
 function spawn(){
@@ -71,9 +79,30 @@ function hint(msg,ms=2600){
  $('#guide').textContent=msg
  notice=setTimeout(instruction,ms)
 }
+function applyPhase(){
+ const night=isNight(save)
+ ui.classList.toggle('night',night)
+ scene.background.set(night?0x28324f:0xa5d679)
+ hemi.color.set(night?0xabbce9:0xfff3e4);hemi.groundColor.set(night?0x665278:0xf1bda8);hemi.intensity=night?1.48:1.97
+ sun.color.set(night?0xb8ceff:0xfff2d7);sun.intensity=night?.68:1.72
+ $('#phase').textContent=(night?'☾ Night ':'☀ Day ')+save.dayNumber
+ renderer.shadowMap.needsUpdate=true;dirty=true
+}
+function nap(wake){
+ sleeping=true;steps=[];target=null;keys.clear()
+ const c=$('#napCurtain'),night=isNight(save)
+ c.innerHTML='<div><b>'+(night?'☀':'☾')+'</b><strong>'+(night?'Good morning…':'Sweet dreams…')+'</strong></div>'
+ c.classList.add('asleep')
+ setTimeout(()=>{
+  wake();sleepCycle(save);persist();applyPhase();store.syncTime();redraw()
+  hint(isNight(save)?'The mirror is awake. Tap it to enter.':'Morning! Open the shop whenever you are ready.',5000)
+  c.classList.remove('asleep')
+  setTimeout(()=>{sleeping=false;c.replaceChildren()},380)
+ },950)
+}
 function instruction(){
  const el=$('#guide')
- el.textContent=build?(selected?'Drag to move · Drop on the bar to store':tab===0?'Drag a handle · Tap walls to change them':tab===1?'Drag furniture onto the grid':tab===3?'Drag statue onto the grass grid':'Drag decor onto the grid'):!['bench','shelf','counter'].every(t=>plan.items.some(i=>i.type===t))?'Build · Place a rebuild station, shelf and cashier':save.held?.qty?'Tap a shelf to stock your plushies':save.ticket?'Walk into your portal for Mission 1':'Stitch → Stock → Open · Mission 1 costs $25'
+ el.textContent=build?(selected?'Drag to move · Drop on the bar to store':tab===0?'Drag a handle · Tap walls to change them':tab===1?'Drag furniture onto the grid':tab===3?'Drag statue onto the grass grid':'Drag decor onto the grid'):isNight(save)?'Night · Tap your mirror to enter, or sleep until morning':!plan.items.some(i=>i.type==='bed')?'Build · Place your free bed to switch to night':!['bench','shelf','counter'].every(t=>plan.items.some(i=>i.type===t))?'Build · Place a rebuild station, shelf and cashier':save.held?.qty?'Tap a shelf to stock your plushies':store.occupied()?'Finish your shift before sleeping':save.ticket||save.coins>=25?'Day · Run the shop or nap to open the mirror':'Stitch → Stock → Open · Mission 1 costs $25'
 }
 function toggleWall(key){
  remember();selected=null
@@ -89,9 +118,10 @@ function redraw(){
  building(world,plan,build)
  if(build&&tab===3){const b=bounds(plan);const grid=group(world);for(let x=b.minX;x<b.maxX;x++)for(let z=b.minZ;z<5;z++){if(roomAt(plan,x+.5,z+.5))continue;box(grid,x+.5,-.465,z+.5,.96,.015,.96,(x+z)%2?0xaddb92:0x8fc77d)}pack(grid)}
  objects=plan.items.map(i=>{
-  const m=furniture(items,i.type),a=placed(plan,i)
+  const m=furniture(items,i.type,isNight(save)),a=placed(plan,i)
   m.position.set(a.x,i.type==='statue'?-.39:0,a.z);m.rotation.y=i.turn*Math.PI/2;m.userData.item=i
   
+  if(isNight(save)&&i.type==='portal'&&plan.items.find(q=>q.type==='portal')===i){const glow=new T.PointLight(0xc5a0ff,3.6,5.2,2);glow.position.set(0,1.7,.5);m.add(glow);m.userData.mirrorGlow=glow}
   if(i.type==='lamp')window.shopDetails.light(m,i,T.PointLight)
   else if(lightTypes.includes(i.type))activity.light(m,i)
   if(i.type==='display')showDisplay(m,i,save)
@@ -304,7 +334,7 @@ function previewDrag(e){
   d.error=fits(plan,i)?'':type==='statue'?'Place on an empty green grid square':i?'Keep doors, boxes and furniture clear':'Place inside a room'
   const a=i?placed(plan,i):p;X=a.x;Z=a.z;[w,h]=dims(i||{type:d.type||d.item.type})
   if(!d.model){
-   d.model=furniture(ghost,d.type||d.item.type)
+   d.model=furniture(ghost,d.type||d.item.type,isNight(save))
    d.model.rotation.y=(d.item?.turn||0)*Math.PI/2
   }
   d.model.position.set(X,(d.type||d.item?.type)==='statue'?-.25:.18,Z);d.model.visible=!back
@@ -402,16 +432,15 @@ canvas.onwheel=e=>{
  }else magnify(Math.exp(-e.deltaY*.0015))
 }
 function walk(p,item){
- if(build||paused())return
+ if(build||paused()||sleeping)return
  activity.wake()
  const start=player.g.position
  let routes=[]
- if(item?.type==="portal"&&portalAt(start.x,start.z)===item&&!store.occupied()){guide?.portal();return}
  if(item?.crate){
   const route=path(plan,start,placed(plan,item),true)
   if(route)routes.push(route)
  }else if(item){
-  const a=placed(plan,item),[w,h]=dims(item),gate=item.type==='portal'||isRug(item)
+  const a=placed(plan,item),[w,h]=dims(item),gate=isRug(item)
   for(let x=-w/2+.5;x<w/2;x++)for(let z=-h/2+.5;z<h/2;z++){
    if(gate&&Math.abs(x)+Math.abs(z)>(isRug(item)?1:.6))continue
    for(const [dx,dz] of gate?[[0,0]]:[[1,0],[-1,0],[0,-1],[0,1]]){
@@ -436,6 +465,14 @@ function walk(p,item){
 function arrive(){
  const item=target;target=null
  if(item?.crate)return store.pick(item)
+ if(item?.type==='portal'){
+  steps=[];keys.clear()
+  if(!isNight(save))return hint('Just a mirror for now · Nap until night')
+  if(store.occupied())return hint('Close up and finish serving first')
+  if(guide?.portal())return
+  if(ticket()){ui.classList.add('travel');setTimeout(()=>launch(),480)}
+  return
+ }
  if(item?.type==='lamp'||item?.type==='plant'){
   const model=objects.find(o=>o.userData.item===item)
   if(model)window.shopDetails.use(model,item)
@@ -449,6 +486,7 @@ function arrive(){
 }
 function advance(dt){
  const pos=player.g.position
+ if(sleeping)return
  if(activity.resting()){if(keys.size||steps.length)activity.wake();else return}
  if(keys.size&&!steps.length){
   const x=Number(keys.has('d')||keys.has('arrowright'))-Number(keys.has('a')||keys.has('arrowleft'))
@@ -466,15 +504,6 @@ function advance(dt){
   player.g.rotation.y+=Math.atan2(Math.sin(diff),Math.cos(diff))*Math.min(1,dt*17)
   if(f===1){steps.shift();if(!steps.length)arrive()}
  }
- if(!portalAt(pos.x,pos.z))lockPortal=false
- if(portalAt(pos.x,pos.z)&&!lockPortal&&(!steps.length&&!store.modal.open)){
-  lockPortal=true;steps=[];keys.clear()
-  if(store.occupied())return hint('Close up and finish serving first')
-  if(guide?.portal()||!ticket())return
-  hint('Mission 1 · Hug & Stitch')
-  ui.classList.add('travel')
-  setTimeout(()=>launch(),480)
- }
  const x=pos.x,z=pos.z-2.7
  if(Math.hypot(x-focus.x,z-focus.z)>.01){
   focus.x+=(x-focus.x)*Math.min(1,dt*4.6);focus.z+=(z-focus.z)*Math.min(1,dt*4.6);camera()
@@ -484,19 +513,19 @@ function advance(dt){
  pos.y=roomAt(plan,pos.x,pos.z)?0:pos.z>=5?-.28:-.46
  blob.position.set(pos.x,pos.y+.086,pos.z)
 }
-window.onkeydown=e=>{if(!build&&!paused()&&!guide?.paused()&&!store.modal.open)keys.add(e.key.toLowerCase())}
+window.onkeydown=e=>{if(!build&&!sleeping&&!paused()&&!guide?.paused()&&!store.modal.open)keys.add(e.key.toLowerCase())}
 window.onkeyup=e=>keys.delete(e.key.toLowerCase())
 window.onblur=()=>{keys.clear();pointers.clear();pinch=null;cancelDrag()}
 window.addEventListener('resize',resize)
-const activity=furnitureActivity({scene,save,player:player.g,hint,persist,plan:()=>plan})
+const activity=furnitureActivity({scene,save,player:player.g,hint,persist,plan:()=>plan,canSleep:()=>{if(store.occupied()){hint('Close the shop and finish serving before taking a nap');return false}return !sleeping},onSleep:nap})
 const store=business({scene,ui,changed:()=>{undoStack=[]},plan:()=>plan,save,hint,project,walk,player:player.g,refresh:i=>{
  const g=objects.find(o=>o.userData.item===i)
  if(g)dressShelf(g,save.rack)
 }})
 store.modal.onclose=()=>{camera();money();if(!build&&!$('#guide').textContent.startsWith('Sale +'))instruction()}
 window.shiftLife.init({scene,save,plan:()=>plan,player:player.g,group,ball,box,drum,ring,flower,pack,clear,path,blocked,placed,portal:portalAt,Mesh:T.Mesh,Material:T.MeshBasicMaterial,Plane:T.PlaneGeometry,Texture:T.CanvasTexture,srgb:T.SRGBColorSpace,DoubleSide:T.DoubleSide})
-spawn();mode(false);money()
-const guide=window.openingDay?.({save,plan:()=>plan,commit,remember,walk,project,placed,launch,atGate:()=>portalAt(player.g.position.x,player.g.position.z)})
+applyPhase();spawn();mode(false);money()
+const guide=window.openingDay?.({save,plan:()=>plan,commit,remember,walk,project,placed,launch})
 const ambient=Array.from({length:3},(_,j)=>{const o=group(scene);for(const k of [-1,1])ball(o,k*.09,0,0,.105,.045,.08,[0xffb6d4,0xffe8a0,0xcbbaff][j]);return o})
 let last=0
 function frame(t){
@@ -504,9 +533,9 @@ function frame(t){
  if(document.hidden||paused()||activity.modal.open||guide?.paused()){last=t;return}
  if(!build&&t-last<(steps.length||keys.size?16:42))return
  if(!build){
-  activity.tick(t*.001)
+  if(!sleeping)activity.tick(t*.001)
   const dt=Math.min(.15,(t-last)/1000)
-  if(!store.modal.open)advance(dt)
+  if(!sleeping&&!store.modal.open)advance(dt)
   store.tick(dt,t*.001)
  }
  if(store.modal.open&&!store.atTill()){last=t;return}
@@ -522,6 +551,7 @@ function frame(t){
   const a=placed(plan,i),[w,h]=dims(i)
   marker.visible=true;marker.material.color.set(0x19c99e);marker.position.set(a.x,outside(i)?-.43:.09,a.z);marker.scale.set(w+.15,1,h+.15)
  }else if(!drag)marker.visible=false
+ if(isNight(save)){const glow=objects.find(o=>o.userData.mirrorGlow)?.userData.mirrorGlow;if(glow)glow.intensity=3.5+.55*Math.sin(t*.003)}
  if(!build){for(const [j,o] of ambient.entries()){o.position.y=1.3+.4*Math.sin(t*.002+j);o.position.x=first().x*N+3.5*Math.sin(t*.0007+j*2);o.position.z=5.6+.6*Math.cos(t*.001+j);o.rotation.y=t*.003+j;o.scale.y=.65+.35*Math.sin(t*.018+j)}}
  window.shiftLife.tiles(marker,build);renderer.render(scene,cam);guide?.position?.();dirty=false
 }

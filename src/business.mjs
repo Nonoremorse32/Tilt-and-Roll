@@ -1,3 +1,4 @@
+import {isNight} from './day-cycle.mjs'
 import {appeal} from './plan.mjs'
 import * as T from 'three'
 import {packing,capacity,sew,transfer} from './packing.mjs'
@@ -132,11 +133,14 @@ export function business({scene,ui,plan,save,hint,refresh,project,walk,changed,p
  function sync(){
   window.shiftLife.sign(sign,open,!!shift)
   sign.classList.toggle('on',open);sign.disabled=!!shift&&!open
-  sign.ariaLabel=open?'Close shop':'Open shop'
+  sign.ariaLabel=isNight(save)?'Closed for the night':open?'Close shop':'Open shop'
+  sign.classList.toggle('nightClosed',isNight(save))
+  if(isNight(save))sign.title='Sleep until morning to open';else sign.title=''
   bell.hidden=!ready();bell.textContent=(ready()?.name||'')+' · Checkout ('+queue.length+')'
  }
  bell.onclick=()=>walk(null,counter.item)
  sign.onclick=()=>{
+  if(isNight(save))return hint('Closed for the night · Sleep in your bed to open in the morning')
   if(open){open=false;sync();hint('Closed · Finish serving anyone inside');return}
   const p=plan(),r=p.rooms.find(r=>r.z===0)
   door={x:r.x*10+.5,z:4.5}
@@ -237,6 +241,7 @@ export function business({scene,ui,plan,save,hint,refresh,project,walk,changed,p
  }
  modal.oncancel=e=>{if(busy)e.preventDefault()}
  function visit(i){
+  if(i.type==='counter'&&isNight(save))return hint('The register is closed for the night')
   if(i.type==='counter'&&counter&&shift&&i!==counter.item)return hint('Use the checkout button for the active register')
   fixture=i;screen=i.type;amount=1;remove=!save.held?.qty;busy=false;draw();modal.scrollTop=0
  }
@@ -325,15 +330,16 @@ export function business({scene,ui,plan,save,hint,refresh,project,walk,changed,p
  }
  function nameSafe(id){return id==null?'—':name(id)}
  sync()
- return {occupied,visit,modal,arrange,hitBox,pick,atTill,customerSpot:i=>i===counter?.item&&queue.length?counter.dest:null,tick(dt,t){
+ return {occupied,syncTime:sync,visit,modal,arrange,hitBox,pick,atTill,customerSpot:i=>i===counter?.item&&queue.length?counter.dest:null,tick(dt,t){
   const r=plan().rooms.find(r=>r.z===0),a=project(r.x*10-2.2,5.45,1.25)
   sign.style.left=Math.round(a.x-48)+'px'
   sign.style.top=Math.round(a.y-47)+'px'
   window.frontDoor.position(sign,a)
   if(modal.open&&screen!=='counter')return
   window.shiftLife.tick(dt,atTill()&&ready()?.bagged.size>0)
-  if(open&&(next-=dt)<=0&&customers.length<4&&!customers.some(c=>c.n===who%5)){spawn();next=4.8*(1-.1*perk(save,16))}
+  if(!isNight(save)&&open&&(next-=dt)<=0&&customers.length<4&&!customers.some(c=>c.n===who%5)){spawn();next=4.8*(1-.1*perk(save,16))}
   for(const c of [...customers])step(c,dt,t)
   if(!open&&shift&&!customers.length&&!modal.open)receipt()
  }}
 }
+

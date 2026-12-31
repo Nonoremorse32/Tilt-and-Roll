@@ -710,3 +710,31 @@ import {packing,sew,transfer} from './packing.mjs'
  delete globalThis.window
  console.log('75 real furniture meshes: finite geometry, tile fit, floor contact and connected components passed')
 }
+
+import {isNight,normalizeCycle,sleepCycle} from './day-cycle.mjs'
+{
+ const legacy=normalizeCycle({coins:100})
+ assert.deepEqual(legacy,{coins:100,phase:'day',dayNumber:1})
+ assert.equal(sleepCycle(legacy),'night');assert(isNight(legacy));assert.equal(legacy.dayNumber,1)
+ const restored=normalizeCycle(JSON.parse(JSON.stringify(legacy)))
+ assert(isNight(restored));assert.equal(sleepCycle(restored),'day');assert.equal(restored.dayNumber,2)
+ assert.equal(restored.coins,100);assert(!isNight(restored))
+ assert.equal(normalizeCycle({phase:'bad',dayNumber:-4}).dayNumber,1)
+ const p=house.freshPlan(),bed=house.snap(p,'bed',-3.5,-12,0,3),mirror=house.snap(p,'portal',-3.5,.5,0,4)
+ assert.equal(house.available(p,'bed'),1);assert.equal(house.appeal(p),0)
+ assert(house.canPlace(p,bed));p.items.push(bed)
+ assert(house.canPlace(p,mirror));p.items.push(mirror)
+ assert(house.blocked(p,mirror.x,mirror.z));assert(house.path(p,{x:.5,z:4.5},{x:bed.x+2,z:-12.5}))
+ const T=await import('three'),{furniture}=await import('./dollhouse.mjs')
+ globalThis.window={shopDetails:{}}
+ const base=new T.Group(),day=furniture(base,'portal',false),night=furniture(base,'portal',true)
+ assert.equal(day.userData.mirrorNight,false);assert.equal(night.userData.mirrorNight,true)
+ const bounds=new T.Box3().setFromObject(night)
+ assert(bounds.min.x>=-1.5&&bounds.max.x<=1.5&&bounds.min.z>=-.5&&bounds.max.z<=.5)
+ assert(bounds.max.y>3&&bounds.min.y<.02)
+ const dayMap=day.children.find(x=>x.material?.map)?.material.map,nightMap=night.children.find(x=>x.material?.map)?.material.map
+ assert(dayMap&&nightMap&&dayMap!==nightMap)
+ assert.notDeepEqual(dayMap.image.data.slice(0,20),nightMap.image.data.slice(0,20))
+ delete globalThis.window
+ console.log('Manual day/night progression, save round-trip, free bed, solid mirror, route to bed and both mirror appearances passed')
+}

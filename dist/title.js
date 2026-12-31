@@ -57,7 +57,7 @@ window.frontDoor=(()=>{
   const away=sign.hidden||a.x<65||a.x>innerWidth-30||a.y<105||a.y>innerHeight-115
   shortcut.hidden=!away
   if(!away)return
-  const label=sign.disabled?'Closing':sign.classList.contains('on')?'Open':'Closed'
+  const label=sign.classList.contains('nightClosed')?'Night':sign.disabled?'Closing':sign.classList.contains('on')?'Open':'Closed'
   if(shortcut.textContent!==label){
    shortcut.textContent=label
    shortcut.disabled=sign.disabled
@@ -84,7 +84,7 @@ window.frontDoor=(()=>{
     </div>
     <div class="saveInfo"></div>
    </div><dialog class="snugBrief"><i class="snout"></i><h2>Start over?</h2><p>A new game will replace your saved shop and mission progress on this device.</p><button class="keep">Keep my shop</button><button class="replace">Start new game</button></dialog>`
-  title.insertAdjacentHTML('beforeend','<span style="position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:102;color:#fff;background:#522740;padding:5px 9px;border-radius:8px;font:700 13px system-ui;pointer-events:none">v52</span>')
+  title.insertAdjacentHTML('beforeend','<span style="position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:102;color:#fff;background:#522740;padding:5px 9px;border-radius:8px;font:700 13px system-ui;pointer-events:none">v53</span>')
   document.body.append(title)
   const $=q=>title.querySelector(q)
   const ask=$('dialog')

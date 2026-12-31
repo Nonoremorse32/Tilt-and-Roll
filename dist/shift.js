@@ -106,7 +106,8 @@ window.shiftLife={
       ctx.font='1000 82px system-ui';ctx.fillStyle='#854053';ctx.textAlign='center';ctx.textBaseline='middle'
       ctx.fillText(name(),384,73,680);tex.needsUpdate=true
       const badge=$('#home .brand')
-      badge.innerHTML='<small>STORY & HELP</small><span></span>'
+      badge.innerHTML='<small id="phase" role="status"></small><span></span>'
+      badge.firstChild.textContent=(save.phase==='night'?'☾ Night ':'☀ Day ')+(save.dayNumber||1)
       badge.lastChild.textContent=name()
     }
     this.print=print
@@ -373,3 +374,4 @@ window.shiftLife={
     if(c.n===1&&c.state==='choose')c.head.rotation.x=-.22+.22*Math.sin(t*3)
   }
 }
+

@@ -1,3 +1,4 @@
+import {normalizeCycle,isNight} from './day-cycle.mjs'
 import {department} from './furnishings.mjs'
 import {catalog,furniturePrices,buyFurniture,appeal,freshPlan,price as roomPrice} from './plan.mjs'
 import {browse} from './scrapbook.mjs'
@@ -5,7 +6,7 @@ import {routes,tips,unlocked} from './store.mjs'
 import {bossGift,starterShop,boxTier,openBox,assemble,price,ids,tiers,tier,labels,medals,odds,starters,present} from './collection.mjs'
 import {cast} from './plush.mjs'
 import {portrait,skin} from './skins.mjs'
-export const save=history.state?.handoff||starterShop()
+export const save=normalizeCycle(history.state?.handoff||starterShop())
 history.replaceState(null,'')
 window.frontDoor.bind(save)
 export function persist(){window.frontDoor.write()}
@@ -38,7 +39,7 @@ function draw(){
  if(page===0){
   html='<div class="window"><div class="valance"></div><h2>Hug & Stitch</h2><small>PLUSH TOY WORKSHOP</small><div class="shelf">'+s.team.map(card).join('')+'</div></div>'
   html+='<div class="shopgrid">'+btn('tab2','<canvas width="110" height="90" data-gift="1"></canvas>Gift chest · '+s.boxes.length)+btn('tab1','<em>✂</em>Animals · '+ids.filter(complete).length+' ready')+'</div>'
-  html+=btn('play','Mission 1 · Level '+s.level+' · '+routes[s.level-1])+btn('tab5','Test Levels')+'<p>Find 6–9 ribboned presents in the aisle. Keep them even if all three plushies fall. Mint crosses repair limbs during a run.</p>'
+  html+=btn('play',location.hash?'Mission 1 · Level '+s.level+' · '+routes[s.level-1]:isNight(s)?'Find the night mirror':'Missions · open at night')+btn('tab5','Test Levels')+'<p>Find 6–9 ribboned presents in the aisle. Keep them even if all three plushies fall. Mint crosses repair limbs during a run.</p>'
   if(location.hash)html=btn('home','Return to my shop')+html
   html+=btn('tab6','★ Victory scrapbook')+btn('title','Main menu')
  }else if(page===9){
@@ -111,12 +112,15 @@ function draw(){
 }
 import {unwrap} from './unwrap.mjs'
 import {rarity,perk,perkCost,buyPerk,upgradeCatalog} from './collection.mjs'
-export function workshop(start,canTravel=()=>true){
+export function workshop(start,canTravel=()=>true,findMirror=null){
  const menu=document.getElementById('menu')
  menu.onclick=()=>{computer=false;page=0;detail=null;msg='';draw();D.showModal()}
  D.onclick=e=>{
-  if(e.target.closest('[data-act=play],[data-act^=level],[data-act^=trial],a')&&!canTravel()){
-   e.preventDefault();alert('Close the shop and finish serving customers before leaving.');return
+  const travelButton=e.target.closest('[data-act=play],[data-act^=level],[data-act^=trial],a')
+  if(travelButton){
+   if(findMirror&&travelButton.matches('[data-act=play],[data-act^=level]')){D.close();findMirror();return}
+   const allowed=canTravel()
+   if(allowed!==true){e.preventDefault();alert(typeof allowed==='string'?allowed:'Close the shop and finish serving customers before leaving.');return}
   }
   if(e.target.closest('a[href="#test"]')){e.preventDefault();return start('test')}
   const a=e.target.closest('button')?.dataset.act
@@ -160,4 +164,5 @@ export function workshop(start,canTravel=()=>true){
   persist();draw()
  }
 }
+
 
