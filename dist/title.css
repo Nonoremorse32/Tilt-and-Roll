@@ -57,3 +57,31 @@
 #mixRoom .recover{background:#11786e;color:white;box-shadow:0 3px #07534c}
 #mixRoom .snout{width:clamp(35px,9dvh,70px)}
 #mixRoom label{margin:8px}
+
+
+/* The welcome card belongs to the cozy shop, not the operating system. */
+.controlWelcome::backdrop{background:radial-gradient(ellipse at 50% 37%,#f5bfa8ee,#a66276f5);backdrop-filter:blur(8px)}
+.controlWelcome{box-sizing:border-box;width:min(91vw,370px);max-height:calc(96dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));margin:auto;padding:19px 19px 17px;overflow:auto;background:radial-gradient(#d6a27834 1px,transparent 1.5px) 0 0/13px 13px,#fff0d5;border:5px solid #fffaf0;border-radius:30px;outline:2px dashed #ce917b;outline-offset:-11px;box-shadow:0 7px #a45e63,0 15px 44px #682f4a73;color:#63384c;text-align:center;font:750 15px/1.4 ui-rounded,system-ui,sans-serif}
+.controlWelcome,.controlWelcome *{touch-action:pan-y}
+.controlBrand{font-size:clamp(25px,7vw,32px);font-weight:1000;line-height:1.15;letter-spacing:-1.3px;color:#a23b60;text-shadow:0 2px #ffe9ae;margin-bottom:10px}
+.controlBrand em{color:#bd7444;font-family:Georgia;font-style:normal}
+.controlArt{display:flex;position:relative;align-items:center;justify-content:center;gap:26px;height:120px;margin:0 0 10px;background:#fce1d3;border:2px dashed #d59589;border-radius:20px;overflow:hidden}
+.controlPortrait{width:98px;height:98px;flex:none;border:4px solid #fffaf0;border-radius:50%;background:url(physical81.webp) 100% 0/300% 300% no-repeat;box-shadow:0 3px #d18f81;transform:rotate(-5deg)}
+.phoneDemo{width:48px;height:83px;position:relative;border:5px solid #76546b;border-radius:11px;background:#fff0be;box-shadow:0 4px #af7c80;animation:welcomeRock 2.3s ease-in-out infinite}
+.phoneDemo i{position:absolute;inset:8px 3px;background:linear-gradient(90deg,#f9e0a4 0 12%,#67a79c 12% 88%,#f9e0a4 88%);border-radius:4px;overflow:hidden}
+.phoneDemo i:after{content:'♥';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:24px;color:#ef9cb1;text-shadow:0 2px #a75973}
+.tiltArrow{position:absolute;right:28px;top:6px;color:#a94d70;font:bold 24px system-ui}
+.tiltArrow.left{right:104px;top:13px}
+@keyframes welcomeRock{0%,100%{transform:rotate(-17deg)}50%{transform:rotate(17deg)}}
+.controlWelcome h2{font-size:23px;letter-spacing:-.65px;margin:0 0 7px;line-height:1.12;color:#57384a}
+.controlWelcome p{font-size:14px;line-height:1.4;margin:0 auto 13px;max-width:295px}
+.controlWelcome button{display:block;width:100%;min-height:48px;padding:11px 12px;margin:10px auto;border-radius:23px;position:relative;font:900 16px ui-rounded,system-ui;border:2px solid #fffaf0;box-shadow:0 4px #86405e;color:#fff;background:linear-gradient(#d3577d,#ba3c65)}
+.controlWelcome button:after{content:'';position:absolute;inset:4px;pointer-events:none;border:1px dashed #ffffff80;border-radius:inherit}
+.controlWelcome .tiltNo{background:linear-gradient(#eff6e1,#d5eacb);color:#2c6f64;box-shadow:0 4px #91b49a}
+.controlWelcome .tiltNo:after{border-color:#67958977}
+.controlWelcome button:disabled{opacity:.6}
+.controlWelcome .controlNote{font-size:11px;color:#8b5a65;margin:15px 0 1px}
+#boutique #controlPrefs{background:transparent;color:#80475a;box-shadow:none;padding:7px 10px;font:800 13px ui-rounded,system-ui;text-decoration:underline;margin:7px auto 0;display:block}
+#boutique .controlsRow{margin:0 5%}
+@media(max-height:540px){.controlWelcome{padding:12px 16px}.controlArt{height:75px;margin-bottom:6px}.controlPortrait{width:65px;height:65px}.phoneDemo{height:56px;width:34px}.controlBrand{font-size:23px}.controlWelcome h2{font-size:19px}.controlWelcome p{font-size:12px;margin-bottom:6px}.controlWelcome button{min-height:38px;margin:7px auto;padding:6px}.controlWelcome .controlNote{margin-top:8px}}
+@media(prefers-reduced-motion:reduce){.phoneDemo{animation:none;transform:rotate(-8deg)}}

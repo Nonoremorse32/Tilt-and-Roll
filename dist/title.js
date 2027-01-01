@@ -82,9 +82,9 @@ window.frontDoor=(()=>{
       <button id="resume"><svg viewBox="0 0 24 24"><path d="M1 11 12 1 23 11H20V22H14V14H10V22H4V11Z"/></svg>Continue</button>
       <button id="prefs"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" d="M2 6H22M2 17H22"/><circle cx="8" cy="6" r="4"/><circle cx="16" cy="17" r="4"/></svg>Options</button>
     </div>
-    <div class="saveInfo"></div>
+    <div class="controlsRow"><button id="controlPrefs">Controls</button></div><div class="saveInfo"></div>
    </div><dialog class="snugBrief"><i class="snout"></i><h2>Start over?</h2><p>A new game will replace your saved shop and mission progress on this device.</p><button class="keep">Keep my shop</button><button class="replace">Start new game</button></dialog>`
-  title.insertAdjacentHTML('beforeend','<span style="position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:102;color:#fff;background:#522740;padding:5px 9px;border-radius:8px;font:700 13px system-ui;pointer-events:none">v82</span>')
+  title.insertAdjacentHTML('beforeend','<span style="position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:102;color:#fff;background:#522740;padding:5px 9px;border-radius:8px;font:700 13px system-ui;pointer-events:none">v83</span>')
   document.body.append(title)
   const $=q=>title.querySelector(q)
   const ask=$('dialog')
@@ -97,6 +97,11 @@ window.frontDoor=(()=>{
   const summary=hint.textContent=saved?((saved.shopName||'Hug & Stitch')+'  ·  $'+saved.coins+'  ·  Level '+saved.level):'Your first shop is waiting ♥'
   $('#resume').disabled=!saved
   $('#prefs').onclick=()=>window.plushAudio.settings()
+  const controls=$('#controlPrefs')
+  const updateControls=()=>{controls.textContent='Controls: '+(window.hugMotion.choice==='tilt'?'Tilt':window.hugMotion.choice==='touch'?'Touch':'Choose')}
+  controls.onclick=()=>window.hugMotion.show({onDone:updateControls})
+  updateControls()
+  if(!window.hugMotion.choice)window.hugMotion.show({onDone:updateControls})
   function enter(fresh){
    window.frontDoor.fresh=fresh
    if(fresh){
@@ -114,6 +119,7 @@ window.frontDoor=(()=>{
  }
  return {start,menu,track,position,bind,write}
 })()
+
 
 
 

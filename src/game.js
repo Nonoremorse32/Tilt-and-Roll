@@ -75,10 +75,10 @@ function input(side,up){
  b=clamp(dead((up-zero[1]+540)%360-180)/23);
 }
 function sample(type,gx,gy,gz){
- if(!run||done||puppet.over||drag||document.hidden||document.querySelector('dialog[open]')||![gx,gy,gz].every(Number.isFinite))return;
+ if(window.hugMotion.choice==='touch'||!run||done||puppet.over||drag||document.hidden||document.querySelector('dialog[open]')||![gx,gy,gz].every(Number.isFinite))return;
  if(sensor&&sensor!==type&&performance.now()-stamp<900)return;
  if(sensor!==type)zero=null;
- sensor=type;stamp=performance.now();motionGranted=true;
+ sensor=type;stamp=performance.now();
  input(...axes(gx,gy,gz,screen.orientation?.angle??window.orientation??0));
  if(mode!=='tilt'){mode='tilt';label.textContent='Tilt active';$('reset').textContent='Recenter'}
 }
@@ -96,28 +96,29 @@ function listen(){
  });
 }
 function touchMode(){mode='touch';label.textContent='Drag to steer · Tap Enable tilt to use phone motion';$('reset').textContent='Enable tilt'}
-const permissionAPI=()=>[window.DeviceOrientationEvent,window.DeviceMotionEvent].find(api=>typeof api?.requestPermission==='function')
-let askingMotion=false,motionGranted=false
-// Only the explicit Enable tilt button may request the phone's motion permission.
+let askingMotion=false,controlPrompted=false
+// Only a deliberate button click invokes the OS permission API.
 async function enableTilt(){
  if(askingMotion)return
  askingMotion=true
  try{
-  const api=permissionAPI()
-  if(api&&!motionGranted){
-   motionGranted=(await api.requestPermission())==='granted'
-   if(!motionGranted){touchMode();return}
-  }
+  if(!await window.hugMotion.request()){touchMode();return}
   mode='waiting';zero=null;stamp=performance.now();a=b=0;label.textContent='Checking motion…';$('reset').textContent='Enable tilt'
  }catch{touchMode()}finally{askingMotion=false}
 }
 function start(){
+ // The title screen makes the choice. Only offer recovery if the browser
+ // actually discarded access during a scene reload; never trigger iOS automatically.
+ if(!controlPrompted&&window.hugMotion.choice!=='touch'&&window.hugMotion.needsPermission){
+  controlPrompted=true
+  if(window.hugMotion.show({again:true,onDone:start}))return
+ }
  if(!run&&!map.begin(id))return
  $('intro').hidden=true
  $('start').disabled=true;
  $('restart').hidden=false
  if(!listening){listen();listening=true}
- $('intro').hidden=true;$('jump').hidden=false;$('reset').hidden=false;run=true;mode='waiting';label.textContent='Checking motion…';zero=null;stamp=performance.now();$('reset').textContent='Enable tilt';if(permissionAPI()&&!motionGranted)touchMode();
+ $('intro').hidden=true;$('jump').hidden=false;$('reset').hidden=false;run=true;mode='waiting';label.textContent='Checking motion…';zero=null;stamp=performance.now();$('reset').textContent='Enable tilt';if(window.hugMotion.choice==='touch'||window.hugMotion.needsPermission)touchMode();
  const combo=links.find(([a,b])=>linked(powers,a,b))
  $('incoming').textContent=combo?'✦ '+combo[2]:cast[id][0]+'  ·  '+map.used.length+' / 3'
  $('incoming').hidden=false; $('stats').hidden=!shopping
@@ -958,6 +959,7 @@ function frame(now){
  }
 }
 requestAnimationFrame(frame)
+
 
 
 
