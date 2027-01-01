@@ -1,4 +1,5 @@
 import {pose,accent,tail} from './antics.mjs'
+import {startingPieceType} from './plush.mjs'
 export const skin=new Image()
 skin.src='plush.webp'
 const rows={
@@ -74,7 +75,7 @@ export function portrait(canvas,id,t=null,sewn=1){
     const d=1-f
     c.translate((j%2?1:-1)*d*2.8,-d*2);c.rotate(d*(j%2?1:-1));c.globalAlpha=f
    }
-   if(t!=null)pose(c,id,j,t);plushPart(c,j,id)
+   if(t!=null)pose(c,id,j,t);plushPart(c,j,startingPieceType(id,j))
    if(j===1)face(c,'normal',t==null?0:Math.max(0,1-Math.abs(t%3-2.5)*9),0,t||0,0,0,{},id)
    if(j===1&&t!=null)accent(c,id,t)
    c.restore()
@@ -82,3 +83,4 @@ export function portrait(canvas,id,t=null,sewn=1){
  }
  if(skin.naturalWidth)paint();else skin.addEventListener('load',paint,{once:true})
 }
+

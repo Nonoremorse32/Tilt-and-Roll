@@ -6,7 +6,7 @@ window.plushAudio=(()=>{
   let prefs={music:46,effects:68,mute:false}
   try{
     const saved=JSON.parse(localStorage.getItem('hug.sound.1'))
-    if(saved&&[saved.music,saved.effects].every(x=>Number.isFinite(x)&&x>=0&&x<=100))prefs={music:saved.music||46,effects:saved.effects||68,mute:saved.mute===true}
+    if(saved&&[saved.music,saved.effects].every(x=>Number.isFinite(x)&&x>=0&&x<=100))prefs={music:saved.music,effects:saved.effects,mute:saved.mute===true}
   }catch{}
   const level=()=>prefs.mute?0:prefs.music/100
   const names={title:'Buttons & Bows',intro:'A Little Dream',closed:'The Last Stitch',open:'Doors Wide Open',run:'Some Assembly Required',carnival:'Sugarplum Shuffle',carousel:'Clockwork Waltz',boardwalk:'Splashmallow Rag',arcade:'Midnight Jackpot',pinballBoss:'Jackpot Showdown',boss:'One Last Hug'}
@@ -182,6 +182,15 @@ window.plushAudio=(()=>{
       case 'sale':sample(.02,.94,.44,1.19);chime([784,988,1318],.084,.105);break
       case 'coin':tone(975*rate,1180,.15,.078);sample(12.9,.51,.23,1.39*rate);break
       case 'bag':sample(8.22,1.53,.38,1.11*rate);break
+      case 'storyTrip':tone(125,62,.17,.07);hush(380,.18,.055);break
+      case 'storyTear':hush(1600,.18,.08);hush(2550,.10,.045,.09);break
+      case 'storyThread':hush(2200,.13,.045);tone(420,250,.09,.025,.13);break
+      case 'storySoft':hush(680,.28,.035);break
+      case 'storyGlass':tone(1130,880,.24,.035);tone(1700,1290,.26,.018,.08);break
+      case 'storyKeys':tone(1640,1130,.11,.035);tone(2180,1450,.16,.022,.09);break
+      case 'storyKnock':tone(258,148,.09,.065);hush(480,.07,.034);break
+      case 'storyWind':hush(490,.8,.035);hush(960,.65,.025,.15);break
+      case 'storyClick':tone(325,88,.12,.042,0,'triangle');hush(850,.11,.035);break
       case 'paper':sample(10.74,1.22,.33,1.43*rate);break
       case 'stitch':
         for(let i=0;i<15;i++){const t=i*.077;tone(i%2?260:360,104,.061,.076,t,'triangle');hush(2400,.05,.105,t)}
@@ -296,3 +305,4 @@ window.plushAudio=(()=>{
   }
   return {pinballBoss:()=>theme('pinballBoss'),needsTap:()=>!prefs.mute&&!!prefs.music&&ctx?.state!=='running',title:()=>theme('title'),notice,unlock,fx,sign,stage,result,story,settings,enabled:()=>!!ctx&&ctx.state==='running'}
 })()
+

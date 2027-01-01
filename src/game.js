@@ -31,7 +31,7 @@ const carnival=/^#carnival(?:-run)?[1-4]?$/.test(location.hash),carnivalCampaign
 let carnivalLevel=carnival?Number(location.hash.match(/[1-4]$/)?.[0]||1):0
 let shopping=location.hash!=='#test',practice=carnival&&!carnivalCampaign?carnivalLevel:0
 import {attempts,course} from './course.mjs'
-import {pip,rip} from './plush.mjs'
+import {pip,rip,startingPieceType} from './plush.mjs'
 import {draft,protection,linked,links} from './cards.mjs'
 import {skin,plushPart,quiver} from './skins.mjs'
 import {repair} from './plush.mjs'
@@ -338,8 +338,8 @@ function reset(){
  lost=found=0;hits=wind=a=b=roll=pitch=0;landingAt=-5;trick=false;style='';patched.clear()
  coat=wear(atlas,cells,tile,span);photos=keepsake();loot=salvage(tex,cells,map,powers)
  for(let i=0;i<6;i++){
-  puppet.types[i]=id
-  if(i>=2)puppet.material(i,id,...fabrics[id].slice(2))
+  puppet.types[i]=startingPieceType(id,i)
+  if(i>=2)puppet.material(i,puppet.types[i],...fabrics[id].slice(2))
   customize(i,false)
  }
  glance=gaze=down=missing=0;fx=effects(cells,f=>{
@@ -497,7 +497,7 @@ function enterLast(){
 function rebirth(){
  if(!revive||!puppet.solo)return false
  revive=false;puppet=rig(width);falling=[];patched.clear();patterns.clear()
- for(let i=0;i<6;i++){puppet.types[i]=id;customize(i,false)}
+ for(let i=0;i<6;i++){puppet.types[i]=startingPieceType(id,i);customize(i,false)}
  coat=wear(atlas,cells,tile,span)
  for(let i=0;i<6;i++)customize(i,false)
  $('jump').classList.remove('emergency');$('stitch').hidden=true;shield=clock+2
@@ -959,6 +959,7 @@ function frame(now){
  }
 }
 requestAnimationFrame(frame)
+
 
 
 

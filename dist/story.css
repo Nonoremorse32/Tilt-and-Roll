@@ -128,7 +128,26 @@
 .storybook.nightChapter .print{border-color:#b5a6df;box-shadow:0 4px #554777,0 6px 24px #8b61bb66}
 .storybook.nightChapter .threadline{background:#515079}
 .storybook.nightChapter .threadline i{background:#b2a3fc}
-.snout.pipPortrait{background-image:url(moonveil55.webp);background-position:0 100%;background-size:300% 300%;border:2px solid #f2c7ed}
+.snout.pipPortrait{background-image:url(moonveil80.webp);background-position:0 100%;background-size:300% 300%;border:2px solid #f2c7ed}
 .storybook{overflow:auto}
 @media(max-height:780px) and (orientation:portrait){.storybook .print{width:min(100%,35dvh)}.storybook section{min-height:0;font-size:13px;padding:9px 11px}.storybook .bookbar button{padding:8px 10px}.storybook aside{margin-top:5px;padding:5px 8px}}
 @media(max-height:650px) and (orientation:portrait){.storybook .print{width:min(100%,29dvh)}.storybook .threadline{margin-top:6px}}
+
+
+/* Small cut-paper action accents, not a replacement for the hand-crafted panels. */
+.storybook .stitchInset{position:absolute;z-index:3;right:4%;bottom:4%;width:37%;background:#fff6dd;border:3px solid #fff9ec;border-radius:11px;box-shadow:0 3px 0 #976d64,0 5px 10px #412c3855;transform:rotate(4deg);overflow:hidden;animation:popBook .4s .3s both;pointer-events:none}
+.stitchInset svg{display:block;width:100%;height:auto}
+.stitchSeam{stroke-dasharray:110;stroke-dashoffset:110;animation:drawSeam 5.2s .4s steps(8,end) both}
+.stitchNeedle{transform-origin:70px 43px;animation:needlePull 1.1s .35s ease-in-out 5 both}
+@keyframes drawSeam{to{stroke-dashoffset:0}}
+@keyframes needlePull{0%,100%{transform:translate(0,0) rotate(-5deg)}45%{transform:translate(5px,-11px) rotate(12deg)}65%{transform:translate(-1px,3px) rotate(-8deg)}}
+.storybook[data-action="trip"] .memory{animation:paperTumble .52s ease-out,driftBook 9s .52s both}
+@keyframes paperTumble{0%{transform:scale(1.04) rotate(-3deg) translateY(-3%)}45%{transform:scale(1.04) rotate(2deg) translateY(2%)}100%{transform:scale(1.01)}}
+.storybook[data-action="blackout"] .print:after{content:"";position:absolute;inset:0;background:#1a1832;pointer-events:none;animation:lightsOut 1.5s .3s both}
+@keyframes lightsOut{0%{opacity:0}25%,48%{opacity:.87}100%{opacity:0}}
+.storybook[data-action="knock"] .memory{animation:glassTap .38s .6s 2 alternate,driftBook 9s 1.4s both}
+@keyframes glassTap{50%{transform:scale(1.025) translateX(.7%)}}
+.storybook[data-action="gift"] .print{animation:giftPaper .65s 1s both}
+@keyframes giftPaper{50%{transform:rotate(.4deg) scale(1.025)}}
+@media(prefers-reduced-motion:reduce){.stitchSeam{stroke-dashoffset:0}.storybook .stitchInset,.storybook .print:after{animation:none!important}.storybook[data-action="blackout"] .print:after{display:none}}
+.memory[data-panel="memories80-1"]{scale:-1 1}

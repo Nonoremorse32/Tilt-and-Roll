@@ -251,3 +251,7 @@ export function pip(c,t,love,sulk,hasBow){
   oval(c,0,-.044,.39,.124,'#fff7df');oval(c,0,.24,.24,.11,'#ff3669');c.restore()
  }
 }
+
+
+// Front-facing rig slot 2 appears on the viewer's left: Pip's anatomical right arm.
+export const startingPieceType=(id,slot)=>id===1&&slot===2?0:id

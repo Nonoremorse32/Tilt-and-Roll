@@ -689,17 +689,18 @@ import {packing,sew,transfer} from './packing.mjs'
  // Opening story, image references, complete reachable furniture quick-setup,
  // first-night one-shot persistence and tangible gift transfer.
  const story=window.hugStory
- assert.equal(story.intro.length,11)
+ {const story=window.hugStory;assert(story.tutorialActive({}));assert(story.tutorialActive({ticket:true,snugglesDone:false}));assert(!story.tutorialActive({snugglesDone:true}));assert.equal(story.resumePanel({storyCursor:{intro:5}},'intro',13),5);assert.equal(story.resumePanel({storyCursor:{intro:99}},'intro',13),12);assert.equal(story.resumePanel({},'intro',13),0)}
+ assert.equal(story.intro.length,13)
  assert.equal(story.night.length,7)
  assert(story.intro.reduce((n,p)=>n+p[5],0)>=75)
  const chapters=[story.intro,story.night,story.forgotten,story.carnival,story.prize], panels=new Set();
- assert.deepEqual(chapters.map(ch=>ch.length),[11,7,4,4,5]);
+ assert.deepEqual(chapters.map(ch=>ch.length),[13,7,4,4,5]);
  for(const chapter of chapters)for(const [title,line,reply,sheet,tile,seconds] of chapter){
-  assert(title&&line&&reply);assert(['promise55','moonveil55','carnival72','memories72'].includes(sheet));assert(Number.isInteger(tile)&&tile>=0&&tile<=8);assert(seconds>=6);
+  assert(title&&line&&reply);assert(['promise55','repair80','moonveil80','carnival80','memories80'].includes(sheet));assert(Number.isInteger(tile)&&tile>=0&&tile<=8);assert(seconds>=6);
   assert(statSync(new URL('../dist/'+sheet+'.webp',import.meta.url)).size>1000,'Missing cutscene art '+sheet);
   const panel=sheet+':'+tile;assert(!panels.has(panel),'Repeated cutscene panel: '+title+' '+panel);panels.add(panel)
  }
- assert.equal(panels.size,31);console.log('All 31 cutscene panels are unique and their artwork files are present');
+ assert.equal(panels.size,33);console.log('All 33 cutscene panels are unique and their artwork files are present');
  for(const oneRoom of [false,true]){
   const p=house.freshPlan()
   if(oneRoom){p.rooms.pop();p.walls={}}
@@ -722,7 +723,7 @@ import {packing,sew,transfer} from './packing.mjs'
  assert(story.firstNightPending(s));assert(story.completeFirstNight(s));assert.equal(s.boxes.length,1)
  assert(!story.firstNightPending(s));assert(!story.completeFirstNight(s));assert.equal(s.boxes.length,1)
  assert(!story.firstNightPending(JSON.parse(JSON.stringify(s))))
- console.log('11 opening scenes, 7 first-night scenes, accessible starter layout and one-time first-night gift passed')
+ console.log('13 opening scenes, 7 first-night scenes, accessible starter layout and one-time first-night gift passed')
  const root=new T.Group()
  const legacy=new Set(['counter','shelf','desk','bench','portal','rug','lamp','statue'])
  for(const [id,[_name,w,d]] of Object.entries(house.catalog)){
@@ -905,7 +906,7 @@ console.log('Four unique full-length carnival courses, progressive threats, them
 console.log('Mission-specific upgrades, functional decor and replay challenges passed')
 
 // Player-facing menus must not expose development galleries or level test routes.
-{const {readFileSync}=await import('node:fs');const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');const title=read('../dist/title.js'),shop=read('./shop.mjs'),game=read('./game.js'),html=read('../dist/index.html');assert(!/rewardtests|cuttests/.test(title));assert(!/Test Levels|Victory scrapbook|carnivalTest|tab5|tab6/.test(shop));assert(!/\$\('switch'\)/.test(game));assert(!/id="switch"/.test(html));assert(title.includes('v79'));console.log('Player menus contain no development controls')}
+{const {readFileSync}=await import('node:fs');const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');const title=read('../dist/title.js'),shop=read('./shop.mjs'),game=read('./game.js'),html=read('../dist/index.html');assert(!/rewardtests|cuttests/.test(title));assert(!/Test Levels|Victory scrapbook|carnivalTest|tab5|tab6/.test(shop));assert(!/\$\('switch'\)/.test(game));assert(!/id="switch"/.test(html));assert(title.includes('v80'));console.log('Player menus contain no development controls')}
 
 {const {campaignAllowed,normalizeCampaign}=await import('./campaign.mjs');const s=prizes.starterShop();s.phase='night';s.ticket=true;s.records=[1,1,1,1,1];assert(campaignAllowed(s,'#mission'));assert(!campaignAllowed(s,'#carnival-run1'));s.carnivalTicket=true;assert(campaignAllowed(s,'#carnival-run1'));assert(!campaignAllowed(s,'#carnival-run5'));s.carnivalRecords=[1,1,1,1];s.carnivalTimes=[165,165,165,165];assert(campaignAllowed(s,'#carnival-run5'));const progress={...s,records:s.carnivalRecords,times:s.carnivalTimes};assert.equal(prizes.finishLevel(progress,5,120,2),2);assert.equal(s.carnivalRecords[4],2);assert.equal(s.carnivalTimes[4],120);assert(prizes.bossGift(s,29));assert(!prizes.bossGift(s,29));const legacy={carnivalRecords:[1,1,1,1,null]};normalizeCampaign(legacy);assert(legacy.carnivalTicket);assert.equal(legacy.carnivalRecords[4],0);s.phase='day';assert(!campaignAllowed(s,'#carnival-run5'))}
 {const {capacity}=await import('./packing.mjs');const s=prizes.starterShop();s.parts[16].fill(10);assert.equal(capacity(s,29),0);assert(!sew(s,29,1));s.held={id:0,qty:99};assert.equal(capacity(s,0),0);assert.equal(prizes.legendaryChance(5,true,{missionLuck:[0,5]},2),.36)}
@@ -917,3 +918,7 @@ console.log('Legacy carnival boss records, ticket routing, collectible protectio
 
 // Regression: upgraded carry boxes can be filled from multiple shelf rows without losing stock.
 {const s=prizes.starterShop();packing(s);s.coins=1000;assert(prizes.buyPerk(s,14));assert.equal(prizes.carryLimit(s),8);s.held={id:0,qty:5};s.rack=[[0,0,0],[0],[]];assert.equal(transfer(s,0,true),3);assert.equal(s.held.qty,8);assert.equal(transfer(s,1,true),0);assert.equal(s.rack[1].length,1);assert.equal(transfer(s,2,false),3);assert.equal(s.held.qty,5);assert.equal(s.rack.flat().length+s.held.qty,9);console.log('Upgraded carry box capacity and stock conservation passed')}
+
+
+
+{const {startingPieceType}=await import('./plush.mjs');assert.deepEqual(Array.from({length:6},(_,i)=>startingPieceType(1,i)),[1,1,0,1,1,1]);assert.deepEqual(Array.from({length:6},(_,i)=>startingPieceType(3,i)),[3,3,3,3,3,3]);console.log('Pip starts with one whole brown bear arm; other plushies unchanged')}
