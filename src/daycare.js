@@ -17,15 +17,15 @@ function announce(message){$('toast').textContent=message;$('toast').classList.a
 function setup(){
  scene=new T.Scene();scene.background=new T.Color(0xe7c7bb);scene.fog=new T.Fog(0xe7c7bb,56,100)
  renderer=new T.WebGLRenderer({canvas:world,antialias:true,powerPreference:'high-performance'});renderer.outputColorSpace=T.SRGBColorSpace
- renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.96
- scene.add(new T.HemisphereLight(0xfff6df,0xa288af,1.15));const sun=new T.DirectionalLight(0xffedda,1.7);sun.position.set(-9,23,12);scene.add(sun);const fill=new T.DirectionalLight(0xe3d9ff,.36);fill.position.set(12,9,-10);scene.add(fill)
+ renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04
+ scene.add(new T.HemisphereLight(0xfff0d7,0x9a789e,.72));const sun=new T.DirectionalLight(0xffdfba,2.35);sun.position.set(-9,23,12);scene.add(sun);const fill=new T.DirectionalLight(0xe3d9ff,.25);fill.position.set(12,9,-10);scene.add(fill)
  camera=new T.OrthographicCamera(-12,12,12,-12,.1,150)
  resize()
 }
 function resize(){
  w=innerWidth;h=innerHeight;dpr=Math.min(1.8,devicePixelRatio||1);overlay.width=Math.round(w*dpr);overlay.height=Math.round(h*dpr)
  if(!renderer)return
- renderer.setPixelRatio(Math.min(1.0,dpr));renderer.setSize(w,h,false)
+ renderer.setPixelRatio(Math.min(1,dpr,Math.sqrt(520000/(w*h))));renderer.setSize(w,h,false)
  const vw=Math.max(22.0,Math.min(30,19*w/h+16));unit=w/vw;visible=h/unit
  camera.left=-vw/2;camera.right=vw/2;camera.top=visible/2;camera.bottom=-visible/2;camera.updateProjectionMatrix()
 }
@@ -147,7 +147,7 @@ function step(dt){
 function paint(){
  if(!renderer||!puppet)return;placeCamera();updateChunks();scene.background.set([0xe8d5c0,0xf1d4b3,0xe9c9ce,0xd9c9e8,0xa79abf][zoneAt(dist)]);scene.fog.color.copy(scene.background);renderer.render(scene,camera)
  c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);const lift=air>0?Math.sin((airDuration-air)/airDuration*Math.PI):0,p=root(),surface=ride?rideHeight(ride,dist):0,[sx,sy]=project(p.x,surface,dist-p.y)
- c.fillStyle='#644b703f';c.beginPath();c.ellipse(sx,sy+unit*.65,unit*(1.22-.35*lift),unit*.42,0,0,7);c.fill()
+ c.fillStyle='#644b703f';c.beginPath();c.ellipse(sx,sy+unit*1.76,unit*(1.22-.35*lift),unit*.42,0,0,7);c.fill()
  for(const i of [4,5,2,3,0,1]){
   if(puppet.solo&&i!==1)continue
   const b=puppet.bodies[i];if(!b.isActive())continue;const q=b.getPosition(),free=puppet.loose.has(i),[x,y]=project(q.x,free?0:surface+lift*2.2,dist-q.y)

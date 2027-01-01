@@ -59,7 +59,12 @@ export function positionOf(o,t){let x=o.x,y=0,angle=0
 }
 const geo={box:new T.BoxGeometry(1,1,1),round:new RoundedBoxGeometry(1,1,1,2,.12),sph:new T.SphereGeometry(1,16,12),cyl:new T.CylinderGeometry(1,1,1,14),cone:new T.ConeGeometry(1,1,14),torus:new T.TorusGeometry(1,.14,8,18),arch:new T.TorusGeometry(1,.17,8,24,Math.PI)}
 const mats=new Map()
-let weave
+let weave,shadowMaterial
+function contactShadow(g,x,z,w,d){
+ if(!shadowMaterial){const cv=document.createElement('canvas');cv.width=cv.height=64;const c=cv.getContext('2d'),r=c.createRadialGradient(32,32,2,32,32,32);r.addColorStop(0,'rgba(75,44,62,.31)');r.addColorStop(.50,'rgba(75,44,62,.20)');r.addColorStop(1,'rgba(75,44,62,0)');c.fillStyle=r;c.fillRect(0,0,64,64);shadowMaterial=new T.MeshBasicMaterial({map:new T.CanvasTexture(cv),transparent:true,depthWrite:false,opacity:.80,polygonOffset:true,polygonOffsetFactor:-1})}
+ const m=new T.Mesh(shadowGeo,shadowMaterial);m.rotation.x=-Math.PI/2;m.position.set(x,.145,z);m.scale.set(w,d,1);g.add(m);return m
+}
+const shadowGeo=new T.PlaneGeometry(1,1)
 function cloth(){if(weave||typeof document==='undefined')return weave;const cv=document.createElement('canvas');cv.width=cv.height=128;const c=cv.getContext('2d');c.fillStyle='#d6d5d1';c.fillRect(0,0,128,128);for(let y=0;y<128;y+=2)for(let x=0;x<128;x+=2){const a=170+Math.floor((Math.sin(17*x+31*y)+1)*40);c.fillStyle='rgb('+a+','+a+','+a+')';c.fillRect(x,y,1,2)}weave=new T.CanvasTexture(cv);weave.wrapS=weave.wrapT=T.RepeatWrapping;weave.repeat.set(18,18);return weave}
 function rugMaterial(color){const key='rug'+color;if(!mats.has(key))mats.set(key,new T.MeshStandardMaterial({color,roughness:1,map:cloth(),bumpMap:cloth(),bumpScale:.025}));return mats.get(key)}
 function flatShadow(g,x,z,w,d){const a=ball(g,0xbab1ad,x,.063,z,w,.022,d);a.material=rugMaterial(0xaab7ad);return a}
@@ -220,6 +225,7 @@ function tower(p,o){
  p.userData.blocks=blocks
 }
 function buildThing(g,o){const p=group(g,o.x,0,o.d)
+ if(o.kind==='slide'||o.kind==='tunnel')contactShadow(p,0,0,7.0,o.depth*2.1);else if(o.kind==='duck'||o.kind==='tower'||o.kind==='bumper')contactShadow(p,0,0,o.r*3.5,o.r*3.2)
  if(o.kind==='slide'){slideModel(p,o);batch(p)}
  else if(o.kind==='tunnel'){tunnelModel(p,o);batch(p)}
  else if(o.kind==='pit')ballPit(p,o)
@@ -253,7 +259,7 @@ function pickup(g,q){const p=group(g,q.x,q.high?2.6:.6,q.d)
  return p
 }
 function batch(g){g.updateMatrixWorld(true);const bins=new Map(),inv=new T.Matrix4().copy(g.matrixWorld).invert()
- g.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&Object.values(geo).includes(o.geometry)&&!Array.isArray(o.material)){const key=o.geometry.uuid+o.material.uuid;if(!bins.has(key))bins.set(key,[]);bins.get(key).push(o)}})
+ g.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&(Object.values(geo).includes(o.geometry)||o.geometry===shadowGeo)&&!Array.isArray(o.material)){const key=o.geometry.uuid+o.material.uuid;if(!bins.has(key))bins.set(key,[]);bins.get(key).push(o)}})
  for(const a of bins.values()){if(a.length<2)continue;const m=new T.InstancedMesh(a[0].geometry,a[0].material,a.length);a.forEach((o,i)=>m.setMatrixAt(i,new T.Matrix4().multiplyMatrices(inv,o.matrixWorld)));m.computeBoundingSphere();a.forEach(o=>o.removeFromParent());g.add(m)}
 }
 // Room-specific fixtures and a continuous, child-sized building shell.
@@ -314,7 +320,7 @@ function floorPattern(g,k,zone){
 }
 function cloud(g,x,y,z,s,col=0xffedda){const p=group(g,x,y,z);p.scale.setScalar(s);for(const [x,y,r] of [[-.65,0,.5],[0,.16,.66],[.65,0,.48],[.03,-.16,.60]])ball(p,col,x,y,0,r,r*.67,.18)}
 function flower(g,x,z,col,s=1){const p=group(g,x,.09,z);p.scale.setScalar(s);for(let j=0;j<7;j++){let a=j*2*Math.PI/7;ball(p,col,Math.cos(a)*.66,.00,Math.sin(a)*.66,.43,.04,.43)}ball(p,0xffdc83,0,.015,0,.44,.055,.44)}
-function roundMat(g,x,z,w,d,col){const m=round(g,col,x,.06,z,w,.12,d);m.material=rugMaterial(col);for(const side of [-1,1])for(let j=0;j<Math.floor(d/1.4);j++)round(g,0xffefd3,x+side*(w/2-.21),.13,z-d/2+.7+j*1.4,.11,.025,.45);return m}
+function roundMat(g,x,z,w,d,col){const m=(d>=20?box:round)(g,col,x,.06,z,w,.12,d);m.material=rugMaterial(col);for(const side of [-1,1])for(let j=0;j<Math.floor(d/1.4);j++)round(g,0xffefd3,x+side*(w/2-.21),.13,z-d/2+.7+j*1.4,.11,.025,.45);return m}
 function tent(g,x,z,col,side){const p=group(g,x,0,z);p.rotation.y=side*.4
  const cone=mesh(p,'cone',col,0,1.83,0,2.1,3.66,2.1)
  ball(p,0xffdfb0,0,3.75,0,.24,.27,.24)
@@ -333,7 +339,7 @@ function mobile(g,x,z,zone){
  const p=group(g,x,2.95,z);round(p,0xe6bf94,0,.96,0,.18,1.8,.18);round(p,0xc4a1be,0,.02,0,2.1,.12,.16)
  const rotor=group(p,0,-.05,0)
  for(let j=0;j<3;j++){const a=j*Math.PI*2/3,xx=Math.cos(a)*.88,zz=Math.sin(a)*.88;box(rotor,0xe3bd9d,xx,-.27,zz,.035,.54,.035);ball(rotor,colors[(j+zone)%5],xx,-.66,zz,.27,.31,.28);cloud(rotor,xx,-.62,zz,.35)}
- return rotor
+ batch(rotor);p.remove(rotor);batch(p);p.add(rotor);return rotor
 }
 function worldWalls(g,k,zone){
  // Natural cutaway sides with wide structural pillars, shelves, windows and stitched wall motifs.
@@ -361,12 +367,23 @@ export function buildChunk(scene,data){
  const {k,d,zone}=data,g=group(scene,0,0,d),decor=group(g),moving=[],items=[],mobiles=[]
  box(decor,[0xdab48e,0xe5c5a0,0xc4d7cc,0xe4bf93,0xd0b6ce][zone],0,-.15,18,27,.30,36)
  // Continuous wood/foam base with large organic rugs instead of a grid of colored tiles.
- for(let j=0;j<12;j++)box(decor,j%2?0xe6c5a3:0xedceab,0,.012,1.5+j*3,26,.026,2.98)
+ for(let j=0;j<12;j++)for(let lane=0;lane<5;lane++){
+ const x=(lane-2)*5.2,z=1.5+j*3,col=[0xeac39f,0xf0cfaa,0xe5bc95,0xecc6a1][(lane+j*3+k)%4];box(decor,col,x,.012,z,5.18,.026,2.98)
+ if(lane===0||lane===4){for(let i=0;i<2;i++)box(decor,0xdcb28c,x+Math.sin(j+i*.8)*.55,.031,z-.65+i*1.15,3.6,.012,.035)}
+}
  worldWalls(decor,k,zone)
+ for(const side of [-1,1]){
+  // Soft contact shadows under furnishings and handmade floor cushions near the route.
+  for(const z of [7,24,31])contactShadow(decor,side*10.2,z,4.5,4.5)
+  const cushion=group(decor,side*8.95,0,side===1?13.8:30.2)
+  round(cushion,colors[(k+(side===1?1:3))%5],0,.28,0,1.65,.54,1.45).material=rugMaterial(colors[(k+(side===1?1:3))%5])
+  round(cushion,0xffdfb1,0,.54,0,1.32,.10,1.14).material=rugMaterial(0xffdfb1)
+  for(const j of [-1,1])ball(cushion,0xd59e9d,j*.45,.61,.0,.09,.06,.09)
+ }
  if(k%2===0){mobiles.push(mobile(g,-10.4,5,zone));mobiles.push(mobile(g,10.4,30,zone))}
  if(zone===0){
   roundMat(decor,0,18,15.6,35.8,0x8bc6b3)
-  for(let j=0;j<5;j++)flower(decor,Math.sin(j*1.6+k)*4,3+j*7,colors[(j+k)%5],.8)
+  for(let j=0;j<5;j++){flower(decor,Math.sin(j*1.6+k)*4,3+j*7,colors[(j+k)%5],1.0);for(const side of [-1,1]){const x=side*(5.9+.3*Math.sin(j+k));ball(decor,0xe5d8aa,x,.145,5+j*6,.40,.026,.32);for(let m=0;m<3;m++)ball(decor,0xe5d8aa,x+(m-1)*.24,.146,4.65+j*6,.10,.024,.12)}}
   for(const side of [-1,1]){
    if(k%2===0){cubby(decor,side*10.8,7,side,k);tent(decor,side*10.0,24,colors[(k+2)%5],side)}
    else {giantFlower(decor,side*10.6,9,colors[k%5]);books(decor,side*11.1,27,side,k)}
@@ -398,5 +415,5 @@ export function buildChunk(scene,data){
  batch(decor)
  for(const o of data.things){const p=buildThing(scene,o);moving.push({o,p})}
  for(const q of data.pickups){const p=pickup(scene,q);items.push({q,p})}
- return {g,moving,items,mobiles,remove(){const dispose=p=>p.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.isMesh&&o.geometry&&!Object.values(geo).includes(o.geometry))o.geometry.dispose()});scene.remove(g);dispose(g);for(const a of [...moving,...items]){scene.remove(a.p);dispose(a.p)}}}
+ return {g,moving,items,mobiles,remove(){const dispose=p=>p.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.isMesh&&o.geometry&&!Object.values(geo).includes(o.geometry)&&o.geometry!==shadowGeo)o.geometry.dispose()});scene.remove(g);dispose(g);for(const a of [...moving,...items]){scene.remove(a.p);dispose(a.p)}}}
 }
