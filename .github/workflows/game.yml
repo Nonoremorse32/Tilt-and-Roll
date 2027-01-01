@@ -21,18 +21,22 @@ jobs:
           package-manager-cache: false
       - name: Install locked dependencies
         run: npm ci --prefix src --no-audit --no-fund
+      - name: Check Chat patch safeguards
+        run: node tools/chat-update-test.mjs
       - name: Test gameplay and build
         run: sh src/build.sh
       - name: Check the playable files
         run: |
-          for file in dist/{index.html,game.js,biscuit.glb,plush.webp,cards.css,promise55.webp,moonveil55.webp,carnival72.webp,memories72.webp} dist/cards/{0..19}.webp; do
+          for file in dist/{index.html,game.js,biscuit.glb,plush.webp,cards.css,promise55.webp,moonveil55.webp,carnival72.webp,memories72.webp,daycare.html,daycare.js,daycare.css,audio/daycare.mp3} dist/cards/{0..19}.webp; do
             test -s "$file" || { echo "Missing $file"; exit 1; }
           done
-          node --input-type=module --check < dist/game.js
+          node --check dist/game.js
+          node --check dist/daycare.js
       - name: Refresh asset URLs on each release
         run: |
-          sed -Ei "s/([a-zA-Z0-9_-]+\.(js|css))\?v=[^\"]+/\1?v=$GITHUB_SHA/g" dist/index.html
+          find dist -maxdepth 1 -name '*.html' -exec sed -Ei "s/([a-zA-Z0-9_-]+\.(js|css))\?v=[^\"]+/\1?v=$GITHUB_SHA/g" {} +
           echo "$GITHUB_SHA" > dist/revision.txt
+          node --input-type=module -e 'import fs from "node:fs";fs.writeFileSync("dist/release.json",JSON.stringify({commit:process.env.GITHUB_SHA,run:process.env.GITHUB_RUN_ID,build:process.env.GITHUB_RUN_NUMBER,created:new Date().toISOString()},null,2)+"\n")'
       - name: Save the tested game
         uses: actions/upload-artifact@v7
         with:
@@ -63,4 +67,3 @@ jobs:
       - name: Publish to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
-
