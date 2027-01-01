@@ -3,10 +3,10 @@ import {rig} from './rig.mjs'
 import {skin,plushPart,portrait} from './skins.mjs'
 import {startingPieceType,fabrics,cast} from './plush.mjs'
 import {face} from './face.mjs'
-import {WIDTH,LENGTH,CHUNK,rooms,zoneAt,createCourse,positionOf,buildChunk,onSurface,rideProgress,rideX,rideHeight,rideFits,rideBoost,animateThing,animateActor} from './daycare-world.mjs'
+import {WIDTH,RUN_LENGTH as LENGTH,CHUNK,rooms,runZoneAt as zoneAt,createRunCourse as createCourse,positionOf,stompState,buildChunk,onSurface,rideProgress,rideX,rideHeight,rideFits,rideBoost,animateThing,animateActor} from './daycare-world.mjs'
 const $=id=>document.getElementById(id),overlay=$('plush'),c=overlay.getContext('2d'),world=$('world'),audio=window.plushAudio
 const clamp=(x,a=-1,b=1)=>Math.max(a,Math.min(b,x)),team=[0,1,3],course=createCourse(),chunks=new Map(),taken=new Set(),spent=new Set(),broken=new Map(),bounceTimes=new Map()
-let renderer,scene,camera,plushPlane,plushTexture,w=1,h=1,dpr=1,unit=1,visible=40,dist=0,clock=0,attempt=0,id=0,puppet,playing=false,done=false,last=0,acc=0,roll=0,target=0,pitch=0,drag=null,tiltStamp=0,zero=null,air=0,airDuration=.8,jumpReady=[0,0],grace=0,slow=0,stars=0,gifts=0,clues=0,toastUntil=0,particles=[],lastWall=-5,zoneSeen=0,ride=null,boostUntil=0,boostFactor=1,lastRideNotice=0,displaySpeed=13.4
+let renderer,scene,camera,plushPlane,plushTexture,w=1,h=1,dpr=1,unit=1,visible=40,dist=0,clock=0,attempt=0,id=0,puppet,playing=false,done=false,last=0,acc=0,roll=0,target=0,pitch=0,targetPitch=0,speedRatio=1,rattleUntil=0,drag=null,tiltStamp=0,zero=null,air=0,airDuration=.8,jumpReady=[0,0],grace=0,slow=0,stars=0,gifts=0,clues=0,toastUntil=0,particles=[],lastWall=-5,zoneSeen=0,ride=null,boostUntil=0,boostFactor=1,lastRideNotice=0,displaySpeed=13.4
 const viewPoint=new T.Vector3(),sceneOffset=23,BASE_SPEED=13.4,STEP=1/90
 let mode='touch',motionType=''
 function safeGate(){try{return sessionStorage.getItem('hug.test.access')==='yes'}catch{return false}}
@@ -27,7 +27,7 @@ function setup(){
 function resize(){
  w=innerWidth;h=innerHeight;dpr=Math.min(1.8,devicePixelRatio||1);overlay.width=Math.round(w*dpr);overlay.height=Math.round(h*dpr)
  if(!renderer)return
- renderer.setPixelRatio(Math.min(1,dpr,Math.sqrt(520000/(w*h))));renderer.setSize(w,h,false)
+ renderer.setPixelRatio(Math.min(1,dpr,Math.sqrt(390000/(w*h))));renderer.setSize(w,h,false)
  const vw=Math.max(22.0,Math.min(30,19*w/h+16));unit=w/vw;visible=h/unit
  camera.left=-vw/2;camera.right=vw/2;camera.top=visible/2;camera.bottom=-visible/2;camera.updateProjectionMatrix()
 }
@@ -41,51 +41,62 @@ function updateChunks(){
  for(let k=a;k<=b;k++)if(!chunks.has(k))chunks.set(k,buildChunk(scene,course[k]))
  for(const [k,ch] of chunks)if(k<a||k>b){ch.remove();chunks.delete(k)}
  for(const ch of chunks.values()){
-  for(const a of ch.actors)animateActor(a,clock)
+  for(const a of ch.actors){a.p.visible=Math.abs(ch.g.position.z+a.z-dist)<visible*.9+12;if(a.p.visible)animateActor(a,clock)}
   for(const [i,m] of ch.mobiles.entries())m.rotation.y=clock*(i%2?-.55:.55)+ch.g.position.z
-  for(const {o,p} of ch.moving)animateThing(o,p,clock,root().x,dist,broken.get(o.id),bounceTimes.get(o.id))
+  for(const {o,p} of ch.moving)animateThing(o,p,clock,root().x,dist,broken.get(o.id),bounceTimes.get(o.id),clock<rattleUntil)
   for(const {q,p} of ch.items){p.visible=!taken.has(q.id);const hill=q.onRide?ch.moving.find(a=>a.o.ride&&Math.abs(a.o.d-q.d)<=a.o.depth)?.o:null;p.position.y=(q.high?2.45:.60)+(hill?rideHeight(hill,q.d):0)+.15*Math.sin(clock*3+q.d);p.rotation.y=clock*.85}
 
  }
 }
 function reset(){
  id=team[attempt];puppet=rig(WIDTH);for(let i=0;i<6;i++){const type=startingPieceType(id,i);puppet.types[i]=type;if(i>=2)puppet.material(i,type,...fabrics[type].slice(2))}
- dist=clock=roll=target=pitch=air=grace=slow=0;acc=0;zero=null;drag=null;done=false;airDuration=.8;jumpReady=[0,0];particles=[];spent.clear();broken.clear();bounceTimes.clear();ride=null;displaySpeed=BASE_SPEED;boostUntil=0;boostFactor=1;zoneSeen=0;lastRideNotice=0;$('pal').textContent=cast[id][0]+' · '+(attempt+1)+'/3'
+ dist=clock=roll=target=pitch=air=grace=slow=0;acc=0;zero=null;drag=null;done=false;targetPitch=0;speedRatio=1;rattleUntil=0;motionType='';airDuration=.8;jumpReady=[0,0];particles=[];spent.clear();broken.clear();bounceTimes.clear();ride=null;displaySpeed=BASE_SPEED;boostUntil=0;boostFactor=1;zoneSeen=0;lastRideNotice=0;$('pal').textContent=cast[id][0]+' · '+(attempt+1)+'/3'
 }
 function start(){
  $('intro').close();$('result').close();reset();audio?.daycare?.();audio?.unlock();playing=true;done=false;last=performance.now()
  if(window.hugMotion?.choice==='tilt'){mode='tilt';$('tilt').textContent='Recenter'}else{mode='touch';$('tilt').textContent='Enable tilt'}
- announce('Follow the padded lane. Watch for moving toys!')
+ announce('Avoid crawling babies and watch for raised slippers!')
 }
 function root(){return puppet.bodies[puppet.solo?1:0].getPosition()}
 function burst(x,d,col){for(let k=0;k<10;k++)particles.push({x,d,t:clock,vx:(Math.random()-.5)*8,vz:(Math.random()-.5)*7,vy:1+Math.random()*4,col})}
 function jump(){if(!playing||done||air>.05||ride)return;const j=jumpReady.findIndex(t=>t<=clock);if(j<0){announce('Jump recharging');return}jumpReady[j]=clock+7.5;airDuration=.8;air=airDuration;audio?.fx('jump');puppet.plush.rate+=5}
 $('jump').onclick=jump
-function tiltButton(){if(mode==='tilt'&&performance.now()-tiltStamp<1700){zero=null;announce('Hold phone comfortably');return}
- const promise=window.hugMotion.request();$('tilt').textContent='Checking…';promise.then(ok=>{mode=ok?'tilt':'touch';zero=null;$('tilt').textContent=ok?'Recenter':'Enable tilt';if(!ok)announce('Touch controls available')})
+function tiltButton(){if(mode==='tilt'&&performance.now()-tiltStamp<1700){zero=null;target=targetPitch=0;announce('Hold phone comfortably');return}
+ const promise=window.hugMotion.request();$('tilt').textContent='Checking…';promise.then(ok=>{mode=ok?'tilt':'touch';zero=null;target=targetPitch=0;$('tilt').textContent=ok?'Recenter':'Enable tilt';if(!ok)announce('Touch controls available')})
 }
 $('tilt').onclick=tiltButton
-function sensor(kind,x,y,z){if(!playing||drag||window.hugMotion.choice!=='tilt'||![x,y,z].every(Number.isFinite))return;const now=performance.now();if(motionType!==kind&&now-tiltStamp<900)return;const angle=(screen.orientation?.angle??window.orientation??0)*Math.PI/180,s=x*Math.cos(angle)+y*Math.sin(angle),v=y*Math.cos(angle)-x*Math.sin(angle);if(!zero||motionType!==kind)zero=[s,v];motionType=kind;tiltStamp=now;mode='tilt';target=clamp((s-zero[0])*3.8);pitch=clamp((v-zero[1])*3.3);$('tilt').textContent='Recenter'}
+function sensor(kind,x,y,z){
+ if(!playing||drag||window.hugMotion?.choice!=='tilt'||![x,y,z].every(Number.isFinite))return
+ const now=performance.now();if(motionType&&motionType!==kind&&now-tiltStamp<900)return
+ const rad=Math.PI/180,angle=(screen.orientation?.angle??window.orientation??0)*rad
+ const side=Math.asin(clamp(x*Math.cos(angle)-y*Math.sin(angle)))/rad,up=Math.atan2(x*Math.sin(angle)+y*Math.cos(angle),z)/rad
+ if(!zero||motionType!==kind)zero=[side,up]
+ motionType=kind;tiltStamp=now;mode='tilt';const dead=d=>Math.sign(d)*Math.max(0,Math.abs(d)-1.4)
+ target=clamp(dead(side-zero[0])/19);targetPitch=clamp(dead((up-zero[1]+540)%360-180)/23);$('tilt').textContent='Recenter'
+}
 addEventListener('deviceorientation',e=>{if(e.beta==null||e.gamma==null)return;const b=e.beta*Math.PI/180,g=e.gamma*Math.PI/180;sensor('orientation',Math.sin(g)*Math.cos(b),Math.sin(b),Math.cos(g)*Math.cos(b))},{passive:true})
 addEventListener('devicemotion',e=>{const g=e.accelerationIncludingGravity;if(!g)return;const n=Math.hypot(g.x,g.y,g.z);if(n<7||n>13)return;const s=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'?-1:1;sensor('gravity',-s*g.x/n,s*g.y/n,s*g.z/n)},{passive:true})
 overlay.onpointerdown=e=>{if(!playing||done)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY};overlay.setPointerCapture(e.pointerId);target=0}
-overlay.onpointermove=e=>{if(drag?.id!==e.pointerId)return;target=clamp((e.clientX-drag.x)/Math.max(36,w*.15));pitch=clamp((drag.y-e.clientY)/110)}
-const release=e=>{if(drag?.id===e.pointerId){drag=null;target=pitch=0}}
+overlay.onpointermove=e=>{if(drag?.id!==e.pointerId)return;target=clamp((e.clientX-drag.x)/Math.max(36,w*.15));targetPitch=clamp((drag.y-e.clientY)/110)}
+const release=e=>{if(drag?.id===e.pointerId){drag=null;target=targetPitch=0}}
 overlay.onpointerup=overlay.onpointercancel=overlay.onlostpointercapture=release
-addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();jump()}if(e.key==='ArrowLeft')target=-1;if(e.key==='ArrowRight')target=1;if(e.key==='ArrowUp')pitch=.8;if(e.key==='ArrowDown')pitch=-.8})
-addEventListener('keyup',e=>{if(['ArrowLeft','ArrowRight'].includes(e.key))target=0;if(['ArrowUp','ArrowDown'].includes(e.key))pitch=0})
+addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();jump()}if(e.key==='ArrowLeft')target=-1;if(e.key==='ArrowRight')target=1;if(e.key==='ArrowUp')targetPitch=.8;if(e.key==='ArrowDown')targetPitch=-.8})
+addEventListener('keyup',e=>{if(['ArrowLeft','ArrowRight'].includes(e.key))target=0;if(['ArrowUp','ArrowDown'].includes(e.key))targetPitch=0})
 function finish(won){if(done)return;done=true;playing=false;audio?.result(won,!won&&attempt<2)
  $('outcome').textContent=won?'Little Sprouts cleared!':attempt<2?'Next pal to the rescue!':'Out of attempts'
- const medal=clock<=68?'Gold':clock<=88?'Silver':'Bronze';$('details').textContent=won?medal+' · '+timeText(clock)+' · '+stars+' stars · '+gifts+' presents · '+clues+'/3 clues (test only)':stars+' stars · '+gifts+' presents · '+clues+'/3 clues collected'
+ const medal=clock<=118?'Gold':clock<=148?'Silver':'Bronze';$('details').textContent=won?medal+' · '+timeText(clock)+' · '+stars+' stars · '+gifts+' presents · '+clues+'/3 clues (test only)':stars+' stars · '+gifts+' presents · '+clues+'/3 clues collected'
  portrait($('resultPal'),id,clock);$('again').textContent=won||attempt===2?'Play again':'Next up · '+cast[team[attempt+1]][0];$('result').showModal()
 }
 $('again').onclick=()=>{if(puppet.over&&attempt<2)attempt++;else{attempt=0;taken.clear();stars=gifts=clues=0}start()}
 function timeText(t){return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')}
 function step(dt){
- clock+=dt;air=Math.max(0,air-dt);roll+=(target-roll)*Math.min(1,dt*9);if(mode==='tilt'&&!drag&&performance.now()-tiltStamp>2200){mode='touch';target=pitch=0;$('tilt').textContent='Enable tilt'}
+ clock+=dt;air=Math.max(0,air-dt);roll+=(target-roll)*Math.min(1,dt*9);pitch+=(targetPitch-pitch)*Math.min(1,dt*10);if(mode==='tilt'&&!drag&&performance.now()-tiltStamp>2200){mode='touch';target=targetPitch=0;$('tilt').textContent='Enable tilt'}
  let lift=air>0?Math.sin((airDuration-air)/airDuration*Math.PI):0
  let p=root();const near=course.slice(Math.max(0,Math.floor((dist-12)/CHUNK)),Math.min(course.length,Math.floor((dist+19)/CHUNK)+1)),obstacles=near.flatMap(v=>v.things)
- let speed=(BASE_SPEED+pitch*4.5)*(clock<slow?.88:1)*(clock<boostUntil?boostFactor:1)
+ // Exact same forward/back response curve as the original game: neutral x1,
+ // forward tilt up to x4.30, backwards down to x0.45. Ease into speed.
+ const desired=1+pitch*(pitch>0?3.3:.55);speedRatio+=(desired-speedRatio)*(1-Math.exp(-dt*4))
+ let speed=BASE_SPEED*speedRatio*(clock<slow?.62:1)*(clock<boostUntil?boostFactor:1)
  // Each ride has a physical centerline and height shared with its rendered model.
  // The generous pickup window avoids missing the entrance at fast speeds.
  if(!ride){
@@ -97,7 +108,7 @@ function step(dt){
  }
  if(ride){
   const progress=rideProgress(ride,dist)
-  speed=Math.max(BASE_SPEED,speed)*rideBoost(ride,dist)
+  speed=clamp(speed,BASE_SPEED,BASE_SPEED*2.4)*rideBoost(ride,dist)
   if(ride.kind==='slide'&&progress>.38&&progress<.53&&clock-lastRideNotice>2){lastRideNotice=clock;audio?.fx('jump');burst(p.x,dist,'#ffed9d')}
  }
  dist+=dt*speed
@@ -108,7 +119,7 @@ function step(dt){
  }
  const zone=zoneAt(dist);if(zone!==zoneSeen){zoneSeen=zone;announce(rooms[zone])}
  const onRide=!!ride
- const collisionProps=obstacles.filter(o=>o.soft&&!broken.has(o.id)&&Math.abs(o.d-dist)<14&&!onRide).map(o=>({id:o.id,kind:o.kind,x:positionOf(o,clock).x/WIDTH,d:o.d,r:o.r,jumpable:true}))
+ const collisionProps=obstacles.filter(o=>o.soft&&!broken.has(o.id)&&!spent.has(o.id)&&Math.abs(o.d-dist)<14&&!onRide&&!(o.kind==='crawler'&&clock<rattleUntil)).map(o=>({id:o.id,kind:o.kind,x:positionOf(o,clock).x/WIDTH,d:o.d,r:o.r,jumpable:true}))
  puppet.syncScenery(collisionProps,dist,WIDTH,speed,dt,lift)
  // Slide lips/tunnel cushions gently guide the character down its lane, not a fixed screen animation.
  const steering=ride?clamp((rideX(ride,dist)-p.x)*.8+roll*.12):roll
@@ -130,6 +141,17 @@ function step(dt){
   }
   if(ride)continue
   const q=positionOf(o,clock)
+  if(o.kind==='crawler'){
+   if(clock>=rattleUntil&&lift<.39&&(impact?.id===o.id||Math.hypot(p.x-q.x,dist-p.y-o.d)<o.r+.95)){spent.add(o.id);slow=clock+1.05;audio?.fx('crash');burst(q.x,o.d,'#fbd0a6');announce('Baby traffic!');}
+   continue
+  }
+  if(o.kind==='stomper'){
+   if(clock<rattleUntil||!stompState(o,clock,dist-p.y).active||lift>.40||clock<grace)continue
+   // Broad slipper covers both attached legs near its marked floor target.
+   let hit=puppet.contact(q.x,dist-o.d,o.r+.27)
+   if(hit&&puppet.cut(hit)){spent.add(o.id);grace=clock+.72;audio?.fx('hurt');burst(q.x,o.d,'#ffe1be');announce('STOMP!');try{navigator.vibrate?.(42)}catch{};if(puppet.over){finish(false);return}}
+   continue
+  }
   if(o.soft){if(lift<.32&&(impact?.id===o.id||Math.hypot(p.x-q.x,dist-p.y-o.d)<o.r+.90)){
     spent.add(o.id);broken.set(o.id,clock);slow=clock+.36;audio?.fx('crash');burst(q.x,o.d,'#fbd0a6');announce(o.kind==='tower'?'TIMBER!':'Quack!');if(o.kind==='tower'){stars++;audio?.fx('star')}
    }continue}
@@ -149,6 +171,7 @@ function step(dt){
   if(q.kind==='star'){stars++;audio?.fx('star')}
   if(q.kind==='gift'){gifts++;audio?.fx('gift');announce('Present found!')}
   if(q.kind==='heart'){const i=[...puppet.loose].find(i=>i>=2);if(i!=null){puppet.attach(i,startingPieceType(id,i),...fabrics[id].slice(2));audio?.fx('repair');announce('A limb restored!')}}
+  if(q.kind==='rattle'){rattleUntil=clock+5.5;audio?.fx('star');announce('Rattle time! Babies distracted for 5 seconds.')}
   if(q.kind==='clue'){clues++;audio?.fx('storyKnock');announce(q.clue)}
  }
  if(dist>=LENGTH){dist=LENGTH;finish(true)}
@@ -167,6 +190,7 @@ function paint(){
   else{c.fillStyle=fabrics[id][1];c.beginPath();c.ellipse(0,-.55,i===1?1:.45,i===1?1:.66,0,0,7);c.fill()}
   c.restore()
  }
+ if(clock<rattleUntil){c.save();c.strokeStyle='#ffdf9a';c.lineWidth=2;c.globalAlpha=.72+.2*Math.sin(clock*10);c.beginPath();c.ellipse(sx,sy,unit*1.6,unit*2.1,0,0,Math.PI*2);c.stroke();c.restore()}
  if(ride||clock<boostUntil){c.save();c.lineCap='round';for(let i=0;i<7;i++){const a=(i-3)*.48,[x,y]=project(p.x+a,surface+.4,dist+1.8+(i%3)*.7);c.strokeStyle='rgba(255,236,178,'+(.28+i%3*.08)+')';c.lineWidth=2;c.beginPath();c.moveTo(x,y);c.lineTo(x+Math.sin(i)*5,y+unit*(1.0+(i%3)*.24));c.stroke()}c.restore()}
  particles=particles.filter(p=>clock-p.t<.9);for(const p of particles){const t=clock-p.t,[x,y]=project(p.x+p.vx*t,Math.max(0,p.vy*t-4*t*t),p.d+p.vz*t);c.save();c.globalAlpha=1-t/.9;c.fillStyle=p.col;c.translate(x,y);c.rotate(t*6+p.vx);c.fillRect(-2,-3,5,6);c.restore()}
  // Composite the plush into the 3D depth buffer while inside the tunnel, so the roof
@@ -175,12 +199,12 @@ function paint(){
  plushPlane.visible=!!inTunnel;overlay.style.opacity=inTunnel?'0':'1'
  if(inTunnel){const depth=new T.Vector3(p.x,surface+.65,dist-p.y).project(camera).z;plushPlane.position.set(0,0,depth).unproject(camera);plushPlane.quaternion.copy(camera.quaternion);plushPlane.scale.set(camera.right-camera.left,camera.top-camera.bottom,1);plushTexture.needsUpdate=true}
  renderer.render(scene,camera)
- $('speed').textContent=(displaySpeed/BASE_SPEED).toFixed(2)+'×';$('speed').classList.toggle('boost',displaySpeed>BASE_SPEED*1.20)
+ $('speed').textContent=(displaySpeed/BASE_SPEED).toFixed(2)+'×';$('speed').classList.toggle('boost',displaySpeed>BASE_SPEED*1.20);$('rattleStatus').hidden=clock>=rattleUntil;$('rattleStatus').textContent='Rattle · '+Math.ceil(Math.max(0,rattleUntil-clock))+'s'
  const k=zoneAt(dist);$('zone').textContent=rooms[k];$('timer').textContent=timeText(clock);$('score').textContent=stars+' ★ · '+gifts+' 🎁';$('progress').firstElementChild.style.width=(dist/LENGTH*100).toFixed(1)+'%';$('charges').textContent=jumpReady.map(v=>v<=clock?'●':Math.ceil(v-clock)+'s').join('  ')
  if(performance.now()>toastUntil)$('toast').classList.remove('show')
 }
 let previousPaint=0
-function frame(now){requestAnimationFrame(frame);if(document.hidden){last=now;acc=0;return}const dt=Math.min(.16,Math.max(0,(now-(last||now))/1000));last=now;if(playing){acc=Math.min(.17,acc+dt);while(acc>=STEP&&playing){step(STEP);acc-=STEP}}if(now-previousPaint>=32){previousPaint=now;if(!done)paint()}}
+function frame(now){requestAnimationFrame(frame);if(document.hidden){last=now;acc=0;return}const dt=Math.min(.48,Math.max(0,(now-(last||now))/1000));last=now;if(playing){acc=Math.min(.48,acc+dt);while(acc>=STEP&&playing){step(STEP);acc-=STEP}}if(now-previousPaint>=32){previousPaint=now;if(!done)paint()}}
 function openIntro(){try{setup();reset();paint();document.querySelectorAll('#introPals canvas').forEach(q=>{q.width=160;q.height=190;portrait(q,+q.dataset.id)});$('intro').showModal();requestAnimationFrame(frame)}catch(e){$('gate').close();alert('The 3D test needs WebGL support. Return to the main menu.');home()}}
 $('start').onclick=start
 if(safeGate())openIntro();else $('gate').showModal()
