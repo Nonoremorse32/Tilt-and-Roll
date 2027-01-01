@@ -1,12 +1,13 @@
 {
   "schema": 1,
-  "base": "2df31214ed5866f818047ff33737b3237986f19a",
-  "title": "Toolkit end-to-end smoke test — no gameplay changes",
+  "base": "1c6a1210049297e013e4eb8b75ee98236a7a872f",
+  "title": "Automatic live publication smoke test",
+  "publish": true,
   "changes": [
     {
       "op": "create",
-      "path": "docs/chat-update-smoke.txt",
-      "content": "This harmless note verifies the low-time Chat update workflow. Do not promote this smoke candidate solely for this note.\n"
+      "path": "docs/chat-publish-smoke.txt",
+      "content": "Automatic publication smoke test. No gameplay changes.\n"
     }
   ]
 }
