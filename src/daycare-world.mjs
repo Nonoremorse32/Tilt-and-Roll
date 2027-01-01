@@ -21,7 +21,7 @@ export function createCourse(seed=1731){
   const slide=(x=0,curve=0)=>{thing('slide',x,18,2.75,{ride:true,depth:11,curve});prize('gift',x,31.5,{high:true});prize('star',x,25,{onRide:true})}
   const tunnel=(x)=>{thing('tunnel',x,17,2.6,{ride:true,depth:7,curve:0});prize('gift',x,29)}
   const bounce=(x,z,high=true)=>{thing('bumper',x,z,1.9,{surface:true,depth:1.6});prize('star',x,z+4.5,{high})}
-  const pit=(side)=>{thing('pit',0,18,6.9,{scenery:true,depth:10.5});bounce(side*3.7,12);bounce(-side*2.6,22);prize('gift',-side*2.6,27,{high:true});prize('heart',side*5.8,30)}
+  const pit=(side)=>{thing('pit',0,18,6.9,{scenery:true,depth:10.5});prize('gift',-side*2.6,31);prize('heart',side*4.2,34)}
   if(k===0){thing('duck',4.2,22,1.0,{soft:true});prize('star',0,6);prize('star',0,14);prize('gift',-3,32)}
   if(k===1)slide(0,.65)
   if(k===2){thing('tower',-3.7,14,1.35,{soft:true});thing('duck',3.1,27,1.05,{soft:true})}
@@ -35,7 +35,7 @@ export function createCourse(seed=1731){
   if(k===10){tunnel(3.7);thing('duck',-3.9,20,1.15,{hazard:true})}
   if(k===11){bounce(-4,10);bounce(3,25);thing('tower',0,19,1.1,{soft:true})}
   if(k===12||k===14||k===16)pit(side)
-  if(k===13){thing('pit',0,16,6.9,{scenery:true,depth:8.5});bounce(0,12);bounce(4.0,22);prize('gift',4,27,{high:true})}
+  if(k===13){thing('pit',0,16,6.9,{scenery:true,depth:8.5});prize('gift',2,28)}
   if(k===15){tunnel(-3.2);bounce(4,26)}
   if(k===17||k===19||k===22){thing('crossing',0,20,1.1,{hazard:true});prize('gift',-side*4,31)}
   if(k===18){thing('tower',-3.6,10,1.3,{soft:true});thing('crossing',0,26,1.1,{hazard:true})}
@@ -86,7 +86,7 @@ export const daycareLevels=[
  {title:'A Mess to Make',area:'Arts & Crafts',rooms:['Crayon Corner','Finger Paint','Glitter Garden','Stamp Studio','Paper Parade'],chunks:38,gold:95,silver:115,tip:'Wet paint slides you sideways. Dodge rolling crayons and the giant stamp presses. Look for safe gaps.'},
  {title:'Hush, Little Ones',area:'Nap Time',rooms:['Pillow Fort','Dreamy Cribs','Moonlight Hall','Sleepy Sheep','Lights Out'],chunks:41,gold:95,silver:115,tip:'Watch the snoring gusts, avoid ringing alarm clocks and sneak past the sleepy babies. Bounce on pillows to cross danger.'}
 ]
-export function createLevelCourse(level=1,seed=1731){
+function draftCourse(level=1,seed=1731){
  if(level===1)return createRunCourse(seed).map(c=>({...c,level:1,banner:c.firstZone||c.k%3===1}))
  const profile=daycareLevels[level-1],random=rng(seed+level*1017),out=[]
  for(let k=0;k<profile.chunks;k++){
@@ -132,6 +132,45 @@ export function createLevelCourse(level=1,seed=1731){
  }
  return out
 }
+// The earlier missions use 76.5 viewport-heights at .319 heights/second:
+// 239.8 seconds at neutral tilt. 90 x 36 / 13.4 = 241.8s.
+// Keep the original rides and hazard sets intact, with quiet lanes between them.
+export const courseLengths=[89,90,88,92]
+export function createLevelCourse(level=1,seed=1731){
+ const draft=draftCourse(level,seed),n=courseLengths[level-1],slots=new Map(draft.map((c,i)=>[Math.round(i*(n-1)/(draft.length-1)),c])),out=[]
+ for(let k=0;k<n;k++){
+  const d=k*CHUNK,old=slots.get(k),zone=Math.min(4,Math.floor(k*5/n)),side=k%2?1:-1
+  const things=old?old.things.map(o=>({...o,d:d+o.d-old.d})):[],pickups=old?old.pickups.map(q=>({...q,d:d+q.d-old.d})):[],firstZone=k===0||Math.floor((k-1)*5/n)!==zone
+  // Do not park gifts on dangerous machinery, inside pits, or at the rail.
+  for(const q of pickups)if(q.kind==='gift'){q.x=clamp(q.x,-3.9,3.9);q.high=false;q.onRide=false
+   const clash=things.find(o=>Math.abs(o.d-q.d)<(o.depth||4)+3&&Math.abs(o.x-q.x)<o.r+1)
+   if(clash){q.d=d+34;q.x=clash.x>=0?-3.3:3.3}
+  }
+  if(!old){
+   // A visible central gift trail, not another row of damage hazards.
+   if(k%5===2||k%7===4)pickups.push({id:'bonus-gift-'+level+'-'+k,kind:'gift',x:[0,-3.1,2.8,0][k%4],d:d+17})
+   if(k%4===1)pickups.push({id:'bonus-heart-'+level+'-'+k,kind:'heart',x:side*2.4,d:d+23})
+   pickups.push({id:'bonus-star-'+level+'-'+k,kind:'star',x:side*2.1,d:d+7})
+  }
+  // Remove collision actors within a ride or a ball pit; they previously looked
+  // like floating/intersecting obstacles and caused invisible collisions.
+  const ride=things.find(o=>o.ride||o.kind==='pit')
+  const clear=ride?things.filter(o=>o===ride||Math.abs(o.d-ride.d)>ride.depth+3):things
+  // Low density but a distinct encounter rhythm in each environment.
+  if(!old&&k%6===3&&k>5){
+   const kind=level===1?'crawler':level===2?'bottle':level===3?'crayon':'snore'
+   clear.push({id:'breather-'+k,kind,x:side*3.4,d:d+25,r:kind==='snore'?4.2:1.25,phase:k*1.37,...(kind==='crawler'?{soft:true}:kind==='snore'?{effect:true,depth:3,dir:side}:{hazard:true})})
+  }
+  out.push({k,d,level,zone,things:clear,pickups,firstZone,final:k===n-1,expanded:true,banner:firstZone||k%5===2,extra:!old})
+ }
+ // Keep a measured, evenly spaced gift supply. First gift is in the middle
+ // of the opening safe lane; later gifts alternate sides without living at rails.
+ const all=out.flatMap(c=>c.pickups.filter(q=>q.kind==='gift')).sort((a,b)=>a.d-b.d),count=18+level%2
+ const keep=new Set(Array.from({length:count},(_,i)=>all[Math.round(i*(all.length-1)/(count-1))].id))
+ for(const c of out)c.pickups=c.pickups.filter(q=>q.kind!=='gift'||keep.has(q.id))
+ const first=out[0].pickups.find(q=>q.kind==='gift');if(first){first.x=0;first.d=13}
+ return out
+}
 export function stompState(o,t,d){
  const ahead=o.d-d,q=positionOf(o,t)
  // Readable distance-driven windup, even at full tilt speed. The foot stamps
@@ -159,7 +198,7 @@ const shadowGeo=new T.PlaneGeometry(1,1)
 function cloth(){if(weave||typeof document==='undefined')return weave;const cv=document.createElement('canvas');cv.width=cv.height=128;const c=cv.getContext('2d');c.fillStyle='#d6d5d1';c.fillRect(0,0,128,128);for(let y=0;y<128;y+=2)for(let x=0;x<128;x+=2){const a=170+Math.floor((Math.sin(17*x+31*y)+1)*40);c.fillStyle='rgb('+a+','+a+','+a+')';c.fillRect(x,y,1,2)}weave=new T.CanvasTexture(cv);weave.wrapS=weave.wrapT=T.RepeatWrapping;weave.repeat.set(18,18);return weave}
 function rugMaterial(color){const key='rug'+color;if(!mats.has(key))mats.set(key,new T.MeshStandardMaterial({color,roughness:1,map:cloth(),bumpMap:cloth(),bumpScale:.025}));return mats.get(key)}
 function flatShadow(g,x,z,w,d){const a=ball(g,0xbab1ad,x,.063,z,w,.022,d);a.material=rugMaterial(0xaab7ad);return a}
-function mat(c){if(!mats.has(c))mats.set(c,new T.MeshStandardMaterial({color:c,roughness:.87}));return mats.get(c)}
+function mat(c){if(!mats.has(c))mats.set(c,new T.MeshStandardMaterial({color:c,roughness:.67}));return mats.get(c)}
 function mesh(g,kind,c,x,y,z,a,b,d,rot=0){const m=new T.Mesh(geo[kind],mat(c));m.position.set(x,y,z);m.scale.set(a,b,d);m.rotation.z=rot;g.add(m);return m}
 const box=(g,c,x,y,z,a,b,d)=>mesh(g,'box',c,x,y,z,a,b,d)
 const round=(g,c,x,y,z,a,b,d)=>mesh(g,'round',c,x,y,z,a,b,d)
@@ -250,16 +289,16 @@ function slideModel(p,o){
  sign(p,'CLOUD SLIDE',0,4.5,-3.2,4.25,.73,0,'#fff0cf')
 }
 function tunnelModel(p,o){
- const r=2.5
+ const roof=group(p);const r=2.5
  round(p,0xc8b1e2,0,.13,0,r*2,.26,2*o.depth+.5)
  for(let j=0;j<=8;j++){
-  const z=-o.depth+2*o.depth*j/8,m=mesh(p,'arch',colors[j%5],0,.25,z,r,r,r*.82);m.rotation.z=0
+  const z=-o.depth+2*o.depth*j/8,m=mesh(roof,'arch',colors[j%5],0,.25,z,r,r,r*.82);m.rotation.z=0
   for(const side of [-1,1])round(p,colors[j%5],side*2.35,.3,z,.55,.60,.58)
  }
- for(let j=0;j<7;j++)for(let a=0;a<10;a++){const ang=(a+.5)*Math.PI/10,z=-o.depth+(j+.5)*2*o.depth/7;const col=j%2?0xb49ed3:0x88c9be,tile=round(p,col,Math.cos(ang)*2.47,.25+Math.sin(ang)*2.47,z,.79,.14,1.45);tile.rotation.z=ang-Math.PI/2;const key='tunnelroof'+col;if(!mats.has(key))mats.set(key,new T.MeshStandardMaterial({color:col,transparent:true,opacity:.35,depthWrite:false,roughness:.5}));tile.material=mats.get(key)}
+ for(let j=0;j<7;j++)for(let a=0;a<10;a++){const ang=(a+.5)*Math.PI/10,z=-o.depth+(j+.5)*2*o.depth/7;const col=j%2?0xb49ed3:0x88c9be,tile=round(roof,col,Math.cos(ang)*2.47,.25+Math.sin(ang)*2.47,z,.79,.14,1.45);tile.rotation.z=ang-Math.PI/2;const key='tunnelroof'+col;if(!mats.has(key))mats.set(key,new T.MeshStandardMaterial({color:col,roughness:.65}));tile.material=mats.get(key)}
  for(const side of [-1,1]){tube(p,[[-0+side*2.45,.36,-o.depth],[side*2.45,.36,0],[side*2.45,.36,o.depth]],.19,0xffdcaa)}
  for(let i=0;i<5;i++){const q=round(p,0xffedb7,0,.28,-o.depth+1.5+i*2.7,1.6,.05,.28);q.rotation.y=.12}
- sign(p,'ZOOM TUNNEL',0,3.15,-o.depth,4.4,.72,0,'#fff4db')
+ sign(roof,'ZOOM TUNNEL',0,3.15,-o.depth,4.4,.72,0,'#fff4db');batch(roof);roof.traverse(m=>{if(m.isMesh)m.layers.enable(1)})
 }
 function ballPit(p,o){
  round(p,0x93c9cf,0,.08,0,14.5,.24,2*o.depth+1.0)
@@ -278,10 +317,15 @@ function ballPit(p,o){
  }
 }
 function bumper(p,o){
- const base=round(p,0x9f7daf,0,.12,0,3.85,.24,3.4)
- const b=group(p,0,.18,0);ball(b,0xf5c477,0,.86,0,1.62,.88,1.37);ball(b,0xffe9bb,-.38,1.26,.12,.70,.20,.68)
- for(const q of [-1,1])ball(b,0x775c77,q*.35,1.41,.40,.12,.075,.07)
- ball(b,0xe28f9e,0,1.32,.64,.13,.07,.045)
+ const r=o.r||1.9
+ if(o.kind==='pillow'){
+  const b=group(p,0,.20,0);round(b,0xccb6e9,0,.21,0,r*1.9,.58,o.depth*1.9);round(b,0xf4dcf0,0,.48,0,r*1.72,.17,o.depth*1.7);for(const a of [-1,1])for(const z of [-1,1])ball(b,0xffda86,a*r*.8,.40,z*o.depth*.78,.16,.11,.16);p.userData.bounceBall=b;return
+ }
+ for(let i=0;i<6;i++){let a=i*Math.PI/3,x=Math.cos(a)*r*.77,z=Math.sin(a)*o.depth*.77;round(p,0x745c91,x,.20,z,.22,.40,.22);round(p,0xa291bf,x,.06,z,.45,.12,.45)}
+ const b=group(p,0,.48,0);cyl(b,0x41465b,0,0,0,r*.83,.17,o.depth*.83)
+ const ring=mesh(b,'torus',0xef95b3,0,.02,0,r*.92,o.depth*.92,.83);ring.rotation.x=Math.PI/2
+ for(let j=0;j<16;j++){const a=j*Math.PI/8,x=Math.cos(a),z=Math.sin(a);const spring=round(b,0xffe2b2,x*r*.83,.023,z*o.depth*.83,.16,.07,.29);spring.rotation.y=Math.PI/2-a}
+ const cross=round(b,0xd6d9e6,0,.095,0,.12,.04,.70);round(b,0xd6d9e6,0,.096,0,.70,.04,.12)
  p.userData.bounceBall=b
 }
 function duck(p,col=0xffcb77){
@@ -400,9 +444,9 @@ function buildThing(g,o){const p=group(g,o.x,0,o.d)
   for(let j=0;j<3;j++)for(const side of [-1,1]){const a=round(p,0xffedb6,side*.50,.17,-o.depth-1.0-j*1.05,.17,.06,1.02);a.rotation.y=side*.72}
  }
  if(o.kind==='slide'){slideModel(p,o);batch(p)}
- else if(o.kind==='tunnel'){tunnelModel(p,o);batch(p)}
+ else if(o.kind==='tunnel'){tunnelModel(p,o)}
  else if(o.kind==='pit')ballPit(p,o)
- else if(o.kind==='bumper'||o.kind==='pillow'){bumper(p,o);if(o.kind==='pillow'){p.userData.bounceBall.scale.y=.65;round(p,0xc3afd9,0,.46,0,3.15,.56,2.65);for(const side of [-1,1])ball(p,0xffddaa,side*1.15,.76,0,.16,.11,.16)}}
+ else if(o.kind==='bumper'||o.kind==='pillow'){bumper(p,o);}
  else if(o.kind==='crossing')trainConvoy(p)
  else if(o.kind==='duck')duck(p,o.hazard?0xf6a2af:0xffce77)
  else if(o.kind==='tower')tower(p,o)
@@ -423,9 +467,9 @@ export function animateThing(o,p,t,playerX,d,hitAt,bounceAt,distracted=false){
    const gap=Math.hypot(e.x-playerX,o.d+e.z-d)
    if(t<prev){e.x=e.homeX??e.x;e.z=e.homeZ??e.z;e.active=e.escaped=false;e.vx=e.vy=e.vz=0;e.y=e.r*.58+.12}
    if(e.homeX===undefined){e.homeX=e.x;e.homeZ=e.z}
-   if(inside&&!e.active&&!e.escaped&&gap<2.8&&launched<9&&dt>0){
-    launched++;e.active=true;const direction=Math.sign(e.x||playerX||1)
-    e.vx=direction*(5.5+Math.abs(Math.sin(e.phase))*5.5);e.vy=5+Math.abs(Math.cos(e.phase))*4;e.vz=(e.z+o.d-d)*1.8+2
+   if(inside&&!e.active&&!e.escaped&&gap<1.7&&launched<2&&dt>0&&t-(p.userData.lastLaunch??-10)>.085){
+    launched++;p.userData.lastLaunch=t;e.active=true;const direction=Math.sign(e.x||playerX||1)
+    e.vx=direction*(3.2+Math.abs(Math.sin(e.phase))*2.1);e.vy=2.3+Math.abs(Math.cos(e.phase))*2.3;e.vz=(e.z+o.d-d)*.8+1
    }
    if(e.active){
     e.vy-=10.8*dt;e.x+=e.vx*dt;e.z+=e.vz*dt;e.y+=e.vy*dt
@@ -451,7 +495,7 @@ export function animateThing(o,p,t,playerX,d,hitAt,bounceAt,distracted=false){
  if(o.kind==='duck'){const q=positionOf(o,t);p.position.set(q.x,q.y,o.d);p.rotation.y=q.angle;p.rotation.z=.10*Math.sin(t*9+o.phase);p.userData.key.rotation.z=t*3;if(hitAt!==undefined){const u=Math.min(1,t-hitAt);p.position.x=q.x+Math.sign(q.x||1)*u*3;p.rotation.z=u*2}}
 }
 function pickup(g,q){const p=group(g,q.x,q.high?2.6:.6,q.d)
- if(q.kind==='gift'){box(p,0xd58cb5,0,.45,0,1.08,.9,1.08);box(p,0xffcf82,0,.94,0,1.19,.16,1.19);box(p,0xffe7ad,0,.46,0,.2,.95,1.10);box(p,0xffe7ad,0,.46,0,1.1,.95,.18);for(const s of [-1,1])ball(p,0xffe7ad,s*.22,1.13,0,.25,.12,.15,s*.5)}
+ if(q.kind==='gift'){round(p,0xe05b81,0,.65,0,1.65,1.30,1.65);round(p,0xf58aa9,0,1.34,0,1.83,.29,1.83);round(p,0xffd573,0,.72,0,.32,1.5,1.85);round(p,0xffd573,0,.72,0,1.85,1.5,.32);for(const s of [-1,1]){const a=mesh(p,'torus',0xffe8a3,s*.36,1.71,0,.43,.31,.27);a.rotation.z=s*.30;round(p,0xf8bb61,s*.32,1.46,.28,.29,.07,.57)}ball(p,0xffe8a3,0,1.65,0,.18,.19,.17);const glow=mesh(p,'torus',0xffe5a4,0,-.38,0,1.14,1.14,.24);glow.rotation.x=Math.PI/2;glow.material=new T.MeshBasicMaterial({color:0xffe5a4,transparent:true,opacity:.65,depthWrite:false})}
  else if(q.kind==='star'){const z=new T.Shape();for(let i=0;i<10;i++){const a=i*Math.PI/5+Math.PI/2,r=i%2?.27:.61;z[i?'lineTo':'moveTo'](Math.cos(a)*r,Math.sin(a)*r)}z.closePath();const a=new T.Mesh(new T.ExtrudeGeometry(z,{depth:.15,bevelEnabled:true,bevelSize:.045,bevelThickness:.04,bevelSegments:1,steps:1}),mat(0xffd36a));a.position.y=.3;p.add(a)}
  else if(q.kind==='rattle'){const a=group(p,0,.35,0);a.rotation.z=-.38;round(a,0x9ecdc4,0,.12,0,.25,.86,.25);ball(a,0xffc883,0,.70,0,.46,.46,.46);for(const side of [-1,1])ball(a,0xeaaac1,side*.25,.70,.21,.14,.15,.13);const ring=mesh(a,'torus',0xb69bd4,0,-.34,0,.28,.28,.28);ring.rotation.x=Math.PI/2}
  else if(q.kind==='heart'){ball(p,0xf68cae,-.20,.46,0,.31,.31,.24);ball(p,0xf68cae,.20,.46,0,.31,.31,.24);mesh(p,'cone',0xf68cae,0,.14,0,.46,.59,.24,Math.PI)}
@@ -614,7 +658,7 @@ export function animateActor(a,t){
 }
 const babyBanners=['TUMMY TIME','LITTLE STEPS','NAP CLUB','BOTTLE BREAK','PLAY NICE','TINY TOES','SWEET DREAMS','MILK & COOKIES']
 function nurseryBanner(g,k,zone,level=1){
- const p=group(g,0,3.15,18),col=colors[(k+zone)%5]
+ const p=group(g,0,2.3,18),col=colors[(k+zone)%5]
  for(const side of [-1,1]){round(p,0xc89e83,side*12.0,1.2,0,.30,8.2,.32);ball(p,col,side*12,5.35,0,.31,.31,.31)}
  const curve=[];for(let j=0;j<=16;j++){const x=-12+j*1.5;curve.push([x,4.95+.055*Math.abs(x),0])}
  tube(p,curve,.055,0xe1b88a)
@@ -777,12 +821,41 @@ function sleepyStation(g,x,z,side,zone,k,actors){const p=group(g,x,0,z);p.rotati
  else{napBed(g,x,z,side,k);const a=miniPal(g,x,z+.15,colors[(zone+k)%5],1);a.scale.setScalar(.82);a.rotation.x=-Math.PI/2;a.position.y=.79;actors.push({p:a,z:z+.15,phase:k,kind:'sleep',baseY:.79})}
  moonLamp(g,x+side*1.20,z-2.02,side)
 }
+function sideLandmark(g,x,z,side,level,zone,k){
+ const p=group(g,x,0,z);p.rotation.y=-side*Math.PI/2
+ if(level===1){
+  if(zone===0||zone===1){cubFort(p,zone,k)}
+  else if(zone===2){round(p,0x77b8c7,0,.22,0,3.8,.42,3.5);for(let j=0;j<16;j++)ball(p,colors[j%5],(j%4-1.5)*.76,.48+Math.sin(j)*.1,(Math.floor(j/4)-1.5)*.73,.42,.42,.42)}
+  else if(zone===3){const a=train(p,0,.05,0);a.scale.setScalar(1.7)}
+  else {round(p,0x9b7eaf,0,.20,0,3.6,.40,3.2);round(p,0xd692aa,0,1.8,-1.25,3.6,3.6,.19);for(const a of [-1,1])for(let i=0;i<4;i++)round(p,0xa65987,a*(1.65-i*.16),1.75,-1.07,.30,3.5,.24);sign(p,'SHOW TIME',0,3.7,-1.04,3.5,.7)}
+ }else if(level===2){
+  // A real dining table, plates, cups, and four high-backed chairs.
+  cyl(p,0xe7a568,0,.92,0,1.38,.22,1.38);cyl(p,0xbb785a,0,.47,0,.23,.95,.23)
+  for(let j=0;j<3;j++){const a=j*2.094,x=Math.cos(a)*.91,z=Math.sin(a)*.91;cyl(p,0xfff0cf,x,1.06,z,.38,.075,.38);ball(p,0xd69c5b,x,1.13,z,.24,.07,.24);bottleProp(p,x*.53,1.06,z*.53,colors[j],.48)}
+  for(const d of [-1,1]){const c=group(p,0,0,d*1.7);round(c,0xe695a1,0,.48,0,1.0,.18,.85);round(c,0xe695a1,0,.94,d*.37,1.0,.90,.18);for(const a of [-1,1])for(const b of [-1,1])round(c,0xb78871,a*.35,.22,b*.28,.13,.44,.13)}
+ }else if(level===3){
+  // Oversized real easel plus palette and paint jars.
+  for(const a of [-1,1]){const f=round(p,0xbf8a68,a*.96,1.55,-.2,.17,3.1,.19);f.rotation.z=-a*.13}
+  const board=group(p,0,1.95,0);board.rotation.x=-.23;round(board,0xb98768,0,0,0,2.55,2.30,.20);round(board,0xfff2d7,0,0,.13,2.34,2.07,.075);for(let j=0;j<7;j++)ball(board,colors[j%5],Math.sin(j*2)*.72,Math.cos(j*1.4)*.68,.19,.28,.22,.045)
+  round(p,0xdfae81,0,.69,.25,2.6,.14,.90);for(let j=0;j<5;j++){const a=(j-2)*.46;cyl(p,colors[j],a,.96,.28,.19,.44,.19);cyl(p,0xffe3b5,a,1.20,.28,.20,.08,.20)}
+ }else{
+  // Crib: slats, recessed mattress, folded quilt and mobile.
+  round(p,0xb59ac9,0,.20,0,3.30,.40,3.25);round(p,0xffe4cb,0,.54,0,2.85,.30,2.84);round(p,0xa79bd8,0,.73,.55,2.72,.15,1.64).material=rugMaterial(0xa79bd8)
+  for(const a of [-1,1]){for(let j=0;j<8;j++)round(p,0xe5c1a0,a*1.58,1.06,(j-3.5)*.41,.11,1.23,.12);round(p,0xf4d2b2,a*1.58,1.71,0,.22,.20,3.45)}
+  for(const a of [-1,1]){round(p,0xb58fbc,0,1.04,a*1.58,3.30,1.40,.22);round(p,0xe9c8bc,0,1.76,a*1.58,3.42,.16,.25)}
+  ball(p,0xffeed3,0,.81,-.82,.84,.23,.55);cyl(p,0xf1c98c,-1.39,2.45,0,.09,1.55,.09);round(p,0xf1c98c,-.78,3.18,0,1.3,.10,.10);for(let j=0;j<3;j++){round(p,0xf9dcae,-1.24+j*.45,2.92,0,.035,.50,.035);ball(p,colors[j],-1.24+j*.45,2.59,0,.22,.21,.21)}
+ }
+}
+function cubFort(p,zone,k){
+ round(p,0xf5bc86,0,.22,0,3.6,.44,3.6);for(const a of [-1,1]){castleTurret(p,a*1.25,-.7,colors[(k+zone+2)%5]);round(p,0xf5c68e,a*1.45,.85,.99,.55,1.7,1.8)}round(p,0xc38db8,0,1.99,-.65,2.1,.45,1.1);for(let i=0;i<4;i++)round(p,0xf8d89d,0,.14+i*.16,1.7-i*.35,1.8,.22,1.2)
+}
 function featureRooms(g,decor,k,zone,level,actors,mobiles){
  for(const side of [-1,1]){
-  const x=side*10.35,col=colors[(k+zone+(side===1?2:0))%5]
+  const x=side*10.15,col=colors[(k+zone+(side===1?2:0))%5]
   for(let j=0;j<3;j++){
-   const z=6+j*12,variant=(k+j+(side===1?1:0))%3;contactShadow(decor,x,z,4.0,5.5)
+   const z=6+j*12+(side===1?1.1:-.7)*Math.sin(k*2+j),variant=(k*7+j*3+(side===1?2:0)+Math.floor(k/3))%3;contactShadow(decor,x,z,5.2,7.1)
    // Three alternative set pieces in EACH room: every side bay reads as a little scene.
+   if(j===1&&(k+zone+(side===1?2:0))%3!==0){sideLandmark(decor,x,z,side,level,zone,k);continue}
    if(level===1){
     if(zone===0){if(variant===0)dollHouse(decor,x,z,side,zone);else if(variant===1)cupboard(decor,x,z,side,col,1);else{toyCounter(decor,x,z,side,zone,k);balloonCluster(decor,x+side*.95,z+2.6,k%5)}}
     else if(zone===1){if(variant===0){castleTurret(decor,x,z,col);castleTurret(decor,x+side*.55,z+2.35,0xf6bb93)}else if(variant===1)tent(decor,x,z,col,side);else dollHouse(decor,x,z,side,zone)}
@@ -809,8 +882,8 @@ export function buildChunk(scene,data){
  richWalls(decor,k,zone,level)
  featureRooms(g,decor,k,zone,level,actors,mobiles)
  if(k===0){box(decor,0xe8c5a4,0,-.12,-10,27,.25,20);worldFloor(decor,level,zone,k,-10,20);for(const side of [-1,1])box(decor,walls[zone],side*12.65,1.85,-10,.50,3.7,20)}
- if(data.expanded?data.firstZone:k===0||zoneAt(d-1)!==zone)entryArch(decor,zone,k,data.level||1)
- if(data.expanded&&k%3===1&&!data.firstZone)nurseryBanner(decor,k,zone,data.level||1)
+ const overhead=group(g);if(data.firstZone)entryArch(overhead,zone,k,level)
+ if(data.banner&&!data.firstZone)nurseryBanner(overhead,k,zone,level);batch(overhead);overhead.traverse(m=>{if(m.isMesh)m.layers.enable(1)})
  if(data.expanded?data.final:k===27){
   for(const side of [-1,1]){round(decor,0xcda4c3,side*9.1,2.1,35,9.8,4.2,.8);round(decor,0xf7c89f,side*4.2,2.25,35,.72,4.5,1.03)}
   round(decor,0xcf9cae,0,4.45,35,9.2,.7,.76);sign(decor,'PICK-UP • EXIT',0,4.45,35.45,8,.83)

@@ -7,8 +7,8 @@ import {WIDTH,CHUNK,daycareLevels,createLevelCourse,positionOf,stompState,buildC
 const $=id=>document.getElementById(id),overlay=$('plush'),c=overlay.getContext('2d'),world=$('world'),audio=window.plushAudio
 const level=Math.max(1,Math.min(4,Number(new URLSearchParams(location.search).get('level'))||1))|0,profile=daycareLevels[level-1],course=createLevelCourse(level),LENGTH=course.length*CHUNK,rooms=profile.rooms,zoneAt=d=>course[Math.max(0,Math.min(course.length-1,Math.floor(d/CHUNK)))].zone
 const clamp=(x,a=-1,b=1)=>Math.max(a,Math.min(b,x)),team=[0,1,3],chunks=new Map(),taken=new Set(),spent=new Set(),broken=new Map(),bounceTimes=new Map()
-let renderer,scene,camera,w=1,h=1,dpr=1,unit=1,visible=40,dist=0,clock=0,attempt=0,id=0,puppet,playing=false,done=false,last=0,acc=0,roll=0,target=0,pitch=0,targetPitch=0,speedRatio=1,rattleUntil=0,drag=null,tiltStamp=0,zero=null,air=0,airDuration=.8,jumpReady=[0,0],grace=0,slow=0,stars=0,gifts=0,clues=0,toastUntil=0,particles=[],clueNotes=[],lastWall=-5,zoneSeen=0,ride=null,boostUntil=0,boostFactor=1,lastRideNotice=0,displaySpeed=13.4
-const viewPoint=new T.Vector3(),sceneOffset=23,BASE_SPEED=13.4,STEP=1/90
+let renderer,scene,camera,plushScene,plushPlane,plushTexture,w=1,h=1,dpr=1,unit=1,visible=40,dist=0,clock=0,attempt=0,id=0,puppet,playing=false,done=false,last=0,acc=0,roll=0,target=0,pitch=0,targetPitch=0,speedRatio=1,rattleUntil=0,drag=null,tiltStamp=0,zero=null,air=0,airDuration=.8,jumpReady=[0,0],grace=0,slow=0,stars=0,gifts=0,clues=0,toastUntil=0,particles=[],clueNotes=[],lastWall=-5,zoneSeen=0,ride=null,boostUntil=0,boostFactor=1,lastRideNotice=0,displaySpeed=13.4
+const viewPoint=new T.Vector3(),sceneOffset=19,BASE_SPEED=13.4,STEP=1/90
 let mode='touch',motionType=''
 function safeGate(){try{return sessionStorage.getItem('hug.test.access')==='yes'}catch{return false}}
 function home(){location.href='./'}
@@ -20,21 +20,27 @@ function setup(){
  $('area').textContent=profile.area;$('levelTitle').textContent=profile.title;$('levelLabel').textContent='HUG & STITCH · '+(10+level);$('levelTip').textContent=profile.tip;$('testNote').textContent='Mission 3 · Level '+level+' · Test mode. Your shop save will not change.';document.title=profile.title+' · Hug & Stitch'
  scene=new T.Scene();scene.background=new T.Color(0xe7c7bb);scene.fog=new T.Fog(0xe7c7bb,56,100)
  renderer=new T.WebGLRenderer({canvas:world,antialias:true,powerPreference:'high-performance'});renderer.outputColorSpace=T.SRGBColorSpace
- renderer.toneMapping=T.NeutralToneMapping??T.ACESFilmicToneMapping;renderer.toneMappingExposure=level===4?.93:1.00
- scene.add(new T.HemisphereLight(level===4?0xe0d4ff:0xfff4e0,level===4?0x66638f:0xa68b99,.96));const sun=new T.DirectionalLight(level===4?0xe1cafb:0xffe4c9,level===4?1.35:1.67);sun.position.set(-9,23,12);scene.add(sun);const fill=new T.DirectionalLight(0xe3d9ff,.25);fill.position.set(12,9,-10);scene.add(fill)
+ renderer.toneMapping=T.NeutralToneMapping??T.ACESFilmicToneMapping;renderer.toneMappingExposure=level===4?.98:1.06
+ scene.add(new T.HemisphereLight(level===4?0xe0d4ff:0xfff4e0,level===4?0x575072:0x94747e,.63));const sun=new T.DirectionalLight(level===4?0xe1cafb:0xffe4c9,level===4?2.05:2.35);sun.position.set(-13,17,10);scene.add(sun);const fill=new T.DirectionalLight(0xe3d9ff,.35);fill.position.set(12,9,-10);scene.add(fill)
  camera=new T.OrthographicCamera(-12,12,12,-12,.1,150)
+ // One permanent sprite pass. AlwaysDepth writes sprite depth so that only real
+ // foreground geometry closer to the camera can cover it. Never switch DOM opacity.
+ plushScene=new T.Scene();plushTexture=new T.CanvasTexture(overlay);plushTexture.colorSpace=T.SRGBColorSpace
+ plushPlane=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:plushTexture,transparent:true,alphaTest:.035,depthFunc:T.AlwaysDepth,depthTest:true,depthWrite:true,toneMapped:false}))
+ plushPlane.frustumCulled=false;plushScene.add(plushPlane)
+ overlay.style.setProperty('opacity','0','important')
  resize()
 }
 function resize(){
  w=innerWidth;h=innerHeight;dpr=Math.min(1.8,devicePixelRatio||1);overlay.width=Math.round(w*dpr);overlay.height=Math.round(h*dpr)
  if(!renderer)return
- renderer.setPixelRatio(Math.min(1,dpr,Math.sqrt(330000/(w*h))));renderer.setSize(w,h,false)
- const vw=Math.max(24.8,Math.min(29.0,19*w/h+17));unit=w/vw;visible=h/unit
+ renderer.setPixelRatio(Math.min(1.35,dpr,Math.sqrt(660000/(w*h))));renderer.setSize(w,h,false)
+ const vw=Math.max(25.4,Math.min(29.5,19*w/h+17));unit=w/vw;visible=h/unit
  camera.left=-vw/2;camera.right=vw/2;camera.top=visible/2;camera.bottom=-visible/2;camera.updateProjectionMatrix()
 }
 window.addEventListener('resize',resize)
 function placeCamera(){
- const center=dist+visible*.19/.66;camera.position.set(0,sceneOffset,center+25);camera.lookAt(0,0,center);camera.updateMatrixWorld()
+ const center=dist+visible*.19/(sceneOffset/Math.hypot(sceneOffset,25));camera.position.set(0,sceneOffset,center+25);camera.lookAt(0,0,center);camera.updateMatrixWorld()
 }
 function project(x,y,z){viewPoint.set(x,y,z).project(camera);return [(viewPoint.x+1)*w/2,(1-viewPoint.y)*h/2]}
 function updateChunks(){
@@ -127,7 +133,7 @@ function step(dt){
  }
  const zone=zoneAt(dist);if(zone!==zoneSeen){zoneSeen=zone;announce(rooms[zone])}
  const onRide=!!ride
- const collisionProps=obstacles.filter(o=>o.soft&&!broken.has(o.id)&&!spent.has(o.id)&&Math.abs(o.d-dist)<14&&!onRide&&!(o.kind==='crawler'&&clock<rattleUntil)).map(o=>({id:o.id,kind:o.kind,x:positionOf(o,clock).x/WIDTH,d:o.d,r:o.r,jumpable:true}))
+ const collisionProps=obstacles.filter(o=>o.soft&&!broken.has(o.id)&&!spent.has(o.id)&&Math.abs(o.d-dist)<14&&!onRide&&!(o.kind==='crawler'&&clock<rattleUntil)).map(o=>({id:o.id,kind:o.kind,x:positionOf(o,clock).x/WIDTH,d:o.d,...(o.kind==='crawler'?{rx:o.r*1.25,ry:o.r*.83}:{r:o.r*.82}),jumpable:true}))
  puppet.syncScenery(collisionProps,dist,WIDTH,speed,dt,lift)
  // Slide lips/tunnel cushions gently guide the character down its lane, not a fixed screen animation.
  const steering=ride?clamp((rideX(ride,dist)-p.x)*.8+roll*.12):clamp(roll+surfacePush)
@@ -143,14 +149,14 @@ function step(dt){
   if(spent.has(o.id)||Math.abs(o.d-dist)>5||o.ride||o.scenery||o.effect)continue
   if(o.surface){
    if(!ride&&lift<.50&&onSurface(o,p.x,dist-p.y)){
-    spent.add(o.id);bounceTimes.set(o.id,clock);airDuration=1.08;air=airDuration;boostUntil=clock+1.15;boostFactor=1.17;puppet.plush.rate+=7;audio?.fx('jump');burst(o.x,o.d,'#ffdf87');announce(o.kind==='pillow'?'Pillow bounce!':'Ball bounce! Free leap + speed!')
+    spent.add(o.id);bounceTimes.set(o.id,clock);airDuration=1.12;air=airDuration;boostUntil=clock+1.15;boostFactor=1.19;puppet.plush.rate+=7;audio?.fx('jump');burst(o.x,o.d,'#ffdf87');announce(o.kind==='pillow'?'Pillow bounce!':'Ball bounce! Free leap + speed!')
    }
    continue
   }
   if(ride)continue
   const q=positionOf(o,clock)
   if(o.kind==='crawler'){
-   if(clock>=rattleUntil&&lift<.39&&(impact?.id===o.id||Math.hypot(p.x-q.x,dist-p.y-o.d)<o.r+.95)){spent.add(o.id);slow=clock+1.05;audio?.fx('crash');burst(q.x,o.d,'#fbd0a6');announce('Baby traffic!');}
+   if(clock>=rattleUntil&&lift<.39&&(impact?.id===o.id||puppet.contact(q.x,dist-o.d,o.r*.92))){spent.add(o.id);slow=clock+1.05;audio?.fx('crash');burst(q.x,o.d,'#fbd0a6');announce('Baby traffic!');}
    continue
   }
   if(o.kind==='stomper'||o.kind==='stamp'){
@@ -160,7 +166,7 @@ function step(dt){
    if(hit&&puppet.cut(hit)){spent.add(o.id);grace=clock+.72;audio?.fx('hurt');burst(q.x,o.d,'#ffe1be');announce(o.kind==='stomper'?'STOMP!':'STAMP!');try{navigator.vibrate?.(42)}catch{};if(puppet.over){finish(false);return}}
    continue
   }
-  if(o.soft){if(lift<.32&&(impact?.id===o.id||Math.hypot(p.x-q.x,dist-p.y-o.d)<o.r+.90)){
+  if(o.soft){if(lift<.32&&(impact?.id===o.id||puppet.contact(q.x,dist-o.d,o.r*.80))){
     spent.add(o.id);broken.set(o.id,clock);slow=clock+.36;audio?.fx('crash');burst(q.x,o.d,'#fbd0a6');announce(o.kind==='tower'?'TIMBER!':'Quack!');if(o.kind==='tower'){stars++;audio?.fx('star')}
    }continue}
   if(lift>.32||q.y>1.6||clock<grace)continue
@@ -169,11 +175,14 @@ function step(dt){
    for(const a of [-1.5,-.7,.1,.9,1.7,2.5,3.3]){hit=puppet.contact(q.x+a*Math.cos(q.angle),dist-o.d+a*Math.sin(q.angle),.72);if(hit)break}
   }else if(o.kind==='sweeper'){
    for(let a=-2.7;a<=2.7;a+=.35){hit=puppet.contact(q.x+a*Math.cos(q.angle),dist-o.d+a*Math.sin(q.angle),.55);if(hit)break}
-  }else hit=puppet.contact(q.x,dist-o.d,o.r)
+  }else if(o.kind==='bottle'||o.kind==='crayon'){
+   const span=o.kind==='crayon'?1.65:1.40
+   for(const a of [-span,-span*.5,0,span*.5,span]){hit=puppet.contact(q.x+a*Math.cos(q.angle),dist-o.d,.59);if(hit)break}
+  }else hit=puppet.contact(q.x,dist-o.d,o.r*.90)
   if(hit&&puppet.cut(hit)){spent.add(o.id);grace=clock+1.0;audio?.fx('hurt');burst(q.x,o.d,'#fff2d7');try{navigator.vibrate?.(35)}catch{};announce(hit===1?'Oh no!':'Lost a limb!');if(puppet.over){finish(false);return}}
  }
  for(const v of near)for(const q of v.pickups){if(taken.has(q.id)||Math.abs(q.d-dist)>5||q.high&&lift<.28||q.onRide&&!ride)continue
-  if(!puppet.bodies.some((b,i)=>b.isActive()&&!puppet.loose.has(i)&&Math.hypot(b.getWorldCenter().x-q.x,dist-b.getWorldCenter().y-q.d)<(q.kind==='gift'?2.65:2.35)))continue
+  if(!puppet.bodies.some((b,i)=>b.isActive()&&!puppet.loose.has(i)&&Math.hypot(b.getWorldCenter().x-q.x,dist-b.getWorldCenter().y-q.d)<(q.kind==='gift'?3.35:2.35)))continue
   if(q.kind==='heart'&&(puppet.solo||puppet.loose.size===0))continue
   taken.add(q.id);burst(q.x,q.d,'#ffe1a3')
   if(q.kind==='star'){stars++;audio?.fx('star')}
@@ -191,7 +200,7 @@ function paint(){
  c.fillStyle='#644b703f';c.beginPath();c.ellipse(sx,sy+unit*1.76,unit*(1.22-.35*lift),unit*.42,0,0,7);c.fill()
  for(const i of [4,5,2,3,0,1]){
   if(puppet.solo&&i!==1)continue
-  const b=puppet.bodies[i];if(!b.isActive())continue;const q=b.getPosition(),free=puppet.loose.has(i),[x,y]=project(q.x,free?0:surface+lift*2.2,dist-q.y)
+  const b=puppet.bodies[i];if(!b.isActive())continue;const q=b.getPosition(),free=puppet.loose.has(i),[x,y]=project(q.x,free?0:surface+lift*(airDuration>1?4.15:2.2),dist-q.y)
   const sliding=ride?.kind==='slide'&&rideProgress(ride,dist)>.32&&!free
   c.save();c.translate(sliding?sx+(x-sx)*.96:x,sliding?sy+(y-sy)*.72:y);c.scale(unit,unit*(sliding?.9:1));c.rotate(-b.getAngle()+(sliding?roll*.25+.13*Math.sin(clock*5):0));if(free)c.globalAlpha=.72
   if(skin.naturalWidth){plushPart(c,i,puppet.types[i],i===1?puppet.plush.ears[0]*.12:0);if(i===1)face(c,clock<grace?'fear':air?'happy':'normal',Math.max(0,1-Math.abs(clock%3.7-3.4)*11),roll*.8,clock,Math.min(puppet.loose.size,4),0,{},id)}
@@ -201,9 +210,15 @@ function paint(){
  if(clock<rattleUntil){c.save();c.strokeStyle='#ffdf9a';c.lineWidth=2;c.globalAlpha=.72+.2*Math.sin(clock*10);c.beginPath();c.ellipse(sx,sy,unit*1.6,unit*2.1,0,0,Math.PI*2);c.stroke();c.restore()}
  if(ride||clock<boostUntil){c.save();c.lineCap='round';for(let i=0;i<7;i++){const a=(i-3)*.48,[x,y]=project(p.x+a,surface+.4,dist+1.8+(i%3)*.7);c.strokeStyle='rgba(255,236,178,'+(.28+i%3*.08)+')';c.lineWidth=2;c.beginPath();c.moveTo(x,y);c.lineTo(x+Math.sin(i)*5,y+unit*(1.0+(i%3)*.24));c.stroke()}c.restore()}
  particles=particles.filter(p=>clock-p.t<.9);for(const p of particles){const t=clock-p.t,[x,y]=project(p.x+p.vx*t,Math.max(0,p.vy*t-4*t*t),p.d+p.vz*t);c.save();c.globalAlpha=1-t/.9;c.fillStyle=p.col;c.translate(x,y);c.rotate(t*6+p.vx);c.fillRect(-2,-3,5,6);c.restore()}
- // Keep the main plush canvas visible on every frame. The tunnel uses a tinted,
- // translucent canopy; there is no fragile canvas-texture handoff near banners.
- renderer.render(scene,camera)
+ // All world meshes, then one always-on plush layer, then only the actual
+ // overhead geometry. An opaque roof or banner occludes pixels by depth, not
+ // by switching the sprite off for a distance range.
+ camera.layers.set(0);renderer.autoClear=true;renderer.render(scene,camera)
+ const depth=new T.Vector3(p.x,surface+lift*(airDuration>1?4.15:2.2)+.7,dist-p.y).project(camera).z
+ plushPlane.position.set(0,0,depth).unproject(camera);plushPlane.quaternion.copy(camera.quaternion)
+ plushPlane.scale.set(camera.right-camera.left,camera.top-camera.bottom,1);plushTexture.needsUpdate=true
+ renderer.autoClear=false;renderer.render(plushScene,camera)
+ const background=scene.background;scene.background=null;camera.layers.set(1);renderer.render(scene,camera);scene.background=background;camera.layers.set(0);renderer.autoClear=true
  $('speed').textContent=(displaySpeed/BASE_SPEED).toFixed(2)+'×';$('speed').classList.toggle('boost',displaySpeed>BASE_SPEED*1.20);$('rattleStatus').hidden=clock>=rattleUntil;$('rattleStatus').textContent='Rattle · '+Math.ceil(Math.max(0,rattleUntil-clock))+'s'
  const k=zoneAt(dist);$('zone').textContent=rooms[k];$('timer').textContent=timeText(clock);$('score').textContent=stars+' ★ · '+gifts+' 🎁';$('progress').firstElementChild.style.width=(dist/LENGTH*100).toFixed(1)+'%';$('charges').textContent=jumpReady.map(v=>v<=clock?'●':Math.ceil(v-clock)+'s').join('  ')
 
