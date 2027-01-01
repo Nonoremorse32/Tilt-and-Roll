@@ -1,28 +1,46 @@
 /* One explicit motion choice per browsing session; never treat a saved preference as OS permission. */
 window.hugMotion=(()=>{
- const key='hug.controls.83'
- let choice='',allowed=false,pending=null,dialog=null
+ const key='hug.controls.84'
+ let choice='',allowed=false,pending=null,dialog=null,failure=''
+ const waiters=new Set()
  try{const value=sessionStorage.getItem(key);if(value==='tilt'||value==='touch')choice=value}catch{}
- const api=()=>[window.DeviceOrientationEvent,window.DeviceMotionEvent].find(c=>typeof c?.requestPermission==='function')
+ const apis=()=>[window.DeviceOrientationEvent,window.DeviceMotionEvent].filter(c=>typeof c?.requestPermission==='function')
  function remember(value){choice=value;try{sessionStorage.setItem(key,value)}catch{}return value}
- // Some browsers remember access over scene reloads; valid readings prove this without a prompt.
- window.addEventListener('deviceorientation',e=>{if(Number.isFinite(e.beta)&&Number.isFinite(e.gamma))allowed=true},{passive:true})
+ function signal(){allowed=true;for(const notify of [...waiters])notify()}
+ window.addEventListener('deviceorientation',e=>{if(Number.isFinite(e.beta)&&Number.isFinite(e.gamma))signal()},{passive:true})
  window.addEventListener('devicemotion',e=>{
   const g=e.accelerationIncludingGravity
-  if(g&&[g.x,g.y,g.z].every(Number.isFinite)&&Math.hypot(g.x,g.y,g.z)>5)allowed=true
+  if(g&&[g.x,g.y,g.z].every(Number.isFinite)&&Math.hypot(g.x,g.y,g.z)>=7&&Math.hypot(g.x,g.y,g.z)<=13)signal()
  },{passive:true})
  function touch(){remember('touch');return false}
+ function waitForReading(){
+  if(allowed)return Promise.resolve(true)
+  return new Promise(resolve=>{
+   const finish=ok=>{clearTimeout(timer);waiters.delete(notify);resolve(ok)}
+   const notify=()=>finish(true),timer=setTimeout(()=>finish(false),3000)
+   waiters.add(notify)
+  })
+ }
  function request(){
   if(pending)return pending
-  const provider=api()
-  if(allowed||!provider){remember('tilt');return Promise.resolve(true)}
-  // This call MUST stay inside the user's explicit Enable Tilt click, before any await.
-  let response
-  try{response=provider.requestPermission()}catch{return Promise.resolve(touch())}
-  pending=Promise.resolve(response).then(result=>{
-   if(result!=='granted')return touch()
-   allowed=true;remember('tilt');return true
-  },()=>touch()).finally(()=>{pending=null})
+  failure=''
+  // Call both WebKit permission APIs directly in the same trusted click.
+  // A stored control choice or an API grant is not proof of sensor delivery.
+  const requests=apis().map(provider=>{
+   try{return Promise.resolve(provider.requestPermission()).catch(()=> 'error')}
+   catch{return Promise.resolve('error')}
+  })
+  pending=Promise.all(requests).then(async results=>{
+   if(!allowed&&results.length&&results.every(r=>r!=='granted')){
+    failure='Motion access was blocked. Try again, or reopen this game in Safari if the phone does not ask.'
+    return false
+   }
+   if(!await waitForReading()){
+    failure='No motion readings yet. Hold your phone upright and try again. If needed, reopen the game in Safari.'
+    return false
+   }
+   remember('tilt');return true
+  }).finally(()=>{pending=null})
   return pending
  }
  function show({again=false,onDone=()=>{}}={}){
@@ -46,13 +64,13 @@ window.hugMotion=(()=>{
    if(busy)return
    busy=true;yes.disabled=no.disabled=true;note.textContent='Waiting for your phone…'
    const enabled=await request()
-   if(!enabled)note.textContent='No worries! Touch controls are ready.'
-   done()
+   if(enabled){done();return}
+   busy=false;yes.disabled=no.disabled=false;yes.textContent='Try tilt again';note.textContent=failure
   }
   no.onclick=()=>{if(!busy){touch();done()}}
   d.addEventListener('cancel',e=>{e.preventDefault();if(!busy){touch();done()}})
   d.showModal()
   return true
  }
- return {get choice(){return choice},get allowed(){return allowed},get needsPermission(){return !!api()&&!allowed},request,touch,show}
+ return {get choice(){return choice},get allowed(){return allowed},get needsPermission(){return !allowed},get failure(){return failure},request,touch,show}
 })()

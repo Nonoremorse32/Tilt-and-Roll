@@ -102,7 +102,7 @@ async function enableTilt(){
  if(askingMotion)return
  askingMotion=true
  try{
-  if(!await window.hugMotion.request()){touchMode();return}
+  if(!await window.hugMotion.request()){touchMode();label.textContent=window.hugMotion.failure;return}
   mode='waiting';zero=null;stamp=performance.now();a=b=0;label.textContent='Checking motion…';$('reset').textContent='Enable tilt'
  }catch{touchMode()}finally{askingMotion=false}
 }

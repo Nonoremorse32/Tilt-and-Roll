@@ -906,7 +906,7 @@ console.log('Four unique full-length carnival courses, progressive threats, them
 console.log('Mission-specific upgrades, functional decor and replay challenges passed')
 
 // Player-facing menus must not expose development galleries or level test routes.
-{const {readFileSync}=await import('node:fs');const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');const title=read('../dist/title.js'),shop=read('./shop.mjs'),game=read('./game.js'),html=read('../dist/index.html');assert(!/rewardtests|cuttests/.test(title));assert(!/Test Levels|Victory scrapbook|carnivalTest|tab5|tab6/.test(shop));assert(!/\$\('switch'\)/.test(game));assert(!/id="switch"/.test(html));assert(title.includes('v83'));console.log('Player menus contain no development controls')}
+{const {readFileSync}=await import('node:fs');const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');const title=read('../dist/title.js'),shop=read('./shop.mjs'),game=read('./game.js'),html=read('../dist/index.html');assert(!/rewardtests|cuttests/.test(title));assert(!/Test Levels|Victory scrapbook|carnivalTest|tab5|tab6/.test(shop));assert(!/\$\('switch'\)/.test(game));assert(!/id="switch"/.test(html));assert(title.includes('v84'));console.log('Player menus contain no development controls')}
 
 {const {campaignAllowed,normalizeCampaign}=await import('./campaign.mjs');const s=prizes.starterShop();s.phase='night';s.ticket=true;s.records=[1,1,1,1,1];assert(campaignAllowed(s,'#mission'));assert(!campaignAllowed(s,'#carnival-run1'));s.carnivalTicket=true;assert(campaignAllowed(s,'#carnival-run1'));assert(!campaignAllowed(s,'#carnival-run5'));s.carnivalRecords=[1,1,1,1];s.carnivalTimes=[165,165,165,165];assert(campaignAllowed(s,'#carnival-run5'));const progress={...s,records:s.carnivalRecords,times:s.carnivalTimes};assert.equal(prizes.finishLevel(progress,5,120,2),2);assert.equal(s.carnivalRecords[4],2);assert.equal(s.carnivalTimes[4],120);assert(prizes.bossGift(s,29));assert(!prizes.bossGift(s,29));const legacy={carnivalRecords:[1,1,1,1,null]};normalizeCampaign(legacy);assert(legacy.carnivalTicket);assert.equal(legacy.carnivalRecords[4],0);s.phase='day';assert(!campaignAllowed(s,'#carnival-run5'))}
 {const {capacity}=await import('./packing.mjs');const s=prizes.starterShop();s.parts[16].fill(10);assert.equal(capacity(s,29),0);assert(!sew(s,29,1));s.held={id:0,qty:99};assert.equal(capacity(s,0),0);assert.equal(prizes.legendaryChance(5,true,{missionLuck:[0,5]},2),.36)}
@@ -923,21 +923,22 @@ console.log('Legacy carnival boss records, ticket routing, collectible protectio
 
 {const {startingPieceType,cast}=await import('./plush.mjs');assert.equal(cast[1][0],'Mr. Floppy');assert.deepEqual(Array.from({length:6},(_,i)=>startingPieceType(1,i)),[1,1,0,1,1,1]);assert.deepEqual(Array.from({length:6},(_,i)=>startingPieceType(3,i)),[3,3,3,3,3,3]);console.log('Mr. Floppy starts with one whole brown bear arm; other plushies unchanged')}
 
-// Motion permission regression: exercise the actual shared welcome controller.
+// Real controller regression: no silent fallback, both sensor APIs invoked before yielding.
 {
  const {readFileSync}=await import('node:fs'),{runInNewContext}=await import('node:vm');
  const motion=readFileSync(new URL('../dist/motion.js',import.meta.url),'utf8'),game=readFileSync(new URL('./game.js',import.meta.url),'utf8'),title=readFileSync(new URL('../dist/title.js',import.meta.url),'utf8');
- assert(title.includes("if(!window.hugMotion.choice)window.hugMotion.show"));assert(!game.includes('.requestPermission('));assert.equal((motion.match(/\.requestPermission\(/g)||[]).length,1);
- for(const response of ['granted','denied']){
+ assert(title.includes("if(!window.hugMotion.choice)window.hugMotion.show"));assert(!game.includes('.requestPermission('));
+ for(const response of ['granted','denied','no-sensors']){
   let calls=0;const data=new Map(),events={};
   const storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
-  function load(){const window={addEventListener:(k,fn)=>events[k]=fn,DeviceOrientationEvent:{requestPermission:()=>{calls++;return Promise.resolve(response)}}};runInNewContext(motion,{window,sessionStorage:storage});return window.hugMotion}
+  function load(){const provider={requestPermission:()=>{calls++;return Promise.resolve(response==='no-sensors'?'granted':response)}};const window={addEventListener:(k,fn)=>events[k]=fn,DeviceOrientationEvent:provider,DeviceMotionEvent:provider};runInNewContext(motion,{window,sessionStorage:storage,setTimeout:fn=>setTimeout(fn,5),clearTimeout});return window.hugMotion}
   let m=load();assert.equal(calls,0);assert.equal(m.choice,'');assert(m.needsPermission);
-  m.touch();assert.equal(calls,0);assert.equal(m.choice,'touch');
-  assert.equal(await m.request(),response==='granted');assert.equal(calls,1);assert.equal(m.choice,response==='granted'?'tilt':'touch');
-  if(response==='granted'){assert.equal(await m.request(),true);assert.equal(calls,1);assert(!m.needsPermission)}
-  m=load();assert.equal(calls,1);assert.equal(m.choice,response==='granted'?'tilt':'touch');assert(m.needsPermission);
-  events.deviceorientation({beta:0,gamma:0});assert(!m.needsPermission);assert.equal(calls,1);
+  const request=m.request();assert.equal(calls,2);
+  if(response==='granted')events.deviceorientation({beta:0,gamma:0});
+  assert.equal(await request,response==='granted');assert.equal(m.choice,response==='granted'?'tilt':'');
+  if(response!=='granted'){assert(m.failure);m.touch();assert.equal(m.choice,'touch');assert.equal(calls,2)}
+  m=load();assert(m.needsPermission);assert.equal(calls,2);
+  events.deviceorientation({beta:0,gamma:0});assert(!m.needsPermission);assert.equal(calls,2);
  }
- console.log('Welcome motion selection: touch skips permission, explicit tilt requests once, passive orientation on reload requires no second request');
+ console.log('Motion welcome: synchronous dual permission request, actual sensor confirmation, retry after denial or empty readings, explicit touch fallback');
 }
