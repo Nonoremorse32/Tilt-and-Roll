@@ -102,3 +102,26 @@
  #boutique #titlePlush{top:15%;height:68%}
  #boutique .plushHint{bottom:8%}
 }
+
+/* Full-viewport physics layer: the menu controls float above the toys. */
+#boutique{overflow:hidden;isolation:isolate}
+#boutique #titlePlush{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:0;box-shadow:none;touch-action:none;cursor:grab;z-index:0;will-change:auto}
+#boutique #titlePlush.holding{cursor:grabbing}
+#boutique .ticket.freePlay{
+ z-index:2;pointer-events:none;width:min(86vw,350px);min-width:0;padding:0;margin:8dvh 0 0;
+ border:0;background:none;box-shadow:none;border-radius:0;isolation:auto;
+}
+#boutique .ticket.freePlay:after{display:none}
+#boutique .freePlay .logo{margin:0 auto 7%;width:100%;box-shadow:0 5px #713340,0 10px 18px #76254140}
+#boutique .freePlay .choices{width:88%}
+#boutique .freePlay .choices button,#boutique .freePlay #controlPrefs{pointer-events:auto}
+#boutique .freePlay #controlPrefs{background:#fff1d7e8;border:1px solid #bf8379;border-radius:16px;padding:7px 13px;box-shadow:0 2px #a35c5e44;text-decoration:none}
+#boutique .freePlay .saveInfo{display:inline-block;margin:4% auto 0;padding:5px 9px;background:#fff1d7df;border-radius:10px;max-width:90%}
+#boutique .plushHint{position:absolute;z-index:1;top:calc(12px + env(safe-area-inset-top));bottom:auto;left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:90%;padding:6px 13px;background:#fff4dfd9;border:1px dashed #b97770;border-radius:20px;color:#834b50;font-size:13px;pointer-events:none}
+@media(max-height:535px) and (orientation:landscape){
+ #boutique .ticket.freePlay{width:min(48vw,325px);margin:2dvh 0 0;padding:0}
+ #boutique .freePlay .logo{margin:0 auto 3%}
+ #boutique .freePlay .choices{gap:7px}
+ #boutique .freePlay .choices button{height:35px}
+ #boutique .freePlay .saveInfo{margin-top:4px}
+}

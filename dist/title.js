@@ -74,8 +74,7 @@ window.frontDoor=(()=>{
   main.inert=true
   const title=document.createElement('div')
   title.id='boutique'
-  title.innerHTML=`<div class="ticket">
-    <div class="cover plushPlay"><div class="awning"></div><div class="twinkles" aria-hidden="true">✦</div><canvas id="titlePlush" aria-label="Interactive Biscuit, Mr. Floppy and Mochi. Drag their paws or heads to play."></canvas><div class="plushHint">Drag a plush to play!</div></div>
+  title.innerHTML=`<canvas id="titlePlush" aria-label="Full-screen ragdoll playground. Drag Biscuit, Mr. Floppy and Mochi or tilt to tumble them."></canvas><div class="plushHint">Drag a plush to play!</div><div class="ticket freePlay">
     <div class="logo"><div>TILT &amp; ROLL</div><h1>Hug <em>&amp;</em> Stitch</h1></div>
     <div class="choices">
       <button id="begin"><svg viewBox="0 0 24 24"><path d="M6 4Q6 2 8 3L21 11Q22 12 21 13L8 21Q6 22 6 20Z"/></svg>New Game</button>
@@ -84,7 +83,7 @@ window.frontDoor=(()=>{
     </div>
     <div class="controlsRow"><button id="controlPrefs">Controls</button></div><div class="saveInfo"></div>
    </div><dialog class="snugBrief"><i class="snout"></i><h2>Start over?</h2><p>A new game will replace your saved shop and mission progress on this device.</p><button class="keep">Keep my shop</button><button class="replace">Start new game</button></dialog>`
-  title.insertAdjacentHTML('beforeend','<span style="position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:102;color:#fff;background:#522740;padding:5px 9px;border-radius:8px;font:700 13px system-ui;pointer-events:none">v85</span>')
+  title.insertAdjacentHTML('beforeend','<span style="position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:102;color:#fff;background:#522740;padding:5px 9px;border-radius:8px;font:700 13px system-ui;pointer-events:none">v86</span>')
   document.body.append(title)
   const $=q=>title.querySelector(q)
   const stopPlush=window.mountTitleRagdolls?.($('#titlePlush'))||(()=>{})
