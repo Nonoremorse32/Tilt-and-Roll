@@ -28,7 +28,8 @@ function keys(o,allowed){for(const k of Object.keys(o))if(!allowed.includes(k))f
 function text(s,name){if(typeof s!=='string'||s.includes('\0'))fail(name+' must be UTF-8 text');return s}
 export function planUpdate(root,req,base){
  if(!isObj(req))fail('Request must be an object');
- keys(req,['schema','base','title','changes']);
+ keys(req,['schema','base','title','publish','changes']);
+ if(req.publish!==undefined&&typeof req.publish!=='boolean')fail('publish must be true or false');
  if(req.schema!==1)fail('Expected schema: 1');
  if(!/^[0-9a-f]{40}$/.test(req.base||'')||req.base!==base)fail('Stale base: request '+req.base+'; main is '+base+'. Read the current source and resubmit.');
  if(typeof req.title!=='string'||!req.title.trim()||req.title.length>120||/[\r\n\0]/.test(req.title))fail('Give a short one-line title');
