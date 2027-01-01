@@ -2,7 +2,7 @@ import {additions,extraFloors,rewardAvailable} from './furnishings.mjs'
 export const isRug=i=>i.type==='rug'||extraFloors.includes(i.type)
 export const N=10,price=250
 export const catalog={
- counter:['Cashier',3,2],shelf:['Plush shelf',3,1],desk:['Computer',3,2],bench:['Rebuild',3,2],portal:['Moonveil mirror',2,1],
+ counter:['Cashier',3,2],shelf:['Plush shelf',3,1],personal_shelf:['Personal display shelf',5,1],desk:['Computer',3,2],bench:['Rebuild',3,2],portal:['Moonveil mirror',2,1],
  rug:['Paw rug',4,2],plant:['Daisy pot',1,1],lamp:['Star lamp',1,1],
  statue:['Mr. Snuggles statue',2,1],cloud:["Cloud sofa",3,2],heart:["Heart cushion chair",2,2],tea:["Teacup table",2,2],moon:["Moon nightlight",1,1],rainbow:["Rainbow ornament",2,1],cake:["Cupcake stool",1,1],clock:["Bear clock",1,1],books:["Storybook cabinet",2,1],flowers:["Tulip basket",1,1],music:["Music box",1,1],room:['Expansion',10,10],...Object.fromEntries(Object.entries(additions).map(([k,v])=>[k,v.slice(0,3)]))
 }
@@ -138,9 +138,10 @@ export function rotated(p,item,valid=canPlace){
  }
 }
 
-export const furniturePrices={"counter":125,"shelf":100,"desk":150,"bench":150,"portal":200,"rug":50,"plant":50,"lamp":75,"statue":200,"cloud":125,"heart":85,"tea":75,"moon":90,"rainbow":100,"cake":50,"clock":80,"books":150,"flowers":65,"music":110,...Object.fromEntries(Object.entries(additions).map(([k,v])=>[k,v[3]]))}
+export const furniturePrices={"counter":125,"shelf":100,"personal_shelf":150,"desk":150,"bench":150,"portal":200,"rug":50,"plant":50,"lamp":75,"statue":200,"cloud":125,"heart":85,"tea":75,"moon":90,"rainbow":100,"cake":50,"clock":80,"books":150,"flowers":65,"music":110,...Object.fromEntries(Object.entries(additions).map(([k,v])=>[k,v[3]]))}
 export const starterFurniture=['counter','shelf','desk','bench','portal','rug','plant','lamp','statue','bed']
 export function appeal(p){return (p?.items||[]).reduce((sum,i)=>sum+(i.paid||0),0)*.0001}
 export function buyFurniture(s,t){const cost=furniturePrices[t];if(!rewardAvailable(s,t)||!cost||s.coins<cost)return false;const p=s.floorPlan??=freshPlan();p.purchased??={};p.purchased[t]=(p.purchased[t]||0)+1;s.coins-=cost;return true}
+
 
 

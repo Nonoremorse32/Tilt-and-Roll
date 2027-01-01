@@ -4,17 +4,17 @@ export const species=[
  ['Peaches','Piglet','#ff9eb5','Keep Peaches to earn 20% more on sales.'],
  ['Sprout','Frog','#95d965','Jumps travel 25% farther.'],
  ['Clover','Cow','#f3e9d6','Shrugs off half of each slowdown.'],
- ['Cider','Red panda','#db703f','Starts with a star shield.'],
+ ['Cider','Red panda','#db703f','Starts with a protective shield.'],
  ['Petal','Axolotl','#ffbfd5','Repairs a lost limb every 30 seconds.'],
  ['Bandit','Raccoon','#9997ae','20% chance to double a present pickup.'],
  ['Puddle','Otter','#a36d51','Extra steering control after losing limbs.'],
  ['Skipper','Penguin','#435275','Slides past harmless obstacles.'],
  ['Ember','Baby dragon','#69c3ae','Burns through hazards for 1 second after jumping.'],
- ['Prism','Unicorn','#ffe8ee','Earns a shield every three stars.'],
+ ['Prism','Unicorn','#ffe8ee','Earns one extra star for every three star pickups.'],
  ['Sol','Phoenix','#ff7954','Survives one fatal hit per run.'],
  ['Bramble','Jackalope','#d6a880','Starts with two more jumps.'],
  ['Nova','Celestial fox','#8c82dd','Doubles legendary odds on picked-up presents.'],
- ['Poppy','Boss doll','#39c8bc','Starts with a star shield and takes half the slowdown from obstacles.'],
+ ['Poppy','Boss doll','#39c8bc','Starts with a protective shield and takes half the slowdown from obstacles.'],
  ['Jackpot Jack','Jester rabbit','#a88ce5','Starts every tilt run with one extra jump charge.'],
  ["Taffy","Cotton candy sheep","#f9a6cb","Sugarplum Carnival collectible · premium sale value."],
  ["Popcorn","Circus elephant","#a1bde8","Sugarplum Carnival collectible · premium sale value."],
@@ -49,7 +49,7 @@ export function rarity(level,fox=false,r=Math.random(),s,mission=1){
  return r<chance?2:r<chance+rareOdds[level-1]*(1+boost*.1)?1:0
 }
 export function fresh(){
- return {team:[...starters],owned:[...starters],coins:0,boxes:[],extra:Object.fromEntries(starters.map(id=>[id,Array(6).fill(0)])),parts:species.map(()=>Array(6).fill(0)),records:[0,0,0,0,0],times:[0,0,0,0,0],level:1,lootUpgrades:[0,0,0,0,0]}
+ return {team:[...starters],owned:[...starters],coins:0,starCoins:0,boxes:[],extra:Object.fromEntries(starters.map(id=>[id,Array(6).fill(0)])),parts:species.map(()=>Array(6).fill(0)),records:[0,0,0,0,0],times:[0,0,0,0,0],level:1,lootUpgrades:[0,0,0,0,0]}
 }
 export function bossGift(s,id=28){
  if(!bossIds.includes(id)||!(id===28?s.records[4]:s.carnivalRecords?.[4])||s.owned.includes(id)||s.boxes.some(b=>b.boss===id))return false
@@ -68,7 +68,7 @@ export function openBox(s,index=0){
  if(!Number.isInteger(index)||index<0||index>=s.boxes.length)return
  const gift=s.boxes.splice(index,1)[0]
  if(bossIds.includes(gift.boss)){
-  if(!s.owned.includes(gift.boss))s.owned.push(gift.boss)
+  if(!s.owned.includes(gift.boss)){s.owned.push(gift.boss);if(s.personalInitialized){s.personalPending??=[];s.personalPending.push(gift.boss);s.personalUnlocked=true}}
   return [gift.boss,6]
  }
  const rank=boxTier(gift),mission=gift.mission||1
@@ -149,4 +149,5 @@ export function perk(s,i,mission=1){return i===8?upgradeLevel(s,mission):Math.ma
 export function perkCost(s,i,mission=1){return [100,250,600,1500,3500][perk(s,i,mission)]*Math.pow(2,i<12?mission-1:0)}
 export function buyPerk(s,i,mission=1){if(!Number.isInteger(i)||i<0||i>=20||![1,2].includes(mission)||(i<12&&mission===2&&!s.carnivalTicket)||perk(s,i,mission)>=(i===7?1:5))return false;if(i===8)return buyLootUpgrade(s,mission);const cost=perkCost(s,i,mission);if(s.coins<cost)return false;const n=perk(s,i,mission)+1;s.perks??={};const key=i<12?mission:0;s.perks[key]??={};s.perks[key][i]=n;s.coins-=cost;return true}
 export const carryLimit=s=>6+2*perk(s,14)
+
 

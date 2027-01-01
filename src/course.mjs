@@ -32,6 +32,7 @@ export function slotFor(r,item,attempt,pending=[]){
  if(item.taken||r.over||item.attempt>=attempt)return null
  const missing=[...r.loose].filter(i=>i>1&&!pending.some(f=>f.slot===i))
  if(item.kind==='needle')return missing.find(i=>!r.sealed.has(i))??null
+ if(item.kind==='health')return missing[0]??null
  if(item.kind==='gift'){
   const pool=missing.length?missing:[2,3,4,5].filter(i=>!r.loose.has(i))
   if(!pool.length)return null
@@ -39,3 +40,4 @@ export function slotFor(r,item,attempt,pending=[]){
  }
  return missing.includes(item.slot)?item.slot:missing.find(i=>(i<4)===(item.slot<4))??null
 }
+

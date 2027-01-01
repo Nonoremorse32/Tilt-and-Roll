@@ -662,9 +662,9 @@ import {packing,sew,transfer} from './packing.mjs'
 }
 
 {
- assert.equal(Object.keys(house.furniturePrices).length,155)
- assert.equal(Object.keys(house.catalog).length,156)
- const p=house.freshPlan(),s={floorPlan:p,coins:100000,records:{4:true},carnivalRecords:{4:true}}
+ assert.equal(Object.keys(house.furniturePrices).length,156)
+ assert.equal(Object.keys(house.catalog).length,157)
+ const p=house.freshPlan(),s={floorPlan:p,coins:100000,personalUnlocked:true,records:{4:true},carnivalRecords:{4:true}}
  assert(!house.buyFurniture({coins:100000},'fair_carousel'))
  const names=new Set()
  for(const [id,cost] of Object.entries(house.furniturePrices)){
@@ -674,7 +674,7 @@ import {packing,sew,transfer} from './packing.mjs'
   assert(item&&house.canPlace(p,item),id)
  }
  for(const id of ['quilt','lilypad','rug'])assert(house.isRug({type:id}))
- console.log('All 155 unique catalog items, inventory, placement and prices passed')
+ console.log('All 156 unique catalog items, inventory, placement and prices passed')
 }
 
 
@@ -757,7 +757,7 @@ import {packing,sew,transfer} from './packing.mjs'
   root.remove(model);clear(model)
  }
  delete globalThis.window
- console.log('155 real furniture meshes (the Jackpot first pass may contain separate decorative pieces): finite geometry, tile fit, floor contact and connected components passed')
+ console.log('156 real furniture meshes (the Jackpot first pass may contain separate decorative pieces): finite geometry, tile fit, floor contact and connected components passed')
 }
 
 import {isNight,normalizeCycle,sleepCycle} from './day-cycle.mjs'
@@ -906,7 +906,7 @@ console.log('Four unique full-length carnival courses, progressive threats, them
 console.log('Mission-specific upgrades, functional decor and replay challenges passed')
 
 // Player-facing menus must not expose development galleries or level test routes.
-{const {readFileSync}=await import('node:fs');const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');const title=read('../dist/title.js'),shop=read('./shop.mjs'),game=read('./game.js'),html=read('../dist/index.html');assert(!/rewardtests|cuttests/.test(title));assert(!/Test Levels|Victory scrapbook|carnivalTest|tab5|tab6/.test(shop));assert(!/\$\('switch'\)/.test(game));assert(!/id="switch"/.test(html));assert(title.includes('v90'));console.log('Player menus contain no development controls')}
+{const {readFileSync}=await import('node:fs');const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');const title=read('../dist/title.js'),shop=read('./shop.mjs'),game=read('./game.js'),html=read('../dist/index.html');assert(!/rewardtests|cuttests/.test(title));assert(!/Test Levels|Victory scrapbook|carnivalTest|tab5|tab6/.test(shop));assert(!/\$\('switch'\)/.test(game));assert(!/id="switch"/.test(html));assert(title.includes('v91'));console.log('Player menus contain no development controls')}
 
 {const {campaignAllowed,normalizeCampaign}=await import('./campaign.mjs');const s=prizes.starterShop();s.phase='night';s.ticket=true;s.records=[1,1,1,1,1];assert(campaignAllowed(s,'#mission'));assert(!campaignAllowed(s,'#carnival-run1'));s.carnivalTicket=true;assert(campaignAllowed(s,'#carnival-run1'));assert(!campaignAllowed(s,'#carnival-run5'));s.carnivalRecords=[1,1,1,1];s.carnivalTimes=[165,165,165,165];assert(campaignAllowed(s,'#carnival-run5'));const progress={...s,records:s.carnivalRecords,times:s.carnivalTimes};assert.equal(prizes.finishLevel(progress,5,95,2),3);assert.equal(s.carnivalRecords[4],3);assert.equal(s.carnivalTimes[4],95);assert(prizes.bossGift(s,29));assert(!prizes.bossGift(s,29));const legacy={carnivalRecords:[1,1,1,1,null]};normalizeCampaign(legacy);assert(legacy.carnivalTicket);assert.equal(legacy.carnivalRecords[4],0);s.phase='day';assert(!campaignAllowed(s,'#carnival-run5'))}
 {const {capacity}=await import('./packing.mjs');const s=prizes.starterShop();s.parts[16].fill(10);assert.equal(capacity(s,29),0);assert(!sew(s,29,1));s.held={id:0,qty:99};assert.equal(capacity(s,0),0);assert(Math.abs(prizes.legendaryChance(5,true,{missionLuck:[0,5]},2)-.435)<1e-9)}
@@ -969,5 +969,9 @@ console.log('Legacy carnival boss records, ticket routing, collectible protectio
 {const {titlePhysics}=await import('./title-physics.mjs');const s=titlePhysics(18,30);for(let i=0;i<420;i++)s.step(1/60,0,-1);assert(s.dolls.every(d=>d.mode==='stand'),'plushies stand after settling on the floor');const d=s.dolls[0];d.act='walk';d.actTime=3;d.goalX=d.x>0?d.x-3:d.x+3;d.goalY=d.y>0?d.y-3:d.y+3;const x=d.x,y=d.y;for(let i=0;i<90;i++)s.step(1/60,0,-1);assert(Math.hypot(d.x-x,d.y-y)>.15||s.dolls.some(o=>o!==d&&Math.abs(o.x-x)<3),'walk or yield to a nearby pal');s.step(1/60,1,0);assert(s.dolls.every(d=>d.mode==='rag'));console.log('Calm floor recovery, autonomous walking and immediate tilt ragdoll passed')}
 
 {const {titlePhysics}=await import('./title-physics.mjs');const s=titlePhysics(18,30);for(let i=0;i<400;i++)s.step(1/60,0,0,true);assert(s.dolls.every(d=>d.mode==='stand'));const d=s.dolls[0];d.act='walk';d.actTime=4;d.goalX=d.x;d.goalY=d.y>0?d.y-5:d.y+5;const y=d.y;for(let i=0;i<90;i++)s.step(1/60,0,0,true);assert(Math.abs(d.y-y)>.5);s.step(1/60,.7,0,false);assert(s.dolls.every(d=>d.mode==='rag'));console.log('Flat-phone full-screen movement and explicit tilt transition passed')}
-{const {salePrice,setSaleFactor,customerBudget,affordableStock,wishOrder,rewardOrder}=await import('./shop-orders.mjs');const s=prizes.starterShop();assert.equal(salePrice(s,0),6);setSaleFactor(s,0,500);assert.equal(salePrice(s,0),8);assert.equal(affordableStock(s,[0,1,3],7).includes(0),false);setSaleFactor(s,0,0);assert.equal(salePrice(s,0),5);assert(customerBudget(s,0,()=>0)>=12);s.ticket=true;s.owned.push(13);const w=wishOrder(s);assert.equal(w.id,13);let c={paid:true,n:1,items:[13],request:{kind:'wish',id:13}};assert(rewardOrder(s,c).extra>=4);assert.equal(rewardOrder(s,c).extra,0);assert(w.claimed);assert.equal(s.customerVisits[1],1);console.log('Budget, quote pricing limits, collector wish and one-time loyalty passed')}
+{const {salePrice,customerBudget,affordableStock,wishOrder,rewardOrder}=await import('./shop-orders.mjs');const s=prizes.starterShop();s.saleFactors={0:140};assert.equal(salePrice(s,0),6);assert(affordableStock(s,[0,1,3],6).includes(0));assert(customerBudget(s,0,()=>0)>=12);s.ticket=true;s.owned.push(13);const w=wishOrder(s);assert.equal(w.id,13);let c={paid:true,n:1,items:[13],request:{kind:'wish',id:13}};assert(rewardOrder(s,c).extra>=4);assert.equal(rewardOrder(s,c).extra,0);assert(w.claimed);assert.equal(s.customerVisits[1],1);console.log('Fixed pricing ignores legacy adjustments; shopper budgets, collector wishes and loyalty passed')}
 {const {hauntCue}=await import('./haunt.mjs');const s={phase:'day',firstNightSeen:true};assert.equal(hauntCue(s,13),null);s.phase='night';assert.equal(hauntCue(s,13).kind,'flicker');s.records=[0,0,0,0,1];assert.equal(hauntCue(s,13).kind,'echo');assert.equal(hauntCue(s,63).kind,'flicker');s.carnivalRecords=[0,0,0,0,1];s.chapter_prize=true;assert.equal(hauntCue(s,63).kind,'linger');console.log('Nighttime cue progression and spoiler gates passed')}
+
+
+{const {initPersonal,unlockPersonal,grantPersonal,shelfSlots,putPersonal,takePersonal,swapPersonal,placePending}=await import('./personal-shelf.mjs');const s=prizes.starterShop();s.floorPlan=house.freshPlan();initPersonal(s);assert(!unlockPersonal(s,0));assert(!grantPersonal(s,s.floorPlan));assert(!house.buyFurniture(s,'personal_shelf'));s.held={id:13,qty:2};assert(unlockPersonal(s,13));assert(grantPersonal(s,s.floorPlan));assert.equal(house.available(s.floorPlan,'personal_shelf'),1);const item=house.snap(s.floorPlan,'personal_shelf',0,-13,0,99);s.floorPlan.items.push(item);const row=shelfSlots(s,item);assert.equal(row.length,15);assert(!swapPersonal(s,item,0,0),'cannot swap from box or discovery');assert(putPersonal(s,item,0));assert.equal(s.held.qty,1);assert.equal(row[0],13);assert(swapPersonal(s,item,0,0));assert.deepEqual(s.team,[13,1,3]);assert.equal(row[0],0);assert(!takePersonal(s,item,0),'mixed box blocked');s.held={id:null,qty:0};assert(takePersonal(s,item,0));assert.equal(s.held.id,0);assert(row[0]==null);assert(!swapPersonal(s,item,0,0),'removed plush no longer swappable');s.personalPending.push(28);assert(placePending(s,item,14));assert(!takePersonal(s,item,14),'boss cannot be sold');assert(swapPersonal(s,item,14,1));assert.equal(row[14],1);assert.equal(s.rack,undefined);const copy=JSON.parse(JSON.stringify(s));assert.equal(shelfSlots(copy,item)[14],1);assert(!shelfSlots(s,{id:98,type:'personal_shelf'}));console.log('15 real slots, box transfers, physical team swaps, legacy/boss protection and save round-trip passed')}
+{const {bankStars,starBalance,buyStarGift,STAR_GIFT_COST,addRunPickups}=await import('./run-pickups.mjs');const s=prizes.starterShop();assert(!buyStarGift(s,{rank:0,mission:1}));bankStars(s,STAR_GIFT_COST+3);assert(buyStarGift(s,{rank:1,mission:2}));assert.equal(starBalance(s),3);assert.equal(s.boxes.length,1);assert.equal(s.coins,0);const map={finish:300,items:[],gifts:[],stars:[],blades:[]};addRunPickups(map,()=>.5);assert.equal(map.items.filter(i=>i.kind==='health').length,2);assert.equal(map.tempPackages.length,2);assert(map.tempPackages.every(q=>q.effect>=0&&q.effect<3));console.log('Star wallet, atomic box purchases, extra limb pickups and temporary packages passed')}

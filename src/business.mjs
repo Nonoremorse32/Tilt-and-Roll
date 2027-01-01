@@ -1,5 +1,6 @@
+import {initPersonal,unlockPersonal,shelfSlots,putPersonal,takePersonal,swapPersonal,placePending,reorderParty} from './personal-shelf.mjs'
 import {isNight} from './day-cycle.mjs'
-import {dailyOrder,customerRequest,takeStock,cashTender,rewardOrder,priceFactor,salePrice,setSaleFactor,customerBudget,affordableStock,wishOrder} from './shop-orders.mjs'
+import {dailyOrder,customerRequest,takeStock,cashTender,rewardOrder,salePrice,customerBudget,affordableStock,wishOrder} from './shop-orders.mjs'
 import {appeal} from './plan.mjs'
 import {shopBenefits} from './furnishings.mjs'
 import * as T from 'three'
@@ -32,6 +33,11 @@ function toy(g,id,x,y,z,size){
  const m=new T.Mesh(panel,sprites.get(id));m.scale.set(size,size*1.13,1)
  m.position.set(x,y,z);m.rotation.x=-.49;g.add(m);return m
 }
+export function dressPersonal(g,slots=[]){
+ g.getObjectByName('personalGoods')?.removeFromParent()
+ const goods=group(g);goods.name='personalGoods'
+ slots.forEach((id,i)=>{if(id==null)return;const m=toy(goods,id,(i%5-2)*.94,.59+(2-Math.floor(i/5))*.91,.40,.83);m.rotation.x=-.19})
+}
 export function dressShelf(g,list=[]){
  g.getObjectByName('goods')?.removeFromParent()
  const goods=group(g);goods.name='goods'
@@ -56,19 +62,19 @@ function approach(p,item,from){
  }
  return ways.sort((a,b)=>a.score-b.score)[0]
 }
-export function business({scene,ui,plan,save,hint,refresh,project,walk,changed,player}){
+export function business({scene,ui,plan,save,hint,refresh,project,walk,changed,player,personalUnlocked,goPersonal,persist}){
  const animals=availableAnimals(save).filter(id=>!bossIds.includes(id))
  const modal=document.createElement('dialog');modal.id='till';document.body.append(modal)
  const sign=document.createElement('button'),bell=document.createElement('button'),orders=document.createElement('button')
  sign.id='placard';bell.id='bell';orders.id='dailyOrder';orders.textContent='Today’s order';document.querySelector('#playbar').append(orders);ui.append(sign,bell)
  let open=false,shift=null,customers=[],queue=[],shelves=[],counter,door,next=0,who=0,screen='',selected=0,fixture,busy=false
- packing(save)
+ packing(save);initPersonal(save)
  window.frontDoor.track(sign,()=>customers)
  const pile=group(scene),hands=group(player,0,.6,.74),carry=document.createElement('div')
  carry.id='carry';ui.append(carry)
  const heldName=()=>save.held?.qty?name(save.held.id)+' × '+save.held.qty:'Empty box'
  const atTill=()=>modal.open&&screen==='counter'
- let amount=1,remove=false
+ let amount=1,remove=false,partyPick=0,displayPick=0
  function paintBox(g,b){
   const m=carton(g,b.qty)
   if(b.qty)toy(m,b.id,0,.92,.06,.9)
@@ -171,9 +177,12 @@ export function business({scene,ui,plan,save,hint,refresh,project,walk,changed,p
  function draw(){
   const id=selected,parts=pieces(save,id)
   if(screen==='orders'){
-   const w=wishOrder(save);show('Shop notebook',orderCard()+(w?'<h3>Collector wish</h3><div class="dailyCard">'+face(w.id)+'<div><b>'+name(w.id)+'</b><p>'+(w.claimed?'Fulfilled ✓':'Special request · $'+w.reward+' bonus')+'</p></div></div>':'')+'<h3>Returning shoppers</h3><div class="paper">'+names.map((n,i)=>'<div>'+n+'<b>'+(save.customerVisits?.[i]||0)+' visits</b></div>').join('')+'</div><p>Regular sales count automatically. New orders appear in the morning.</p>'+button('pricing','Set plush prices',false,'pink'))
-  }else if(screen==='pricing'){
-   show('Plush prices','<p>Premium prices earn more, but shoppers have budgets. A sale keeps the price quoted at pickup.</p>'+animals.filter(i=>save.owned.includes(i)||pieces(save,i).some(Boolean)).map(i=>'<div class="dailyCard">'+face(i)+'<div><b>'+name(i)+' · $'+salePrice(save,i)+'</b><p>Standard $'+price(save,i)+' · '+priceFactor(save,i)+'%</p><div class="batch">'+button('priceDown'+i,'−',priceFactor(save,i)<=80)+button('priceReset'+i,'Reset',priceFactor(save,i)===100)+button('priceUp'+i,'+',priceFactor(save,i)>=140)+'</div></div></div>').join('')+button('notebook','Back to notebook'))
+   const w=wishOrder(save);show('Shop notebook',orderCard()+(w?'<h3>Collector wish</h3><div class="dailyCard">'+face(w.id)+'<div><b>'+name(w.id)+'</b><p>'+(w.claimed?'Fulfilled ✓':'Special request · $'+w.reward+' bonus')+'</p></div></div>':'')+'<h3>Returning shoppers</h3><div class="paper">'+names.map((n,i)=>'<div>'+n+'<b>'+(save.customerVisits?.[i]||0)+' visits</b></div>').join('')+'</div><p>Regular sales count automatically. New orders appear in the morning.</p>')
+  }else if(screen==='personalUnlock'){
+   show('Your personal display is unlocked!','<p>Keep your favorite plushies on this special shelf. Customers never buy from it.</p><p>Each shelf holds 15 plushies. Put one from your box in an empty slot, then select a party member and swap.</p>'+button('goPersonal','Find my display shelf',false,'pink'))
+  }else if(screen==='personal_shelf'){
+   const slots=shelfSlots(save,fixture),box=save.held,id=slots?.[displayPick],canTake=id!=null&&!bossIds.includes(id)&&(!box?.qty||box.id===id&&box.qty<carryLimit(save)),canPut=id==null&&!!box?.qty,canSwap=id!=null&&!save.team.includes(id)
+   show('Personal display shelf',(!save.personalTutorial?'<div class="personalIntro"><b>Choose a shelf slot, then an action.</b><p>Put a plush from your box on the shelf. Select a team member and tap Swap. Your old teammate takes that exact shelf slot. Customers cannot buy from here.</p>'+button('tutorialDone','Got it!')+'</div>':'')+'<h3>Your team · run order</h3><div class="personalTeam">'+save.team.map((id,i)=>button('party'+i,face(id)+'<small>'+(i+1)+' · '+name(id)+'</small>',false,i===partyPick?'picked':'')).join('')+'</div><h3>Your box</h3><div class="personalBox">'+(box?.qty?face(box.id)+'<b>'+name(box.id)+' × '+box.qty+'</b>':'<b>'+ (box?'Empty box':'No box held')+'</b>')+'</div><h3>Display · '+slots.filter(id=>id!=null).length+'/15</h3><div class="personalShelf">'+slots.map((id,i)=>button('display'+i,id==null?'<span>+</span>':face(id)+'<small>'+name(id)+'</small>',false,i===displayPick?'picked':'')).join('')+'</div><div class="personalActions">'+button('displayPut','Put one on shelf',!canPut)+button('displayTake','Take into box',!canTake)+button('displaySwap','Swap with '+name(save.team[partyPick]),!canSwap,'pink')+'</div>'+(save.personalPending.length?'<h3>Collected plushies waiting for a shelf</h3>'+save.personalPending.map((id,i)=>button('pending'+i,face(id)+'Place '+name(id),slots[displayPick]!=null,'pendingPlush')).join(''):''), 'Close shelf')
   }else if(screen==='bench'){
    const max=capacity(save,id)
    amount=Math.max(1,Math.min(amount,max))
@@ -212,14 +221,23 @@ export function business({scene,ui,plan,save,hint,refresh,project,walk,changed,p
   if(a==='close'){busy=false;modal.close();return}
   if(!a||busy)return
   const n=Number(a.match(/\d+$/)?.[0]),c=ready()
-  if(a==='pricing'||a==='notebook'){screen=a==='pricing'?'pricing':'orders';draw();return}
-  if(a.startsWith('price')){setSaleFactor(save,n,a.startsWith('priceReset')?100:priceFactor(save,n)+(a.startsWith('priceUp')?10:-10));draw();return}
+  if(a==='goPersonal'){modal.close();goPersonal();return}
+  if(screen==='personal_shelf'){
+   if(a==='tutorialDone')save.personalTutorial=true
+   else if(a.startsWith('party')){partyPick=n}
+   else if(/^display\d+$/.test(a))displayPick=n
+   else if(a==='displayPut')putPersonal(save,fixture,displayPick)
+   else if(a==='displayTake')takePersonal(save,fixture,displayPick)
+   else if(a==='displaySwap')swapPersonal(save,fixture,displayPick,partyPick)
+   else if(a.startsWith('pending'))placePending(save,fixture,displayPick,n)
+   refresh(fixture);arrange();changed();persist();draw();return
+  }
   if(a.startsWith('pick')){selected=n;amount=1}
   if(a==='less')amount--
   if(a==='more')amount++
   if(a==='empty'&&!save.held){save.held={id:null,qty:0};arrange();modal.close();return}
   if(a==='make'&&sew(save,selected,amount)){
-   busy=true;arrange()
+   const newlyUnlocked=unlockPersonal(save,selected);if(newlyUnlocked)personalUnlocked();persist();busy=true;arrange()
    const id=selected
    show('Stitching '+name(id),'<div class="sew">'+face(id)+'<div class="thread"></div><i>✦</i><b>✧</b><div class="parcelBox">♥</div></div><p>Hug & Stitch · '+heldName()+'</p>','Exit bench ×')
    const c=modal.querySelector('.sew canvas')
@@ -230,7 +248,7 @@ export function business({scene,ui,plan,save,hint,refresh,project,walk,changed,p
     portrait(c,id,null,Math.min(1,u*1.9))
     const ctx=c.getContext('2d');ctx.save();for(let j=0;j<12;j++){const a=j*Math.PI/6;const r=30+Math.min(1,u)*90;ctx.fillStyle=j%2?'#fff1c4':'#ff9ec6';ctx.globalAlpha=Math.max(0,Math.sin(Math.PI*u));ctx.beginPath();ctx.arc(c.width/2+Math.cos(a)*r,c.height/2+Math.sin(a)*r,3+2*Math.sin(j),0,Math.PI*2);ctx.fill()}ctx.restore()
     if(u<1)requestAnimationFrame(animate)
-    else{busy=false;modal.close();hint(heldName()+' · Tap shelf or set down')}
+    else{busy=false;if(newlyUnlocked){screen='personalUnlock';draw()}else{modal.close();hint(heldName()+' · Tap shelf or set down')}}
    }
    requestAnimationFrame(animate);return
   }
@@ -268,7 +286,7 @@ export function business({scene,ui,plan,save,hint,refresh,project,walk,changed,p
  function visit(i){
   if(i.type==='counter'&&isNight(save))return hint('The register is closed for the night')
   if(i.type==='counter'&&counter&&shift&&i!==counter.item)return hint('Use the checkout button for the active register')
-  fixture=i;screen=i.type;amount=1;remove=!save.held?.qty;busy=false
+  fixture=i;screen=i.type;partyPick=0;displayPick=0;amount=1;remove=!save.held?.qty;busy=false
   if(screen==='bench'&&!capacity(save,selected))selected=animals.find(id=>capacity(save,id)>0)??selected
   draw();modal.scrollTop=0
  }
@@ -368,6 +386,7 @@ export function business({scene,ui,plan,save,hint,refresh,project,walk,changed,p
   if(!open&&shift&&!customers.length&&!modal.open)receipt()
  }}
 }
+
 
 
 

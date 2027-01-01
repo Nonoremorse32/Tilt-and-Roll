@@ -196,12 +196,12 @@ export function salvage(tile,cells,map,powers=[]){
   for(const d of drops){
    if(d.taken)continue
    c.save();c.translate(d.px,-d.y);c.rotate(.24*Math.sin(t*5))
-   if(d.kind==='limb'||d.kind==='needle'){c.save();c.globalAlpha=.35+.12*Math.sin(t*5);c.strokeStyle=d.kind==='limb'?'#9affdc':'#ffeb91';c.lineWidth=.09;c.beginPath();c.arc(0,0,1.23+.10*Math.sin(t*4),0,7);c.stroke();c.restore()}
+   if(d.kind==='limb'||d.kind==='needle'||d.kind==='health'){c.save();c.globalAlpha=.35+.12*Math.sin(t*5);c.strokeStyle=d.kind==='limb'?'#9affdc':'#ffeb91';c.lineWidth=.09;c.beginPath();c.arc(0,0,1.23+.10*Math.sin(t*4),0,7);c.stroke();c.restore()}
    if(powers[10]&&d.kind==="limb"){c.shadowColor="#ffef66";c.shadowBlur=24;oval(c,0,0,1.27+.15*Math.sin(8*t),1.27+.15*Math.sin(8*t),"#fff795")}
    oval(c,0,0,1.04,1.04,'#143943ce')
    c.lineWidth=.07;c.strokeStyle=d.kind==='limb'?'#8affdd':'#ffde79';c.stroke()
    c.setLineDash([.11,.12]);c.beginPath();c.arc(0,0,.9,0,7);c.lineWidth=.028;c.stroke();c.setLineDash([])
-   if(d.kind==='gift'){
+   if(d.kind==='gift'||d.kind==='health'){
     c.fillStyle='#72eac6';c.fillRect(-.58,-.18,1.16,.36);c.fillRect(-.18,-.58,.36,1.16)
    }else if(d.kind==='limb'){
     let cell=cells.find(j=>j.idx===d.slot)
@@ -256,3 +256,4 @@ export function pip(c,t,love,sulk,hasBow){
 
 // Front-facing rig slot 2 appears on the viewer's left: Mr. Floppy's anatomical right arm.
 export const startingPieceType=(id,slot)=>id===1&&slot===2?0:id
+

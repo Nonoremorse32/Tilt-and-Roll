@@ -7,9 +7,7 @@ export function dailyOrder(s){
  const pool=[...new Set(ids)],id=pool[(day-1)%pool.length]
  return s.dailyOrder={day,id,qty:day===1?1:2,sold:0,reward:day===1?6:Math.min(24,8+Math.floor(price(s,id)*.35)),claimed:false}
 }
-export const priceFactor=(s,id)=>Math.max(80,Math.min(140,Number(s.saleFactors?.[id])||100))
-export const salePrice=(s,id)=>price(s,id)?Math.max(1,Math.round(price(s,id)*priceFactor(s,id)/100)):0
-export function setSaleFactor(s,id,n){s.saleFactors??={};s.saleFactors[id]=Math.max(80,Math.min(140,Math.round(n/10)*10));return s.saleFactors[id]}
+export const salePrice=(s,id)=>price(s,id)
 export function customerBudget(s,n,r=Math.random,b={}){const [lo,hi]=[[12,25],[45,145],[20,55],[12,30],[25,80]][n]||[20,50];return Math.round((lo+(hi-lo)*r())*(1+Math.min(.25,(s.customerVisits?.[n]||0)*.025)+(b.comfort||0)+(n===1?(b.collector||0):0)))}
 export const affordableStock=(s,stock,budget)=>stock.filter(id=>salePrice(s,id)>0&&salePrice(s,id)<=budget)
 export function wishOrder(s){
@@ -60,3 +58,4 @@ export function rewardOrder(s,customer,benefits={}){
  s.coins+=dailyBonus+extra
  return {daily:dailyBonus,extra}
 }
+

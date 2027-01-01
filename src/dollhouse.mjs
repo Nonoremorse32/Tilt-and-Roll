@@ -324,6 +324,14 @@ export function furniture(parent,type,night=false){
   for(const k of [-1,1])star(g,.74*k,.61,.72,.135,gold)
   window.shiftLife.register(g,box,ball,drum)
   drum(g,.78,1.36,.18,.26,.09,plum);ball(g,.78,1.43,.18,.23,.16,.23,gold);drum(g,.78,1.61,.18,.069,.09,walnut)
+ }else if(type==='personal_shelf'){
+  b(0,1.49,-.34,4.86,2.88,.15,0x987bce)
+  for(const k of [-1,1])b(2.34*k,1.49,0,.20,2.9,.88,0x7a58aa)
+  for(let j=0;j<4;j++){b(0,.12+j*.91,0,4.88,.16,.94,0xe1c5f4);b(0,.13+j*.91,.45,4.84,.1,.065,0xffe8b2)}
+  for(let j=0;j<3;j++)for(let k=-2;k<=2;k++)b(k*.94,.25+j*.91,.03,.82,.055,.7,0xf8d8ed)
+  b(0,3.05,0,4.96,.36,.94,0xa688db);paw(g,0,3.05,.49,.29,cream)
+  for(const k of [-1,1])star(g,k*1.55,3.05,.49,.12,gold)
+  return fitFurniture(pack(g),type)
  }else if(type==='shelf'){
   b(0,1.19,-.33,2.86,2.32,.14,0xc88656)
   for(const k of [-1,1])b(1.33*k,1.23,0,.18,2.48,.84,walnut)
@@ -468,5 +476,6 @@ export function carton(parent,qty){
  for(let j=0;j<qty;j++)ball(g,(j%3-1)*.28,.71,Math.floor(j/3)*.31-.15,.14,.15,.14,rose)
  return pack(g)
 }
+
 
 

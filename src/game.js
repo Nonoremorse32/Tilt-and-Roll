@@ -1,3 +1,4 @@
+import {bankStars,starBalance,addRunPickups,tempEffects} from './run-pickups.mjs'
 import {carnivalWorld} from './carnival-world.mjs'
 import {carnivalLayout,carnivalMotion,carnivalOverlay,carnivalPath,visibleScenery,carnivalLevels,carnivalForce} from './carnival.mjs'
 import {recordAttempt,souvenir,filePhoto} from './scrapbook.mjs'
@@ -24,7 +25,7 @@ import {animate,vacuum,tool} from './machines.mjs'
 let overhead,carnivalDraw
 import {aisle,drawCart} from './shop-art.mjs'
 import {showroom} from './displays.mjs'
-let display,stars=0,starShield=false,best=0,record=0
+let display,stars=0,startShield=false,best=0,record=0,tempMagnet=0,tempRecharge=0
 try{best=Number(save.hugStars)||0;record=Number(save.hugTime)||0}catch{}
 function timeText(t){return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')}
 const carnival=/^#carnival(?:-run)?[1-4]?$/.test(location.hash),carnivalCampaign=carnival&&location.hash.includes('-run')
@@ -43,6 +44,12 @@ let graceUntil=0, pickupBursts=[], frameDpr=1.75,lastPaint=0,slowDraw=0,fastDraw
 function collectBurst(x,y,kind){pickupBursts.push({x,y,kind,t:clock});if(pickupBursts.length>24)pickupBursts.shift()}
 function pulse(ms){try{navigator.vibrate?.(ms)}catch{}}
 function pop(msg){window.plushAudio.notice(msg);notice=msg;until=clock+1.15}
+function earnStars(n,source){
+ map.starSources??=new Set();if(map.starSources.has(source))return false
+ map.starSources.add(source);stars+=n;map.starCollected=stars
+ if(shopping&&!practice){bankStars(save,n);persist()}
+ return true
+}
 function refund(){
  const ready=move.energy.ready
  ready[ready.indexOf(Math.max(...ready))]=clock
@@ -242,7 +249,7 @@ function select(fresh){
    const level=carnival?carnivalLevel:practice||save.level
    const spec=carnival?carnivalLayout(h/unit,Math.random,width,level):layout(h/unit,undefined,level)
    const {zones,stars,carts,blades,items,finish,bands,gifts}=spec
-   map={...attempts(blades,items,finish,[],[],[...save.team]),zones,carts,stars,bands,level,earned:[],wallet:practice?emptyCollection():save,mission:carnival?2:1};if(carnival)Object.assign(map,{scenery:spec.scenery,islands:spec.islands,features:spec.features,overhead:[],spills:[],pops:new Set(),dents:new Map()});else arrange(map,h/unit);if(gifts)map.gifts=gifts.map(g=>({...g,rank:rarity(level,false,Math.random(),map.wallet,map.mission)}));else hideGifts(map,level);if(level<5)map.challenge=makeChallenge(map)
+   map={...attempts(blades,items,finish,[],[],[...save.team]),zones,carts,stars,bands,level,earned:[],wallet:practice?emptyCollection():save,mission:carnival?2:1};if(carnival)Object.assign(map,{scenery:spec.scenery,islands:spec.islands,features:spec.features,overhead:[],spills:[],pops:new Set(),dents:new Map()});else arrange(map,h/unit);if(gifts)map.gifts=gifts.map(g=>({...g,rank:rarity(level,false,Math.random(),map.wallet,map.mission)}));else hideGifts(map,level);addRunPickups(map);if(level<5)map.challenge=makeChallenge(map)
   }else map=course(width,h/unit)
   cy=h*(map.level===5?.435:.30)
   window.plushAudio.stage(map.level,carnival)
@@ -293,7 +300,7 @@ function finish(won){
    }
    persist()
   }
-  $('tally').textContent=practice?'TEST · '+timeText(clock)+' · '+stars+' ★':(won?['','🥉','🥈','🥇'][n]+medals[n]+' · +'+bonus[n]+(n===1?' gift · ':' gifts · '):'')+timeText(clock)+' · '+map.gifts.filter(g=>g.taken).length+'/'+map.gifts.length+' found · '+stars+' ★'
+  $('tally').textContent=practice?'TEST · '+timeText(clock)+' · '+stars+' ★':(won?['','🥉','🥈','🥇'][n]+medals[n]+' · +'+bonus[n]+(n===1?' gift · ':' gifts · '):'')+timeText(clock)+' · '+map.gifts.filter(g=>g.taken).length+'/'+map.gifts.length+' found · +'+stars+' ★ · Wallet '+starBalance(save)+' ★'
   if(!practice){const counts=[0,0,0];for(const gift of map.earned)if(!gift.boss)counts[gift.rank??gift]++;$('tally').textContent+=' · '+counts[0]+' common / '+counts[1]+' rare / '+counts[2]+' legendary'}
   if(challengeWon)$('tally').textContent+=practice?' · Challenge complete':' · Challenge +1 gift'
  }
@@ -330,7 +337,7 @@ $('restart').onclick=()=>select(true)
 function reset(){
  cleaner=janitor();map.reaction=-10
  map.chase=!carnival&&map.level===5?newChase():null;map.lastFeature=-1;map.brokenProps=new Map()
- lastShelf=-10;stars=0;starShield=id===18||id===28;revive=id===25;flame=0;regen=30;for(const s of map.stars||[])s.taken=false
+ lastShelf=-10;stars=map.starCollected||0;tempMagnet=tempRecharge=0;startShield=id===18||id===28;revive=id===25;flame=0;regen=30
  carts=(map.carts||[]).filter(cart=>!cart.broken).map(cart=>({...cart,source:cart}));lastCart=-10
  survival=lastStitch()
  $('jump').classList.remove('emergency')
@@ -572,7 +579,7 @@ function step(dt){
  }
  if(powers[14]){
  const mixed=puppet.types.filter((v,i)=>i>=2&&v!==id&&!puppet.loose.has(i)).length
- for(let i=0;i<move.energy.ready.length;i++)if(move.energy.ready[i]>clock)move.energy.ready[i]-=dt*.2*mixed
+ for(let i=0;i<move.energy.ready.length;i++)if(move.energy.ready[i]>clock)move.energy.ready[i]-=dt*(.2*mixed+(clock<tempRecharge?1.5:0))
  }
  if(puppet.over){endTime+=dt;travel*=Math.max(0,1-endTime*1.8);if(endTime>1.38){finish(false);return}}
  dist+=dt*travel
@@ -584,7 +591,7 @@ function step(dt){
  if(carnival){
   const prop=puppet.takeSceneryImpact()
   if(prop&&!puppet.over&&clock-lastCart>.40){
-   lastCart=clock;propHits=clock-previousProp<2?propHits+1:1;previousProp=clock;window.plushAudio.fx('crash');if(prop.breakable||['balloons','popcorn'].includes(prop.kind)){map.brokenProps.set(prop.id,clock);stars+=2;refund();pop('+2 stars & jump refill!');try{navigator.vibrate?.(25)}catch{}}
+   lastCart=clock;propHits=clock-previousProp<2?propHits+1:1;previousProp=clock;window.plushAudio.fx('crash');if(prop.breakable||['balloons','popcorn'].includes(prop.kind)){map.brokenProps.set(prop.id,clock);if(earnStars(2,'prop:'+prop.id)){refund();pop('+2 stars & jump refill!')};try{navigator.vibrate?.(25)}catch{}}
    const body=puppet.bodies[puppet.solo?1:0],dx=focus().x-prop.x*width
    const side=Math.abs(dx)>.12?Math.sign(dx):Math.abs(roll)>.14?Math.sign(roll):prop.x>0?-1:1
    body.applyLinearImpulse({x:side*body.getMass()*3.6,y:-body.getMass()*1.1},body.getWorldCenter());if(propHits>=3){const path=carnivalPath(dist,width,map.level),toward=Math.sign(path.center-focus().x)||-side;body.applyLinearImpulse({x:toward*body.getMass()*5.0,y:0},body.getWorldCenter());propHits=0;graceUntil=Math.max(graceUntil,clock+.35)}
@@ -617,7 +624,7 @@ function step(dt){
      if(slot&&!puppet.solo&&repair(puppet,fx,{slot,type:id,kind:'limb'})){
       patched.add(slot);customize(slot,false);pop('Good as new!')
      }else{move.energy.ready.fill(clock);pop('All jumps refilled!')}
-    }else{stars+=5;starShield=true;refund();pop('+5 stars & a jump!')}
+    }else{if(earnStars(5,'cart:'+cart.d+':'+cart.x))pop('+5 stars!')}
    }
   }else if(id!==22&&bump(cart,puppet,width,dist,air,clock)){
    window.plushAudio.fx('crash');lastCart=clock
@@ -631,7 +638,7 @@ function step(dt){
  }
  if(shopping&&!puppet.over){
   const p=focus()
-  for(const g of map.gifts)if(!g.taken&&puppet.bodies.some((body,i)=>body.isActive()&&!puppet.loose.has(i)&&Math.hypot(g.x*width-body.getWorldCenter().x,g.d-dist+body.getWorldCenter().y)<(id===13?3.9:2.55)*(linked(powers,4,17)?2:1)*(1+.15*permanent(10)))){
+  for(const g of map.gifts)if(!g.taken&&puppet.bodies.some((body,i)=>body.isActive()&&!puppet.loose.has(i)&&Math.hypot(g.x*width-body.getWorldCenter().x,g.d-dist+body.getWorldCenter().y)<(id===13?3.9:2.55)*(linked(powers,4,17)?2:1)*(1+.15*permanent(10))*(clock<tempMagnet?1.8:1))){
    window.plushAudio.fx(g.rank===2?'giftLegendary':g.rank===1?'giftRare':'gift');g.taken=true;collectBurst(g.x*width,g.d-dist,'gift');pulse(12)
    if(id===27&&g.rank<2){const chance=legendaryChance(map.level,false,map.wallet,map.mission);if(Math.random()<chance/Math.max(Number.EPSILON,1-chance))g.rank=2}
    const extra=id===20&&Math.random()<.2
@@ -647,10 +654,16 @@ function step(dt){
    const slot=Math.max(-1,Math.min(1,Math.round((along-i*162-81)/46)))
    if(map.level!==1||Math.abs(i*7+side*3)%9!==3)wreck(map,i,side,slot,dist-p.y,clock)
   }
-  for(const s of map.stars)if(!s.taken&&Math.hypot(s.d-dist+p.y,s.x*width-p.x)<1.85){
-   window.plushAudio.fx('star');s.taken=true;stars++;collectBurst(s.x*width,s.d-dist,'star')
-   if(stars%(id===24?3:5)===0&&!puppet.solo){if(starShield){refund();pop('Jump refill!')}else{starShield=true;pop('Star shield!')}}
-   if(!practice&&stars>=5&&!map.bonusStarChecked){map.bonusStarChecked=true;if(Math.random()<.28){const gift={rank:rarity(map.level,false,Math.random(),map.wallet,map.mission),mission:map.mission};map.wallet.boxes.push(gift);map.earned.push(gift);found++;persist();collectBurst(s.x*width,s.d-dist,'gift');pop('Surprise star present!')}}
+  for(const [j,s] of map.stars.entries())if(!s.taken&&Math.hypot(s.d-dist+p.y,s.x*width-p.x)<1.85){
+   window.plushAudio.fx('star');s.taken=true;collectBurst(s.x*width,s.d-dist,'star')
+   if(earnStars(1,'star:'+j)&&id===24){map.prismPickups=(map.prismPickups||0)+1;if(map.prismPickups%3===0){earnStars(1,'prism:'+j);pop('Prism · +1 bonus star!')}}
+  }
+  for(const q of map.tempPackages||[])if(!q.taken&&!puppet.solo&&Math.hypot(q.d-dist+p.y,q.x*width-p.x)<2.1){
+   q.taken=true;window.plushAudio.fx('giftRare');collectBurst(q.x*width,q.d-dist,'gift')
+   if(q.effect===0)shield=Math.max(shield,clock+8)
+   else if(q.effect===1)tempMagnet=clock+12
+   else{tempRecharge=clock+12;move.energy.ready.fill(clock)}
+   pop(tempEffects[q.effect]+'!');until=clock+2.5
   }
  }
  let damaged=false
@@ -687,7 +700,7 @@ function step(dt){
  if(touch){
  if(!boss&&clock<graceUntil){saw.spent=true;continue}
  if(puppet.solo&&rebirth()){saw.spent=true;continue}
- if(starShield&&!puppet.solo){starShield=false;saw.spent=true;pop('Star save!');continue}
+ if(startShield&&!puppet.solo){startShield=false;saw.spent=true;pop('Starting shield!');continue}
  if(!puppet.solo&&Math.random()<.05*permanent(4)){saw.spent=true;pop('Reinforced stitching!');continue}
  const block=!puppet.solo&&guard.block(puppet.loose.size>=(boss?2:3)?1:touch,clock,shield)
  if(block){saw.spent=true;pop(block);continue}
@@ -773,7 +786,7 @@ function step(dt){
     returns=returns.filter(q=>q.slot!==d.slot)
     if(before.has(d.slot)&&powers[5])refund()
     if(id===1){sulk=clock+1.65;hurt=0}
-    if(d.pattern||d.kind==='gift')patterns.add(d.slot);else patterns.delete(d.slot)
+    if(d.pattern||d.kind==='gift'||d.kind==='health')patterns.add(d.slot);else patterns.delete(d.slot)
     patched.add(d.slot);customize(d.slot,patterns.has(d.slot))
     capture(fabrics[d.type][0].toUpperCase()+' '+(d.slot<4?'ARM':'LEG'),[...patched].filter(i=>!puppet.loose.has(i)).length)
    }
@@ -826,8 +839,8 @@ function paint(){
   display(map,w,h,cy,dist,unit,clock,roll,Math.max(0,1-(clock-Math.max(lastCart,lastShelf))*2))
   }
   const i=map.zones.findIndex(z=>dist<z.end)
-  const status=carnival?'M2 · L'+map.level+' · '+map.zones[Math.max(0,i<0?4:i)].name+' · '+timeText(clock):(practice?'TEST ':'M1 · L')+map.level+' · '+(map.chase?map.chase.rush?'Last chance!':phases[map.chase.phase]:(i<0?5:i+1)+'/5')+'  ·  '+stars+' ★'+(starShield&&!puppet.solo?'  ◆':'')+'  ·  '+timeText(clock)
-  const hud=status+(map.challenge?' · '+challengeStatus(map.challenge,{clock,lost,stars,gifts:map.gifts.filter(g=>g.taken).length,cache:map.gifts.some(g=>g.cache&&g.taken)}):'');if($('stats').textContent!==hud)$('stats').textContent=hud
+  const status=carnival?'M2 · L'+map.level+' · '+map.zones[Math.max(0,i<0?4:i)].name+' · '+stars+' ★ · '+timeText(clock):(practice?'TEST ':'M1 · L')+map.level+' · '+(map.chase?map.chase.rush?'Last chance!':phases[map.chase.phase]:(i<0?5:i+1)+'/5')+'  ·  '+stars+' ★'+'  ·  '+timeText(clock)
+  const temp=clock<tempMagnet?' · Magnet '+Math.ceil(tempMagnet-clock)+'s':clock<tempRecharge?' · Recharge '+Math.ceil(tempRecharge-clock)+'s':clock<shield?' · Shield '+Math.ceil(shield-clock)+'s':'';const hud=status+temp+(map.challenge?' · '+challengeStatus(map.challenge,{clock,lost,stars,gifts:map.gifts.filter(g=>g.taken).length,cache:map.gifts.some(g=>g.cache&&g.taken)}):'');if($('stats').textContent!==hud)$('stats').textContent=hud
  }else{
  let g=c.createLinearGradient(0,0,w,0);for(let [p,col] of [[0,'#103844'],[.09,'#156373'],[.5,'#218292'],[.91,'#156373'],[1,'#103844']])g.addColorStop(p,col);
  c.fillStyle=g;c.fillRect(0,0,w,h);
@@ -866,6 +879,7 @@ function paint(){
   const y=cy+(g.d-dist)*unit
   if(!g.taken&&y>-2*unit&&y<h+2*unit){const x=w/2+g.x*width*unit;if(g.cache){c.save();c.strokeStyle='#ffe7a0';c.lineWidth=2;c.beginPath();c.arc(x,y,unit*(1.6+.18*Math.sin(clock*5)),0,Math.PI*2);c.stroke();c.restore()}present(c,x,y,unit*1.25,g.rank,clock)}
  }
+ if(shopping)for(const q of map.tempPackages||[]){const y=cy+(q.d-dist)*unit,x=w/2+q.x*width*unit;if(!q.taken&&y>-2*unit&&y<h+2*unit){present(c,x,y,unit*1.15,1,clock);c.save();c.fillStyle='#fff9ce';c.strokeStyle='#563b77';c.lineWidth=3;c.font='900 '+Math.round(unit*.75)+'px system-ui';c.textAlign='center';c.strokeText('⚡',x,y+unit*.22);c.fillText('⚡',x,y+unit*.22);c.restore()}}
  if(!map.chase)for(let s of saws)if(s.y<cy/unit+2&&s.y>-(h-cy)/unit-2){blade(s);if(s.warning&&!s.spent){const x=w/2+s.x*unit,y=cy-s.y*unit;c.save();c.strokeStyle='#ffd665';c.lineWidth=2.5;c.globalAlpha=.55+.4*Math.sin(clock*10)**2;c.beginPath();c.arc(x,y,(s.radius+.42)*unit,0,7);c.stroke();c.restore()}}
  for(const cart of carts){
   const y=cy+(cart.d-dist)*unit
@@ -973,6 +987,7 @@ function frame(now){
  }
 }
 requestAnimationFrame(frame)
+
 
 
 
