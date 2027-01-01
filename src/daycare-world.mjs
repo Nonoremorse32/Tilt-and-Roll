@@ -1,54 +1,63 @@
 import * as T from 'three'
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 export const WIDTH=19,LENGTH=1008,CHUNK=36
-export const rooms=['Welcome & Coat Room','Finger Paint Studio','Circle Time','Soft Play Gym','Naptime & Pick-up']
-const colors=[0xfb9cb5,0x8bcaba,0xffcd76,0xbda8e1,0x9abbe3],walls=[0xf5cfbf,0xffdfad,0xd5edce,0xf3c7e0,0xc5badb],rugs=[0x7cb9b1,0xd3b88e,0xe1a0a7,0xb3aad8,0x9c9ac1]
+export const rooms=['Little Sprouts • Welcome','Cloud Castle','Bubble Lagoon','Choo-Choo Junction','Sleepytime Theatre']
+const colors=[0xf2a3ba,0x82c7b9,0xffcf83,0xb8a3dc,0x94bce5],walls=[0xf5d8b9,0xf8d6c5,0xc6e9df,0xf9d7a2,0xc7b7d8],rugs=[0x87bdb4,0xccb1dc,0xa6d6d9,0xe5c297,0xaaa1c8]
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n))
 export function rng(seed){return ()=>{seed=(1664525*seed+1013904223)>>>0;return seed/4294967296}}
 export const zoneAt=d=>Math.min(4,Math.floor(Math.floor(Math.max(0,d)/CHUNK)/5.6))
-export const gateCenter=(o,t)=>3.4*Math.sin(t*1.05+o.phase)
-export const gateFits=(x,center)=>Math.abs(x-center)<2.15
 export const onSurface=(o,x,d)=>Math.abs(x-o.x)<o.r&&Math.abs(d-o.d)<o.depth
+export const rideProgress=(o,d)=>clamp((d-(o.d-o.depth))/(2*o.depth),0,1)
+export function rideX(o,d){const t=rideProgress(o,d);return o.x+(o.curve||0)*Math.sin(t*Math.PI*2)}
+export function rideHeight(o,d){const t=rideProgress(o,d);if(o.kind!=='slide')return .18*Math.sin(t*Math.PI);return t<.36?3.25*Math.sin(t/.36*Math.PI/2):3.25*Math.cos((t-.36)/.64*Math.PI/2)**1.5}
+export const rideBoost=(o,d)=>o.kind==='slide'?(rideProgress(o,d)>.36?1.65:1.08):1.35
+export const rideFits=(o,x,d)=>Math.abs(x-rideX(o,d))<o.r-0.45
 export function createCourse(seed=1731){
  const random=rng(seed),data=[]
  for(let k=0;k<LENGTH/CHUNK;k++){
   const d=k*CHUNK,zone=zoneAt(d),things=[],pickups=[],side=k%2?1:-1
   const thing=(kind,x,z,r,extra={})=>things.push({id:kind+k+'-'+things.length,kind,x,d:d+z,r,phase:random()*6.28,...extra})
   const prize=(kind,x,z,extra={})=>pickups.push({id:kind+k+'-'+pickups.length,kind,x,d:d+z,...extra})
-  if(k<27){
-   // Deliberate alternating lanes rather than one random object per room.
-   if(k!==0&&k%3!==0)thing(['backpack','blocks','train','rocker','ball'][zone],side*5,12,1.05,{soft:true})
-   if(zone===0&&k>=2&&k%2===0)thing('wagon',-side*2.8,27,1.2,{hazard:true})
-   if(zone===1){
-    thing('paint',side*3.6,16,2.55,{surface:true,depth:2.7})
-    if(k%2===0)thing('crayon',-side*3,29,1.1,{hazard:true})
-   }
-   if(zone===2){if(k===12||k===15)thing('gate',0,23,0,{gate:true});else if(k%2===0)thing('spinner',side*3,26,1.5,{hazard:true})}
-   if(zone===3){thing('spring',side*3.2,14,2.05,{surface:true,depth:2.3});prize(k%2===0?'gift':'star',side*3.2,19.5,{high:true});if(k%3===0)thing('bouncy',-side*3.5,27,1.15,{hazard:true})}
-   if(zone===4){if(k===24||k===26)thing('gate',0,26,0,{gate:true});else thing('topple',side*3,24,1.1,{hazard:true})}
-   // First free bounce is an inviting, safe tutorial.
-   if(k===1){thing('spring',0,17,2.5,{surface:true,depth:2.3});prize('gift',0,22.5,{high:true})}
-   if(k===4){thing('spring',-3,15,2.1,{surface:true,depth:2.3});prize('star',-3,20.5,{high:true})}
-   for(let i=0;i<2;i++)prize('star',i===0?side*2.6:-side*3.5,5+i*25)
-   if(k%3===0)prize('gift',-side*3.8,8)
-   if(k%5===2)prize('heart',0,8.5)
-   if(k===9||k===15||k===21)prize('clue',side*5.5,8.5,{clue:k===9?'Someone painted the same bunny over and over.':k===15?'One name is missing from the circle.':"The pick-up sheet is ten years old."})
-  }
+  const slide=(x=0,curve=0)=>{thing('slide',x,18,2.75,{ride:true,depth:11,curve});prize('gift',x,31.5,{high:true});prize('star',x,25,{onRide:true})}
+  const tunnel=(x)=>{thing('tunnel',x,17,2.6,{ride:true,depth:7,curve:0});prize('gift',x,29)}
+  const bounce=(x,z,high=true)=>{thing('bumper',x,z,1.9,{surface:true,depth:1.6});prize('star',x,z+4.5,{high})}
+  const pit=(side)=>{thing('pit',0,18,7.7,{scenery:true,depth:10.5});bounce(side*3.7,12);bounce(-side*2.6,22);prize('gift',-side*2.6,27,{high:true});prize('heart',side*5.8,30)}
+  if(k===0){thing('duck',4.2,22,1.0,{soft:true});prize('star',0,6);prize('star',0,14);prize('gift',-3,32)}
+  if(k===1)slide(0,.65)
+  if(k===2){thing('tower',-3.7,14,1.35,{soft:true});thing('duck',3.1,27,1.05,{soft:true})}
+  if(k===3)tunnel(2.8)
+  if(k===4){thing('tower',3.2,12,1.35,{soft:true});bounce(-3.5,24)}
+  if(k===5)slide(-2.2,-.7)
+  if(k===6)slide(2.8,.85)
+  if(k===7){tunnel(-3);thing('duck',4.6,26,1.05,{soft:true})}
+  if(k===8){thing('tower',-3.9,14,1.45,{soft:true});thing('tower',3.9,26,1.4,{soft:true});prize('gift',0,21)}
+  if(k===9)slide(0,-.95)
+  if(k===10){tunnel(3.7);thing('duck',-3.9,20,1.15,{hazard:true})}
+  if(k===11){bounce(-4,10);bounce(3,25);thing('tower',0,19,1.1,{soft:true})}
+  if(k===12||k===14||k===16)pit(side)
+  if(k===13){thing('pit',0,16,7.7,{scenery:true,depth:8.5});bounce(0,12);bounce(4.0,22);prize('gift',4,27,{high:true})}
+  if(k===15){tunnel(-3.2);bounce(4,26)}
+  if(k===17||k===19||k===22){thing('crossing',0,20,1.1,{hazard:true});prize('gift',-side*4,31)}
+  if(k===18){thing('tower',-3.6,10,1.3,{soft:true});thing('crossing',0,26,1.1,{hazard:true})}
+  if(k===20)slide(2.5,.9)
+  if(k===21){thing('duck',side*4,12,1.05,{hazard:true});tunnel(-side*3)}
+  if(k===23){tunnel(0);thing('duck',4,28,1.05,{soft:true})}
+  if(k===24){thing('tower',-3.8,15,1.4,{soft:true});bounce(3.3,24)}
+  if(k===25){slide(-2.4,-.75);thing('duck',4.8,18,1.0,{hazard:true})}
+  if(k===26){thing('crossing',0,18,1.1,{hazard:true});prize('heart',0,8)}
+  if(k===27){prize('star',0,5);prize('star',0,13);prize('gift',0,24)}
+  if(k>0&&k<27){prize('star',side*2.6,4);prize('star',-side*4.2,33);if(k%4===2)prize('heart',-side*5.2,7)}
+  if(k===9||k===15||k===21)prize('clue',side*5.8,5,{clue:k===9?'Why does that drawing look like Mr. Floppy?':k===15?'The name on this cubby has been scratched away.':'The last pick-up sheet is ten years old.'})
   data.push({k,d,zone,things,pickups})
  }
  return data
 }
 export function positionOf(o,t){let x=o.x,y=0,angle=0
- switch(o.kind){
- case 'wagon':x+=Math.sin(t*1.25+o.phase)*2.5;angle=.2*Math.cos(t*1.25+o.phase);break
- case 'topple':angle=.45*Math.sin(t*2+o.phase);break
- case 'crayon':x+=Math.sin(t*1.6+o.phase)*1.65;angle=t*1.5;break
- case 'bouncy':y=Math.max(0,Math.sin(t*2.4+o.phase))*2.2;x+=Math.sin(t*.9+o.phase)*1.8;break
- case 'spinner':angle=t*1.65+o.phase;break
- case 'ball':angle=t*1.2;break
- }
+ if(o.kind==='crossing'){const q=t*.81+o.phase;x=6.8*Math.sin(q);angle=Math.cos(q)>0?Math.PI:0}
+ if(o.kind==='duck'){const q=t*1.35+o.phase;x+=Math.sin(q)*2.25;angle=Math.cos(q)>0?Math.PI/2:-Math.PI/2;y=.06+.07*Math.abs(Math.sin(t*9+o.phase))}
  return {x:clamp(x,-7.2,7.2),y,angle}
 }
-const geo={box:new T.BoxGeometry(1,1,1),sph:new T.SphereGeometry(1,12,9),cyl:new T.CylinderGeometry(1,1,1,14),cone:new T.ConeGeometry(1,1,14),torus:new T.TorusGeometry(1,.14,8,18),arch:new T.TorusGeometry(1,.17,8,24,Math.PI)}
+const geo={box:new T.BoxGeometry(1,1,1),round:new RoundedBoxGeometry(1,1,1,2,.12),sph:new T.SphereGeometry(1,16,12),cyl:new T.CylinderGeometry(1,1,1,14),cone:new T.ConeGeometry(1,1,14),torus:new T.TorusGeometry(1,.14,8,18),arch:new T.TorusGeometry(1,.17,8,24,Math.PI)}
 const mats=new Map()
 let weave
 function cloth(){if(weave||typeof document==='undefined')return weave;const cv=document.createElement('canvas');cv.width=cv.height=128;const c=cv.getContext('2d');c.fillStyle='#d6d5d1';c.fillRect(0,0,128,128);for(let y=0;y<128;y+=2)for(let x=0;x<128;x+=2){const a=170+Math.floor((Math.sin(17*x+31*y)+1)*40);c.fillStyle='rgb('+a+','+a+','+a+')';c.fillRect(x,y,1,2)}weave=new T.CanvasTexture(cv);weave.wrapS=weave.wrapT=T.RepeatWrapping;weave.repeat.set(18,18);return weave}
@@ -57,6 +66,7 @@ function flatShadow(g,x,z,w,d){const a=ball(g,0xbab1ad,x,.063,z,w,.022,d);a.mate
 function mat(c){if(!mats.has(c))mats.set(c,new T.MeshStandardMaterial({color:c,roughness:.87}));return mats.get(c)}
 function mesh(g,kind,c,x,y,z,a,b,d,rot=0){const m=new T.Mesh(geo[kind],mat(c));m.position.set(x,y,z);m.scale.set(a,b,d);m.rotation.z=rot;g.add(m);return m}
 const box=(g,c,x,y,z,a,b,d)=>mesh(g,'box',c,x,y,z,a,b,d)
+const round=(g,c,x,y,z,a,b,d)=>mesh(g,'round',c,x,y,z,a,b,d)
 const ball=(g,c,x,y,z,a,b,d,rot=0)=>mesh(g,'sph',c,x,y,z,a,b,d,rot)
 const cyl=(g,c,x,y,z,a,b,d,rot=0)=>mesh(g,'cyl',c,x,y,z,a,b,d,rot)
 function group(g,x=0,y=0,z=0){const a=new T.Group();a.position.set(x,y,z);g.add(a);return a}
@@ -74,7 +84,7 @@ function backpack(g,col,x,y,z,s=1){
  return p
 }
 function block(g,col,x,y,z,s=1,letter='A'){
- const p=group(g,x,y,z);p.scale.setScalar(s);box(p,col,0,.47,0,.92,.92,.92);box(p,0xffe7ce,0,.47,.48,.65,.65,.055)
+ const p=group(g,x,y,z);p.scale.setScalar(s);round(p,col,0,.47,0,.98,.98,.98);round(p,0xffe7ce,0,.47,.48,.70,.70,.07)
  sign(p,letter,0,.47,.515,.63,.63,0,'#fff0d8');return p
 }
 function train(g,x,y,z){
@@ -109,39 +119,131 @@ function easel(g,x,z,side,k){const p=group(g,x,0,z);p.rotation.y=-side*.8
  box(p,0xe5b681,0,.76,.19,1.65,.12,.45)
 }
 function basket(g,x,z,col){const p=group(g,x,0,z);box(p,0xd9ae80,0,.44,0,1.65,.85,1.3);for(let j=0;j<4;j++)box(p,0xf2d0a5,0,.17+j*.2,.67,1.63,.065,.055);for(let i=0;i<4;i++)ball(p,[col,0xffd47e,0xb5a2d9][i%3],(i%2-.5)*.68,.92,Math.floor(i/2)*.6-.3,.40,.40,.40);return p}
+function tube(g,points,r,col){
+ const c=new T.CatmullRomCurve3(points.map(v=>new T.Vector3(...v)));const m=new T.Mesh(new T.TubeGeometry(c,24,r,8,false),mat(col));g.add(m);return m
+}
+function ribbon(g,o,col){
+ const pts=[],indices=[],w=o.r*1.95
+ for(let i=0;i<=32;i++){let t=i/32,d=o.d-o.depth+2*o.depth*t,x=rideX(o,d)-o.x,y=rideHeight(o,d)+.09,z=d-o.d;pts.push(x-w/2,y,z,x+w/2,y,z);if(i<32){let a=i*2;indices.push(a,a+2,a+1,a+1,a+2,a+3)}}
+ const geom=new T.BufferGeometry();geom.setAttribute('position',new T.Float32BufferAttribute(pts,3));geom.setIndex(indices);geom.computeVertexNormals()
+ const m=new T.Mesh(geom,new T.MeshStandardMaterial({color:col,roughness:.52,side:T.DoubleSide}));g.add(m)
+ for(const side of [-1,1]){
+  const path=[];for(let i=0;i<=24;i++){const d=o.d-o.depth+2*o.depth*i/24;path.push([rideX(o,d)-o.x+side*w/2,rideHeight(o,d)+.32,d-o.d])}
+  tube(g,path,.16,0xffdc99)
+ }
+}
+function castleTurret(g,x,z,col){
+ const p=group(g,x,0,z);round(p,0xd79c9e,0,.18,0,2.3,.35,2.3);round(p,col,0,1.65,0,1.9,3,1.9)
+ for(const side of [-1,1]){round(p,0xffedbe,side*.93,1.55,0,.16,2.9,1.84)}
+ round(p,0xffd4a0,0,3.15,0,2.18,.26,2.18);mesh(p,'cone',0xc18fbc,0,4.05,0,1.35,1.72,1.35)
+ ball(p,0xffcd77,0,4.98,0,.21,.21,.22);round(p,0x805b86,0,2.24,.97,.75,.98,.08);ball(p,0x9ecbd0,0,2.69,1.04,.38,.39,.055);return p
+}
+function slideModel(p,o){
+ const slideColor=o.x<0?0xf5a8b6:0x9fcbdc
+ ribbon(p,o,slideColor)
+ for(const side of [-1,1]){
+  for(const z of [-7,-3,2,7]){
+   const d=o.d+z,x=rideX(o,d)-o.x+side*(o.r-.35),h=rideHeight(o,d);
+   if(h>.25){round(p,0xd4a389,x,h/2,z,.38,h,.38);round(p,0xffddac,x,.12,z,.68,.24,.68)}
+  }
+  castleTurret(p,side*4.05,-3.4,side===1?0xb4a2d3:0x8dcdbd)
+ }
+ const d=o.d-o.depth
+ round(p,0xffdfad,rideX(o,d)-o.x,.13,-o.depth-.2,5.5,.23,1.4)
+ for(let i=0;i<3;i++)for(const side of [-1,1]){round(p,0xffdca4,side*.60,.18,-o.depth-.65+i*.37,1.13,.06,.15)}
+ sign(p,'CLOUD SLIDE',0,4.5,-3.2,4.25,.73,0,'#fff0cf')
+}
+function tunnelModel(p,o){
+ const r=2.5
+ round(p,0xc8b1e2,0,.13,0,r*2,.26,2*o.depth+.5)
+ for(let j=0;j<=8;j++){
+  const z=-o.depth+2*o.depth*j/8,m=mesh(p,'arch',colors[j%5],0,.25,z,r,r,r*.82);m.rotation.z=0
+  for(const side of [-1,1])round(p,colors[j%5],side*2.35,.3,z,.55,.60,.58)
+ }
+ for(const side of [-1,1]){tube(p,[[-0+side*2.45,.36,-o.depth],[side*2.45,.36,0],[side*2.45,.36,o.depth]],.19,0xffdcaa)}
+ for(let i=0;i<5;i++){const q=round(p,0xffedb7,0,.28,-o.depth+1.5+i*2.7,1.6,.05,.28);q.rotation.y=.12}
+ sign(p,'ZOOM TUNNEL',0,3.15,-o.depth,4.4,.72,0,'#fff4db')
+}
+function ballPit(p,o){
+ round(p,0x93c9cf,0,.08,0,16.8,.24,2*o.depth+1.0)
+ for(const side of [-1,1]){round(p,0x88b9bb,side*8.15,.48,0,.85,.96,2*o.depth+1.2);round(p,0xffd19e,side*8.15,.96,0,.96,.23,2*o.depth+1.1)}
+ const rand=rng(Math.round(o.d*203+61)),entries=[]
+ for(let j=0;j<Math.floor(o.depth*2/1.03);j++)for(let i=0;i<13;i++){
+  const x=(i-6)*1.16+(rand()-.5)*.30,z=-o.depth+j*1.06+(rand()-.5)*.25,r=.45+rand()*.23
+  entries.push({x,z,r,y:r*.58+.12,phase:rand()*6.3,c:(i+j*2)%colors.length})
+ }
+ const matrix=new T.Matrix4(),pos=new T.Vector3(),quat=new T.Quaternion(),scale=new T.Vector3()
+ p.userData.pitBalls=[]
+ for(let i=0;i<colors.length;i++){
+  const subset=entries.filter(e=>e.c===i),inst=new T.InstancedMesh(geo.sph,mat(colors[i]),subset.length)
+  subset.forEach((e,j)=>{pos.set(e.x,e.y,e.z);scale.setScalar(e.r);matrix.compose(pos,quat,scale);inst.setMatrixAt(j,matrix)})
+  inst.computeBoundingSphere();inst.frustumCulled=false;p.add(inst);p.userData.pitBalls.push({inst,entries:subset})
+ }
+}
+function bumper(p,o){
+ const base=round(p,0x9f7daf,0,.12,0,3.85,.24,3.4)
+ const b=group(p,0,.18,0);ball(b,0xf5c477,0,.86,0,1.62,.88,1.37);ball(b,0xffe9bb,-.38,1.26,.12,.70,.20,.68)
+ for(const q of [-1,1])ball(b,0x775c77,q*.35,1.41,.40,.12,.075,.07)
+ ball(b,0xe28f9e,0,1.32,.64,.13,.07,.045)
+ p.userData.bounceBall=b
+}
+function duck(p,col=0xffcb77){
+ round(p,0xa4c6bf,0,.13,0,1.8,.22,1.7);ball(p,col,0,.68,-.17,.75,.6,.85);ball(p,col,0,1.24,.42,.53,.53,.57)
+ ball(p,0xf29773,0,1.16,.90,.34,.16,.38)
+ for(const side of [-1,1]){ball(p,0x60465d,side*.38,1.40,.62,.085,.11,.08);ball(p,0xffedc8,side*.415,1.44,.65,.028,.032,.03);ball(p,0xf6b762,side*.58,.75,-.05,.24,.32,.54,side*.3);ball(p,0xe9a16b,side*.56,.20,.42,.28,.18,.46)}
+ const key=group(p,0,.85,-1.0);box(key,0x9f879e,0,0,0,.17,.15,.68)
+ for(const s of [-1,1]){const q=mesh(key,'torus',0xc0a3b9,s*.37,.0,-.32,.36,.36,.36);q.rotation.y=0}
+ p.userData.key=key
+}
+function railway(p){
+ // Rails span the room; the actual train rolls along this crossing.
+ for(const z of [-.68,.68])round(p,0x886f85,0,.12,z,18.3,.105,.12)
+ for(let j=0;j<23;j++)round(p,0xc99a76,(j-11)*.78,.07,0,.28,.13,1.75)
+ for(const side of [-1,1]){round(p,0xe6b18c,side*8.65,.90,-1.45,.20,1.8,.20);ball(p,0xf7cf79,side*8.65,1.85,-1.45,.38,.38,.38)}
+}
+function trainConvoy(p){
+ const vehicle=group(p),engine=train(vehicle,-1.4,0,0);engine.scale.setScalar(1.45)
+ for(let j=0;j<2;j++){
+  const cart=group(vehicle,.75+j*2,0,0),col=colors[(j+2)%5]
+  round(cart,col,0,.55,0,1.7,.85,1.25);round(cart,0xffe2b0,0,.98,0,1.8,.16,1.36)
+  for(const side of [-1,1])for(const x of [-.52,.52]){const w=cyl(cart,0x826781,x,.28,side*.69,.27,.16,.27);w.rotation.x=Math.PI/2;const h=cyl(cart,0xf8c380,x,.28,side*.79,.12,.06,.12);h.rotation.x=Math.PI/2}
+  box(cart,0xd29f9f,-1.0,.41,0,.50,.12,.15);for(let j=0;j<3;j++)ball(cart,colors[(j+1)%5],(j-1)*.45,1.17,0,.28,.3,.28)
+ }
+ p.userData.vehicle=vehicle;batch(vehicle);p.remove(vehicle);railway(p);batch(p);p.add(vehicle)
+}
+function tower(p,o){
+ const blocks=[]
+ for(let i=0;i<5;i++){
+  const x=(i%2?.21:-.18)+(i===4?.1:0),z=Math.sin(i*1.6)*.16
+  const b=block(p,colors[i%5],x,i*1.1,z,1.17,'PLAY!'[i]);b.rotation.y=(i%2?1:-1)*.13;blocks.push({b,x,y:i*1.1,z})
+ }
+ p.userData.blocks=blocks
+}
 function buildThing(g,o){const p=group(g,o.x,0,o.d)
- if(o.kind==='spring'){
-  box(p,0x9d78b1,0,.11,0,4.15,.22,4.2)
-  box(p,0xf6bd70,0,.28,0,3.96,.26,4.02)
-  const top=box(p,0x78c4ad,0,.43,0,3.63,.14,3.64);top.material=rugMaterial(0x78c4ad)
-  for(const side of [-1,1])for(let j=0;j<4;j++)ball(p,0xffedb9,side*1.64,.51,(j-1.5)*.83,.11,.055,.11)
-  for(let j=0;j<3;j++){const chevron=group(p,0,.53,(j-1)*.85);for(const side of [-1,1]){const bar=box(chevron,0xfff2bd,side*.42,0,0,1.15,.045,.19);bar.rotation.y=side*.63}}
-  return p
- }
- if(o.kind==='paint'){
-  ball(p,0x9b65c4,0,.10,0,2.55,.055,2.65)
-  ball(p,0xba83df,-.45,.15,-.34,1.74,.035,1.64)
-  for(let i=0;i<8;i++){let a=i*2.4;ball(p,0xab72cb,Math.cos(a)*(1.5+i%3*.45),.09,Math.sin(a)*(1.6+i%2*.65),.38+i%2*.24,.05,.30+i%3*.13)}
-  for(let j=0;j<3;j++)ball(p,0xe7b6f4,-.8+j*.44,.16,.57,.12,.025,.30,.4)
-  return p
- }
- if(o.kind==='gate'){
-  for(const side of [-1,1]){box(p,0xe8bd91,side*9.1,1.32,0,.50,2.64,.70);ball(p,0xffd28a,side*9.1,2.73,0,.36,.36,.36)}
-  p.userData.panels=[]
-  for(const side of [-1,1]){let panel=group(p);box(panel,0xb5749d,0,.92,0,1,1.8,.48);box(panel,0xf8b8cb,0,1.32,.27,.95,.50,.13);box(panel,0xffd998,0,1.83,0,1.02,.15,.55);box(panel,0xffd998,0,.15,.29,1.0,.18,.08);p.userData.panels.push(panel)}
-  sign(p,'WAIT FOR THE GAP',0,3.12,0,6.0,.78,0,'#ffe5aa')
-  return p
- }
-
- if(o.kind==='backpack')backpack(p,0xea9bb5,0,0,0,1.5)
- else if(o.kind==='blocks'||o.kind==='topple'){for(let j=0;j<3;j++){const a=block(p,colors[(j+2)%5],(j-1)*.68,j===2?.95:0,(j%2-.5)*.6,1.0,'ABC'[j]);a.rotation.y=.23*(j-1)}}
- else if(o.kind==='train')train(p,0,0,0)
- else if(o.kind==='ball'||o.kind==='bouncy')toyBall(p,0xf4a6bc,0,0,0,1.05)
- else if(o.kind==='rocker')rocker(p,0,0,1)
- else if(o.kind==='wagon'){box(p,0xec908e,0,.47,0,2.1,.50,1.36);box(p,0xffcf9b,0,.77,0,1.9,.13,1.15);for(const s of [-1,1])for(const q of [-1,1]){const wheel=cyl(p,0x79556b,s*.74,.26,q*.72,.29,.15,.29);wheel.rotation.x=Math.PI/2}box(p,0x875d74,1.5,.87,0,1.1,.09,.1)}
- else if(o.kind==='crayon'){const a=cyl(p,0xab90d4,0,.42,0,.39,3.2,.39,Math.PI/2);box(p,0xffe2bb,0,.42,0,.85,.76,.75);const q=mesh(p,'cone',0x805fa9,1.95,.42,0,.39,.70,.39,-Math.PI/2)}
- else if(o.kind==='spinner'){cyl(p,0xf1c18a,0,.18,0,.85,.36,.85);cyl(p,0xb782a1,0,.8,0,.19,1.3,.19);box(p,0xf39fae,0,1.02,0,3.65,.43,.44);for(const s of [-1,1])ball(p,0xffcd8b,s*1.8,1.02,0,.43,.43,.43)}
+ if(o.kind==='slide'){slideModel(p,o);batch(p)}
+ else if(o.kind==='tunnel'){tunnelModel(p,o);batch(p)}
+ else if(o.kind==='pit')ballPit(p,o)
+ else if(o.kind==='bumper')bumper(p,o)
+ else if(o.kind==='crossing')trainConvoy(p)
+ else if(o.kind==='duck')duck(p,o.hazard?0xf6a2af:0xffce77)
+ else if(o.kind==='tower')tower(p,o)
  return p
+}
+const bm=new T.Matrix4(),bp=new T.Vector3(),bq=new T.Quaternion(),bs=new T.Vector3()
+export function animateThing(o,p,t,playerX,d,hitAt,bounceAt){
+ if(o.kind==='pit'){
+  // Instanced balls ripple and scatter around the moving plush. No physics body per ball.
+  if(Math.abs(d-o.d)>o.depth+7)return
+  for(const {inst,entries} of p.userData.pitBalls){entries.forEach((e,i)=>{
+   const gap=Math.hypot(e.x-playerX,o.d+e.z-d),influence=Math.max(0,1-gap/4.2),wave=.09*Math.sin(t*3+e.phase)
+   bp.set(e.x+(e.x-playerX)*influence*.25,e.y+wave+influence*.78,e.z+(o.d+e.z-d)*influence*.22);bs.setScalar(e.r);bm.compose(bp,bq,bs);inst.setMatrixAt(i,bm)
+  });inst.instanceMatrix.needsUpdate=true}
+  return
+ }
+ if(o.kind==='crossing'){const q=positionOf(o,t),v=p.userData.vehicle;v.position.x=q.x;v.rotation.y=q.angle;return}
+ if(o.kind==='bumper'){const u=bounceAt===undefined?10:t-bounceAt;p.userData.bounceBall.scale.set(1+.16*Math.exp(-u*5),1-.30*Math.exp(-u*5)*Math.cos(u*18),1+.16*Math.exp(-u*5));return}
+ if(o.kind==='tower'&&hitAt!==undefined){let u=Math.min(1.4,t-hitAt);for(let i=0;i<p.userData.blocks.length;i++){const a=p.userData.blocks[i];a.b.position.set(a.x+(i%2?1:-1)*u*(1.1+i*.4),Math.max(0,a.y-(2.8+i*.30)*u*u),a.z+u*(.5+i*.45));a.b.rotation.set(u*(i+1)*.8,(i%2?1:-1)*.13+u*.6,u*(i%2?1:-1)*1.8)}return}
+ if(o.kind==='duck'){const q=positionOf(o,t);p.position.set(q.x,q.y,o.d);p.rotation.y=q.angle;p.rotation.z=.10*Math.sin(t*9+o.phase);p.userData.key.rotation.z=t*3;if(hitAt!==undefined){const u=Math.min(1,t-hitAt);p.position.x=q.x+Math.sign(q.x||1)*u*3;p.rotation.z=u*2}}
 }
 function pickup(g,q){const p=group(g,q.x,q.high?2.6:.6,q.d)
  if(q.kind==='gift'){box(p,0xd58cb5,0,.45,0,1.08,.9,1.08);box(p,0xffcf82,0,.94,0,1.19,.16,1.19);box(p,0xffe7ad,0,.46,0,.2,.95,1.10);box(p,0xffe7ad,0,.46,0,1.1,.95,.18);for(const s of [-1,1])ball(p,0xffe7ad,s*.22,1.13,0,.25,.12,.15,s*.5)}
@@ -151,7 +253,7 @@ function pickup(g,q){const p=group(g,q.x,q.high?2.6:.6,q.d)
  return p
 }
 function batch(g){g.updateMatrixWorld(true);const bins=new Map(),inv=new T.Matrix4().copy(g.matrixWorld).invert()
- g.traverse(o=>{if(o.isMesh&&Object.values(geo).includes(o.geometry)&&!Array.isArray(o.material)){const key=o.geometry.uuid+o.material.uuid;if(!bins.has(key))bins.set(key,[]);bins.get(key).push(o)}})
+ g.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&Object.values(geo).includes(o.geometry)&&!Array.isArray(o.material)){const key=o.geometry.uuid+o.material.uuid;if(!bins.has(key))bins.set(key,[]);bins.get(key).push(o)}})
  for(const a of bins.values()){if(a.length<2)continue;const m=new T.InstancedMesh(a[0].geometry,a[0].material,a.length);a.forEach((o,i)=>m.setMatrixAt(i,new T.Matrix4().multiplyMatrices(inv,o.matrixWorld)));m.computeBoundingSphere();a.forEach(o=>o.removeFromParent());g.add(m)}
 }
 // Room-specific fixtures and a continuous, child-sized building shell.
@@ -210,48 +312,91 @@ function floorPattern(g,k,zone){
  }
  if(zone===2){for(const z of [9,27]){cyl(g,0xffd38e,0,.071,z,7.8,.032,7.8).material=rugMaterial(0xffd38e);cyl(g,0xe7a2b6,0,.091,z,6.8,.035,6.8).material=rugMaterial(0xe7a2b6);cyl(g,0xf4d9b0,0,.11,z,3.2,.03,3.2);for(let j=0;j<12;j++){const a=j*Math.PI/6;ball(g,colors[j%5],Math.cos(a)*5.25,.12,z+Math.sin(a)*5.25,.72,.024,.72)}}}
 }
-export function buildChunk(scene,data){
- const {k,d,zone}=data,g=group(scene,0,0,d),decor=group(g),moving=[],items=[]
- box(decor,0xe3b990,0,-.13,CHUNK/2,28,.22,CHUNK)
- box(decor,rugs[zone],0,.018,CHUNK/2,19,.055,CHUNK).material=rugMaterial(rugs[zone])
- floorPattern(decor,k,zone)
+function cloud(g,x,y,z,s,col=0xffedda){const p=group(g,x,y,z);p.scale.setScalar(s);for(const [x,y,r] of [[-.65,0,.5],[0,.16,.66],[.65,0,.48],[.03,-.16,.60]])ball(p,col,x,y,0,r,r*.67,.18)}
+function flower(g,x,z,col,s=1){const p=group(g,x,.09,z);p.scale.setScalar(s);for(let j=0;j<7;j++){let a=j*2*Math.PI/7;ball(p,col,Math.cos(a)*.66,.00,Math.sin(a)*.66,.43,.04,.43)}ball(p,0xffdc83,0,.015,0,.44,.055,.44)}
+function roundMat(g,x,z,w,d,col){const m=round(g,col,x,.06,z,w,.12,d);m.material=rugMaterial(col);for(const side of [-1,1])for(let j=0;j<Math.floor(d/1.4);j++)round(g,0xffefd3,x+side*(w/2-.21),.13,z-d/2+.7+j*1.4,.11,.025,.45);return m}
+function tent(g,x,z,col,side){const p=group(g,x,0,z);p.rotation.y=side*.4
+ const cone=mesh(p,'cone',col,0,1.83,0,2.1,3.66,2.1)
+ ball(p,0xffdfb0,0,3.75,0,.24,.27,.24)
+ for(const a of [-1,1]){const panel=round(p,0xffe2bc,a*.55,.85,1.53,.85,1.62,.12);panel.rotation.z=a*.22;box(p,col,a*1.30,1.1,1.05,.10,1.2,.12)}
+ ball(p,0x88718b,0,.70,1.39,.68,.81,.12)
+ round(p,0xc9a5c7,0,.11,1.5,2.15,.22,1.4)
+}
+function giantFlower(g,x,z,col){const p=group(g,x,0,z);round(p,0xd8b38d,0,.42,0,1.7,.84,1.7);cyl(p,0x84b7a2,0,1.65,0,.11,2.25,.11);for(const side of [-1,1])ball(p,0x92c8a4,side*.37,1.35,0,.42,.14,.19,side*.5);for(let j=0;j<8;j++){const a=j*Math.PI/4;ball(p,col,Math.cos(a)*.63,2.8+Math.sin(a)*.63,0,.44,.44,.23)}ball(p,0xffd98c,0,2.8,.1,.45,.45,.25)}
+function stage(g,x,z,side){const p=group(g,x,0,z);p.rotation.y=-side*.5
+ round(p,0xe5adad,0,.3,0,4.1,.60,4.4)
+ for(const s of [-1,1]){round(p,0x9c78b5,s*1.85,2.0,-1.65,.50,3.4,.55);for(let i=0;i<4;i++)round(p,0xc894ba,s*(1.07+i*.23),2.08,-1.53,.33,3.5,.24)}
+ round(p,0xf6cc9c,0,3.75,-1.57,4.25,.42,.7);sign(p,'STORY TIME',0,3.74,-1.12,3.6,.61)
+ for(const s of [-1,1]){ball(p,0xf3d095,s*.78,.95,0,.47,.48,.40);ball(p,0xc69cb6,s*.78,1.52,0,.39,.41,.37);for(const a of [-1,1])ball(p,0xc69cb6,s*.78+a*.25,1.87,.0,.16,.17,.14)}
+}
+function mobile(g,x,z,zone){
+ const p=group(g,x,2.95,z);round(p,0xe6bf94,0,.96,0,.18,1.8,.18);round(p,0xc4a1be,0,.02,0,2.1,.12,.16)
+ const rotor=group(p,0,-.05,0)
+ for(let j=0;j<3;j++){const a=j*Math.PI*2/3,xx=Math.cos(a)*.88,zz=Math.sin(a)*.88;box(rotor,0xe3bd9d,xx,-.27,zz,.035,.54,.035);ball(rotor,colors[(j+zone)%5],xx,-.66,zz,.27,.31,.28);cloud(rotor,xx,-.62,zz,.35)}
+ return rotor
+}
+function worldWalls(g,k,zone){
+ // Natural cutaway sides with wide structural pillars, shelves, windows and stitched wall motifs.
  for(const side of [-1,1]){
-  const x=side*11.8
-  // Full continuous walls, wainscot and skirting; left/right side rooms share the same architecture.
-  box(decor,walls[zone],x,1.82,CHUNK/2,.45,3.64,CHUNK)
-  box(decor,colors[zone],x-side*.27,.61,CHUNK/2,.17,1.22,CHUNK)
-  box(decor,0xffdab0,x-side*.32,1.25,CHUNK/2,.30,.15,CHUNK)
-  box(decor,0xd2a082,x-side*.30,.11,CHUNK/2,.36,.23,CHUNK)
-  box(decor,0xffe1ba,x-side*.20,3.66,CHUNK/2,.64,.17,CHUNK)
-  box(decor,0xf2c69b,side*10.4,.017,CHUNK/2,2.85,.05,CHUNK)
-  for(let j=0;j<6;j++){box(decor,0xffe5bf,side*9.34,.075,3+j*6,.15,.04,5.82);box(decor,0xe2aa8d,side*11.47,.56,3+j*6,.10,.88,.095)}
-  for(const z of [7,25])windowFrame(decor,side*11.48,z,side)
-  if(zone===0){cubby(decor,side*10.2,7,side,k);cubby(decor,side*10.2,24,side,k+1);backpack(decor,colors[k%5],side*8.75,0,17,1.15);basket(decor,side*10.3,33,colors[k%5])}
-  if(zone===1){craftBench(decor,side*10.4,7,side,k);easel(decor,side*9.8,19,side,k);craftBench(decor,side*10.4,30,side,k+1)}
-  if(zone===2){books(decor,side*10.8,5,side,k);table(decor,side*10.5,16,side,zone);books(decor,side*10.8,31,side,k+2)}
-  if(zone===3){playTunnel(decor,side*10.0,7,side);basket(decor,side*10.2,16,colors[k%5]);rocker(decor,side*10.1,23,side);train(decor,side*10.1,0,32)}
-  if(zone===4){napBed(decor,side*10.0,6,side,k);napBed(decor,side*10.0,15,side,k+2);napBed(decor,side*10.0,25,side,k+4);if(k%2===0)books(decor,side*10.7,33,side,k)}
-  if(zone!==4){for(const z of [13,29])flatShadow(decor,side*10.0,z,1.25,.9)}
+  let x=side*12.65
+  box(g,walls[zone],x,1.85,18,.50,3.7,CHUNK)
+  round(g,0xe7b59c,x-side*.33,.27,18,.38,.54,CHUNK)
+  round(g,colors[zone],x-side*.32,1.00,18,.28,.14,CHUNK)
+  round(g,0xffdcb7,x,3.74,18,.75,.22,CHUNK)
+  for(const z of [1,18,35]){round(g,0xd2a08c,x-side*.23,1.9,z,.48,3.72,.60);round(g,0xffd7b0,x-side*.23,3.78,z,.69,.22,.79)}
+  if(k%2===0){windowFrame(g,side*12.30,9,side);windowFrame(g,side*12.30,27,side)}
+  else for(const z of [8,25]){const art=group(g,side*12.29,2.38,z);art.rotation.y=-side*Math.PI/2;round(art,0xffe9c5,0,0,0,3.0,1.7,.13);cloud(art,-.55,.10,.14,.85);cloud(art,.65,-.12,.14,.65,colors[zone]);ball(art,0xffcf70,.8,.46,.17,.28,.28,.05)}
  }
- if(k===0){box(decor,0xf0ceaa,0,-.13,-11,28,.22,22);box(decor,0x91cabb,0,.018,-11,19,.055,22).material=rugMaterial(0x91cabb);for(const side of [-1,1])box(decor,walls[zone],side*11.8,1.82,-11,.45,3.64,22)}
- if(k===0||zoneAt(d-1)!==zone)threshold(decor,k,zone)
+}
+function entryArch(g,zone,k){
+ const p=group(g,0,0,1.0),col=colors[zone]
+ for(const side of [-1,1]){
+  round(p,0xd9a693,side*10.8,1.95,0,4.3,3.9,.78);round(p,col,side*8.8,2.08,0,.85,4.16,1.0);ball(p,0xffde93,side*8.8,4.31,0,.52,.52,.52)
+ }
+ round(p,col,0,4.48,0,18.3,.78,.82);round(p,0xffd6a1,0,4.97,0,18.5,.23,.94)
+ cloud(p,-4.5,5.0,0,1.1);cloud(p,4.5,5.0,0,1.1)
+ sign(p,k===0?'LITTLE SPROUTS':rooms[zone].toUpperCase(),0,4.48,.48,9.2,1.18)
+}
+export function buildChunk(scene,data){
+ const {k,d,zone}=data,g=group(scene,0,0,d),decor=group(g),moving=[],items=[],mobiles=[]
+ box(decor,[0xdab48e,0xe5c5a0,0xc4d7cc,0xe4bf93,0xd0b6ce][zone],0,-.15,18,27,.30,36)
+ // Continuous wood/foam base with large organic rugs instead of a grid of colored tiles.
+ for(let j=0;j<12;j++)box(decor,j%2?0xe6c5a3:0xedceab,0,.012,1.5+j*3,26,.026,2.98)
+ worldWalls(decor,k,zone)
+ if(k%2===0){mobiles.push(mobile(g,-10.4,5,zone));mobiles.push(mobile(g,10.4,30,zone))}
+ if(zone===0){
+  roundMat(decor,0,18,15.6,35.8,0x8bc6b3)
+  for(let j=0;j<5;j++)flower(decor,Math.sin(j*1.6+k)*4,3+j*7,colors[(j+k)%5],.8)
+  for(const side of [-1,1]){
+   if(k%2===0){cubby(decor,side*10.8,7,side,k);tent(decor,side*10.0,24,colors[(k+2)%5],side)}
+   else {giantFlower(decor,side*10.6,9,colors[k%5]);books(decor,side*11.1,27,side,k)}
+  }
+ }else if(zone===1){
+  roundMat(decor,0,18,16.3,35.8,0xc3b1de)
+  for(let j=0;j<5;j++){const q=round(decor,colors[(j+zone)%5],Math.sin(k+j)*3.8,.14,2+j*7,1.9,.08,1.9);q.rotation.y=j*.28}
+  for(const side of [-1,1]){castleTurret(decor,side*10.55,8,colors[(k+zone)%5]);tent(decor,side*10.4,26,colors[(k+1)%5],side)}
+ }else if(zone===2){
+  roundMat(decor,0,18,16.8,35.8,0x9dd0d4)
+  for(const side of [-1,1]){round(decor,0xc098bd,side*10.8,.40,9,2.5,.8,5.3);for(let j=0;j<5;j++)ball(decor,colors[j%5],side*10.7,.98+(j%2)*.3,7+j*.85,.53,.53,.53);giantFlower(decor,side*10.6,29,colors[(k+2)%5])}
+  for(let j=0;j<6;j++)ball(decor,0xe5f4da,Math.sin(k+j)*4.9,.14,3+j*6,.48,.04,.36)
+ }else if(zone===3){
+  roundMat(decor,0,18,16.1,35.8,0xf2d09b)
+  for(const side of [-1,1]){round(decor,0xb3c9b1,side*10.4,.25,12,3.3,.50,8.5);for(let j=0;j<3;j++){round(decor,0xd1a3a8,side*10.4,1.05,9+j*2.0,2.8,1.25,1.65);mesh(decor,'cone',colors[(j+k)%5],side*10.4,2.15,9+j*2,1.8,1.05,1.05)}train(decor,side*10.7,0,29)}
+  for(let j=0;j<4;j++)flower(decor,Math.sin(k+j)*4,5+j*8,0xeab59f,.65)
+ }else{
+  roundMat(decor,0,18,16,35.8,0xa99fc8)
+  for(const side of [-1,1]){napBed(decor,side*10.7,7,side,k);stage(decor,side*10.6,25,side)}
+  for(let j=0;j<6;j++){const x=Math.sin(j*2+k)*5;ball(decor,0xffdf9d,x,.15,3+j*6,.40,.028,.40);ball(decor,0xa99fc8,x+.14,.18,3+j*6-.12,.35,.028,.35)}
+ }
+ if(k===0){box(decor,0xe8c5a4,0,-.12,-10,27,.25,20);roundMat(decor,0,-10,15.6,20,0x8bc6b3);for(const side of [-1,1])box(decor,walls[zone],side*12.65,1.85,-10,.50,3.7,20)}
+ if(k===0||zoneAt(d-1)!==zone)entryArch(decor,zone,k)
  if(k===27){
-  box(decor,0xc5a6c9,-8.2,1.92,35,8.2,3.84,.62);box(decor,0xc5a6c9,8.2,1.92,35,8.2,3.84,.62)
-  box(decor,0xe7a2b6,0,3.82,35,8.2,.50,.7);sign(decor,'PICK-UP • EXIT',0,3.83,35.43,7.4,.9)
-  for(const side of [-1,1]){box(decor,0xf0c19b,side*4.1,1.85,35,.42,3.7,.7);box(decor,0xffe5ba,side*5.7,.25,31,2.8,.5,1.3)}
-  box(decor,0xdab6a1,0,-.13,45,28,.22,20);box(decor,0xe9c8a8,0,.02,45,19,.055,20)
+  for(const side of [-1,1]){round(decor,0xcda4c3,side*9.1,2.1,35,9.8,4.2,.8);round(decor,0xf7c89f,side*4.2,2.25,35,.72,4.5,1.03)}
+  round(decor,0xcf9cae,0,4.45,35,9.2,.7,.76);sign(decor,'PICK-UP • EXIT',0,4.45,35.45,8,.83)
+  box(decor,0xe8c4aa,0,-.12,44,27,.25,18);roundMat(decor,0,44,16,18,0xc2b2d5)
  }
  batch(decor)
  for(const o of data.things){const p=buildThing(scene,o);moving.push({o,p})}
  for(const q of data.pickups){const p=pickup(scene,q);items.push({q,p})}
- return {g,moving,items,remove(){scene.remove(g);for(const a of [...moving,...items])scene.remove(a.p)}}
-}
-
-
-export function poseGate(p,center){
- const opening=3.15
- for(let i=0;i<2;i++){
-  const side=i===0?-1:1,edge=side*9.0,inner=center+side*opening
-  const panel=p.userData.panels[i];panel.position.x=(edge+inner)/2;panel.scale.x=Math.max(.15,Math.abs(edge-inner))
- }
+ return {g,moving,items,mobiles,remove(){const dispose=p=>p.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.isMesh&&o.geometry&&!Object.values(geo).includes(o.geometry))o.geometry.dispose()});scene.remove(g);dispose(g);for(const a of [...moving,...items]){scene.remove(a.p);dispose(a.p)}}}
 }
