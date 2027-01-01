@@ -25,7 +25,7 @@ jobs:
         run: sh src/build.sh
       - name: Check the playable files
         run: |
-          for file in dist/{index.html,game.js,biscuit.glb,plush.webp,cards.css,promise55.webp,moonveil55.webp} dist/cards/{0..19}.webp; do
+          for file in dist/{index.html,game.js,biscuit.glb,plush.webp,cards.css,promise55.webp,moonveil55.webp,carnival72.webp,memories72.webp} dist/cards/{0..19}.webp; do
             test -s "$file" || { echo "Missing $file"; exit 1; }
           done
           node --input-type=module --check < dist/game.js

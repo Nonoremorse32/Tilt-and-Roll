@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {statSync} from 'node:fs';
 import {rig} from './rig.mjs';
 import {fairFurnitureComponents} from './furniture-models.mjs';
 assert.equal(Object.keys(fairFurnitureComponents).length,40)
@@ -691,9 +692,14 @@ import {packing,sew,transfer} from './packing.mjs'
  assert.equal(story.intro.length,11)
  assert.equal(story.night.length,7)
  assert(story.intro.reduce((n,p)=>n+p[5],0)>=75)
- for(const chapter of [story.intro,story.night])for(const [title,line,reply,sheet,tile,seconds] of chapter){
-  assert(title&&line&&reply);assert(['promise55','moonveil55'].includes(sheet));assert(Number.isInteger(tile)&&tile>=0&&tile<=8);assert(seconds>=6)
+ const chapters=[story.intro,story.night,story.forgotten,story.carnival,story.prize], panels=new Set();
+ assert.deepEqual(chapters.map(ch=>ch.length),[11,7,4,4,5]);
+ for(const chapter of chapters)for(const [title,line,reply,sheet,tile,seconds] of chapter){
+  assert(title&&line&&reply);assert(['promise55','moonveil55','carnival72','memories72'].includes(sheet));assert(Number.isInteger(tile)&&tile>=0&&tile<=8);assert(seconds>=6);
+  assert(statSync(new URL('../dist/'+sheet+'.webp',import.meta.url)).size>1000,'Missing cutscene art '+sheet);
+  const panel=sheet+':'+tile;assert(!panels.has(panel),'Repeated cutscene panel: '+title+' '+panel);panels.add(panel)
  }
+ assert.equal(panels.size,31);console.log('All 31 cutscene panels are unique and their artwork files are present');
  for(const oneRoom of [false,true]){
   const p=house.freshPlan()
   if(oneRoom){p.rooms.pop();p.walls={}}

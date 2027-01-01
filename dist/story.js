@@ -1,6 +1,6 @@
 /* Hug & Stitch • The pinky promise and the first night */
 window.hugStory=(()=>{
-  // Art uses two 3×3 contact sheets. Each tuple: title, narration, dialogue, sheet, tile, seconds, mood.
+  // Art uses distinct panels across four 3×3 contact sheets. Each tuple: title, narration, dialogue, sheet, tile, seconds, mood.
   const intro=[
     ['Our favorite shop','My little sister had three dollars and a very ambitious shopping list.','“All of them, please!”','promise55',0,7,'warm'],
     ['The finishing touch','At the toy shop, she chose a little lavender bunny. The shop had run out of lavender arms, so they had stitched on a little bear’s arm.','“It doesn’t match!”|“That’s what makes her special.”','promise55',1,8,'warm'],
@@ -19,29 +19,29 @@ window.hugStory=(()=>{
     ['Not my reflection','The old mirror was glowing. There was no reflection of me, only a strange place beyond the glass.','“That… isn’t my shop.”','moonveil55',4,8,'night'],
     ['The little star','I picked up my sister’s bunny. Its little yellow star felt warm, and a thread of light led straight to the mirror.','“What is happening to you?”','moonveil55',5,8,'night'],
     ['Meet Pip','A tiny pink bunny popped into view on the other side and knocked on the glass.','“HEY! Can you hear me? I’m Pip!”|“You can TALK?!”','moonveil55',6,9,'night'],
-    ['Through her eyes','Pip told me the toy shop on her side was dangerous. She and her friends needed a way out.','“Touch the glass. You can see what we see and help us get to the end!”','moonveil55',6,9,'night'],
+    ['Through her eyes','Pip told me the toy shop on her side was dangerous. She and her friends needed a way out.','“Touch the glass. You can see what we see and help us get to the end!”','moonveil55',7,9,'night'],
     ['This is real','I touched the glass. For a moment, I could see through Pip’s eyes. A tiny wrapped gift slipped through the mirror into my hands.','“See? Whatever you bring back stays real! Put that gift in your chest.”','moonveil55',8,9,'night'],
-    ['A way forward','I asked Pip if she had seen my sister. She wasn’t sure, but she knew there were more doors deeper inside.','“The mirror opens at night. First route needs a $25 ticket. Help us out?”|“I’ll try, Pip.”','moonveil55',8,10,'night']
+    ['A way forward','I asked Pip if she had seen my sister. She wasn’t sure, but she knew there were more doors deeper inside.','“The mirror opens at night. First route needs a $25 ticket. Help us out?”|“I’ll try, Pip.”','memories72',0,10,'night']
   ]
 
   const forgotten=[
-    ['The last hug','The manager dropped her brush. Beneath the paint was a tiny name tag.','“You weren’t supposed to remember.”','moonveil55',6,8,'night'],
-    ['Two sisters','Pip pulled a faded photograph from the wreckage. I knew those faces immediately.','“That’s me. And that’s my sister.”','promise55',2,9,'sad'],
-    ['A familiar promise','Back at the shop, Mr. Snuggles stared at the photograph. His smile suddenly seemed very small.','“Where did you find that?”|“You know her, don’t you?”','promise55',7,9,'mascot'],
-    ['The next door','A carnival ticket fell from the photograph. On the back was a date from ten years ago.','“Sugarplum Carnival. Maybe someone there remembers.”','moonveil55',4,9,'night']
+    ['The last hug','The manager dropped her brush. Pip spotted something tucked beneath the paint.','“You weren’t supposed to remember.”','carnival72',0,8,'night'],
+    ['Two sisters','Pip pulled a faded photograph from the wreckage. I knew those faces immediately.','“That’s me. And that’s my sister.”','memories72',1,9,'sad'],
+    ['A familiar promise','Back at the shop, Mr. Snuggles stared at the photograph. His smile suddenly seemed very small.','“Where did you find that?”|“You know her, don’t you?”','memories72',2,9,'mascot'],
+    ['The next door','A carnival ticket lay beneath the photograph. On the back was a date from ten years ago.','“Sugarplum Carnival. Maybe someone there remembers.”','carnival72',1,9,'night']
   ]
   const carnival=[
-    ['One more game','Ten years ago, my sister begged for one more game at Sugarplum Carnival.','“I’m going to win you the biggest prize!”','promise55',0,8,'warm'],
-    ['The lights went out','For one moment the music stopped. When the lights returned, her hand was no longer in mine.','“Where are you?”','moonveil55',1,9,'sad'],
-    ['An old ticket','The ticket in my hand began to glow. The mirror showed a carnival that should have closed years ago.','“Pip, can you see it too?”|“Yeah. And something’s moving.”','moonveil55',4,9,'night'],
-    ['No more prizes','Beyond the glass, a broken prize machine began to laugh.','“Come on, partner. We have someone to find.”','moonveil55',6,8,'night']
+    ['One more game','Ten years ago, my sister begged for one more game at Sugarplum Carnival.','“I’m going to win you the biggest prize!”','memories72',3,8,'warm'],
+    ['The lights went out','For one moment the music stopped. When the lights returned, her hand was no longer in mine.','“Where are you?”','memories72',4,9,'sad'],
+    ['An old ticket','The ticket in my hand began to glow. The mirror showed a carnival that should have closed years ago.','“Pip, can you see it too?”|“Yeah. And something’s moving.”','carnival72',3,9,'night'],
+    ['No more prizes','Beyond the glass, the prize stalls stood empty. Somewhere, a broken prize machine began to laugh.','“Come on, partner. We have someone to find.”','carnival72',5,8,'night']
   ]
   const prize=[
-    ['Jackpot','Jackpot Jack fell silent. For the first time, the carnival was quiet.','“We did it! Wait… what’s behind that counter?”','moonveil55',6,8,'night'],
-    ['The missing','Behind the prizes were photographs of missing children, each beside a picture of a plush.','“Pip… why is your picture here?”','moonveil55',1,10,'sad'],
-    ['A thread between worlds','The names were faded. One photograph had been torn away, leaving a little yellow star.','“I know that star.”','moonveil55',5,9,'night'],
-    ['Waiting','Mr. Snuggles looked away when I showed him the photographs.','“Some of us are still waiting to go home.”','promise55',7,9,'mascot'],
-    ['Not the end','A new door appeared in the mirror. From somewhere beyond it came a familiar little laugh.','“I’m coming. I promise.”','moonveil55',4,10,'night']
+    ['Jackpot','Jackpot Jack fell silent. For the first time, the carnival was quiet.','“We did it! Wait… what’s behind that counter?”','carnival72',6,8,'night'],
+    ['The missing','Behind the prizes were photographs of missing children, each beside a picture of a plush.','“Pip… why is your picture here?”','memories72',5,10,'sad'],
+    ['A thread between worlds','The names were faded. One photograph had been torn away, leaving a little yellow star.','“I know that star.”','memories72',6,9,'night'],
+    ['Waiting','Mr. Snuggles looked away when I showed him the photographs.','“Some of us are still waiting to go home.”','memories72',7,9,'mascot'],
+    ['Not the end','A new door appeared in the mirror. From somewhere beyond it came a familiar little laugh.','“I’m coming. I promise.”','memories72',8,10,'night']
   ]
   const layout=[
     {type:'bench',room:0,x:-3.5,z:-3},
@@ -79,7 +79,7 @@ window.openingDay = function({save,plan,commit,remember,walk,project,placed,laun
   let markerItem=null,reading=false,marked,active=!save.snugglesDone&&!save.ticket
   const portrait='<i class="snout" aria-hidden="true"></i>',pipPortrait='<i class="snout pipPortrait" aria-hidden="true"></i>'
   const booth=make('dialog','storybook')
-  const photos=Object.fromEntries(['promise55','moonveil55'].map(sheet=>{const photo=new Image();photo.src=sheet+'.webp';return [sheet,photo]}))
+  const photos=Object.fromEntries([...new Set([data.intro,data.night,data.forgotten,data.carnival,data.prize].flat().map(p=>p[3]))].map(sheet=>{const photo=new Image();photo.src=sheet+'.webp';return [sheet,photo]}))
   function story(kind='intro',replay=false){
     if(reading||booth.open)return false
     if(kind==='night'&&!replay&&!data.firstNightPending(save))return false
@@ -100,7 +100,7 @@ window.openingDay = function({save,plan,commit,remember,walk,project,placed,laun
       const [title,line,reply,sheet,tile,_seconds,mood]=pages[index]
       booth.dataset.scene=index;booth.dataset.mood=mood
       if(n>0)sound.fx(night&&index===3?'portal':'paper')
-      art.innerHTML='<div class="memory" style="background-image:url('+sheet+'.webp);background-position:'+tile%3*50+'% '+Math.floor(tile/3)*50+'%"></div>'+Array.from({length:night?5:8},(_,j)=>'<i style="--j:'+j+';left:'+((j*43+6)%90)+'%">'+(night?'✦':mood==='sad'?'❀':['✦','♥','♥','❀','❀','✦','✧','★'][j])+'</i>').join('')
+      art.innerHTML='<div class="memory" data-panel="'+sheet+'-'+tile+'" style="background-image:url('+sheet+'.webp);background-position:'+tile%3*50+'% '+Math.floor(tile/3)*50+'%"></div>'+Array.from({length:night?5:8},(_,j)=>'<i style="--j:'+j+';left:'+((j*43+6)%90)+'%">'+(night?'✦':mood==='sad'?'❀':['✦','♥','♥','❀','❀','✦','✧','★'][j])+'</i>').join('')
       words.innerHTML='<small>'+(night?'THROUGH THE MOONVEIL':'A LITTLE DREAM')+' &nbsp; · &nbsp; '+stamp(index+1)+' / '+stamp(pages.length)+'</small><h2>'+title+'</h2><div>'+line+'</div>'+reply.split('|').map(x=>'<aside>'+x+'</aside>').join('')
       booth.querySelector('.back').disabled=!index
       booth.querySelector('.next').textContent=index===pages.length-1?(replay?'Return ›':night?'Back to the shop ›':'Open shop ›'):'Next ›'
@@ -468,7 +468,7 @@ window.previewHugStory=function(kind,onDone=()=>{}){
   const data=window.hugStory,save={},persist=()=>{},clear=()=>{},update=()=>{booth.remove();onDone()};
   let reading=false;
   const booth=document.createElement('dialog');booth.className='storybook';document.body.append(booth);
-  const photos=Object.fromEntries(['promise55','moonveil55'].map(sheet=>{const photo=new Image();photo.src=sheet+'.webp';return [sheet,photo]}));
+  const photos=Object.fromEntries([...new Set([data.intro,data.night,data.forgotten,data.carnival,data.prize].flat().map(p=>p[3]))].map(sheet=>{const photo=new Image();photo.src=sheet+'.webp';return [sheet,photo]}));
   return story(kind,true);
   function story(kind='intro',replay=false){
     if(reading||booth.open)return false
@@ -490,7 +490,7 @@ window.previewHugStory=function(kind,onDone=()=>{}){
       const [title,line,reply,sheet,tile,_seconds,mood]=pages[index]
       booth.dataset.scene=index;booth.dataset.mood=mood
       if(n>0)sound.fx(night&&index===3?'portal':'paper')
-      art.innerHTML='<div class="memory" style="background-image:url('+sheet+'.webp);background-position:'+tile%3*50+'% '+Math.floor(tile/3)*50+'%"></div>'+Array.from({length:night?5:8},(_,j)=>'<i style="--j:'+j+';left:'+((j*43+6)%90)+'%">'+(night?'✦':mood==='sad'?'❀':['✦','♥','♥','❀','❀','✦','✧','★'][j])+'</i>').join('')
+      art.innerHTML='<div class="memory" data-panel="'+sheet+'-'+tile+'" style="background-image:url('+sheet+'.webp);background-position:'+tile%3*50+'% '+Math.floor(tile/3)*50+'%"></div>'+Array.from({length:night?5:8},(_,j)=>'<i style="--j:'+j+';left:'+((j*43+6)%90)+'%">'+(night?'✦':mood==='sad'?'❀':['✦','♥','♥','❀','❀','✦','✧','★'][j])+'</i>').join('')
       words.innerHTML='<small>'+(night?'THROUGH THE MOONVEIL':'A LITTLE DREAM')+' &nbsp; · &nbsp; '+stamp(index+1)+' / '+stamp(pages.length)+'</small><h2>'+title+'</h2><div>'+line+'</div>'+reply.split('|').map(x=>'<aside>'+x+'</aside>').join('')
       booth.querySelector('.back').disabled=!index
       booth.querySelector('.next').textContent=index===pages.length-1?(replay?'Return ›':night?'Back to the shop ›':'Open shop ›'):'Next ›'
