@@ -21,7 +21,7 @@ function setup(){
  scene=new T.Scene();scene.background=new T.Color(0xe7c7bb);scene.fog=new T.Fog(0xe7c7bb,56,100)
  renderer=new T.WebGLRenderer({canvas:world,antialias:true,powerPreference:'high-performance'});renderer.outputColorSpace=T.SRGBColorSpace
  renderer.toneMapping=T.NeutralToneMapping??T.ACESFilmicToneMapping;renderer.toneMappingExposure=level===4?.98:1.06
- scene.add(new T.HemisphereLight(level===4?0xe0d4ff:0xfff4e0,level===4?0x575072:0x94747e,.63));const sun=new T.DirectionalLight(level===4?0xe1cafb:0xffe4c9,level===4?2.05:2.35);sun.position.set(-13,17,10);scene.add(sun);const fill=new T.DirectionalLight(0xe3d9ff,.35);fill.position.set(12,9,-10);scene.add(fill)
+ scene.add(new T.HemisphereLight(level===4?0xe0d4ff:0xfff4e0,level===4?0x575072:0x94747e,.63));const sun=new T.DirectionalLight(level===4?0xe1cafb:0xffe4c9,level===4?2.05:2.35);sun.position.set(-13,17,10);scene.add(sun);const fill=new T.DirectionalLight(0xe3d9ff,.35);fill.position.set(12,9,-10);scene.add(fill);scene.traverse(o=>{if(o.isLight)o.layers.enable(1)})
  camera=new T.OrthographicCamera(-12,12,12,-12,.1,150)
  // One permanent sprite pass. AlwaysDepth writes sprite depth so that only real
  // foreground geometry closer to the camera can cover it. Never switch DOM opacity.
@@ -51,7 +51,7 @@ function updateChunks(){
   for(const a of ch.actors){a.p.visible=Math.abs(ch.g.position.z+a.z-dist)<visible*.9+12;if(a.p.visible)animateActor(a,clock)}
   for(const [i,m] of ch.mobiles.entries())m.rotation.y=clock*(i%2?-.55:.55)+ch.g.position.z
   for(const {o,p} of ch.moving)animateThing(o,p,clock,root().x,dist,broken.get(o.id),bounceTimes.get(o.id),clock<rattleUntil)
-  for(const {q,p} of ch.items){p.visible=!taken.has(q.id);const hill=q.onRide?ch.moving.find(a=>a.o.ride&&Math.abs(a.o.d-q.d)<=a.o.depth)?.o:null;p.position.y=(q.high?2.45:.60)+(hill?rideHeight(hill,q.d):0)+.15*Math.sin(clock*3+q.d);p.rotation.y=clock*.85}
+  for(const {q,p} of ch.items){p.visible=!taken.has(q.id);const hill=q.onRide?ch.moving.find(a=>a.o.ride&&Math.abs(a.o.d-q.d)<=a.o.depth)?.o:null;p.position.y=(q.high?2.45:.60)+(hill?rideHeight(hill,q.d):0)+.15*Math.sin(clock*3+q.d);p.rotation.y=q.kind==='gift'?clock*.85:.26*Math.sin(clock*2+q.d)}
 
  }
 }

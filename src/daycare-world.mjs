@@ -508,14 +508,14 @@ function batch(g){g.updateMatrixWorld(true);const bins=new Map(),inv=new T.Matri
 }
 // Room-specific fixtures and a continuous, child-sized building shell.
 function windowFrame(g,x,z,side){
- const p=group(g,x,2.64,z);p.rotation.y=-side*Math.PI/2
+ const p=group(g,x,2.64,z);p.rotation.y=-side*.76
  box(p,0xe4b38e,0,0,0,3.6,1.75,.18);box(p,0x9dbbd9,0,0,.11,3.25,1.48,.08)
  for(const a of [-1,1]){ball(p,0xf2d9ad,a*.86,.31,.19,.34,.14,.025);box(p,0xffe1b7,a*1.63,0,.18,.14,1.5,.15)}
  box(p,0xffe1b7,0,0,.19,.11,1.5,.15);box(p,0xffe1b7,0,0,.20,3.27,.10,.13)
  box(p,0xffd8ab,0,-.91,.18,3.8,.18,.45)
 }
 function books(g,x,z,side,k){
- const p=group(g,x,0,z);p.rotation.y=-side*Math.PI/2
+ const p=group(g,x,0,z);p.rotation.y=-side*.76
  box(p,0xc89a73,0,1.25,-.42,3.4,2.5,.2)
  for(const y of [.16,1.20,2.4])box(p,0xf3c58f,0,y,0,3.6,.18,.92)
  for(const sx of [-1,1])box(p,0xf3c58f,sx*1.7,1.25,0,.18,2.5,.95)
@@ -523,7 +523,7 @@ function books(g,x,z,side,k){
  for(let j=0;j<4;j++)ball(p,colors[(j+2)%5],(j-1.5)*.75,1.58,.07,.33,.35,.34)
 }
 function napBed(g,x,z,side,k){
- const p=group(g,x,0,z);p.rotation.y=-side*Math.PI/2
+ const p=group(g,x,0,z);p.rotation.y=-side*.76
  for(const j of [-1,1])for(const a of [-1,1])box(p,0xc38e7c,j*.82,.17,a*1.4,.16,.34,.16)
  box(p,0xce99aa,0,.45,0,2.04,.29,3.35);box(p,0xffe7d2,0,.65,0,1.88,.22,3.12)
  const blanket=box(p,colors[k%5],0,.81,.43,1.9,.14,2.15);blanket.material=rugMaterial(colors[k%5])
@@ -537,7 +537,7 @@ function playTunnel(g,x,z,side){
  for(let j=0;j<3;j++)ball(p,0xffdeb3,0,.18,-1.5+j*1.5,.35,.045,.35)
 }
 function craftBench(g,x,z,side,k){
- const p=group(g,x,0,z);p.rotation.y=-side*Math.PI/2
+ const p=group(g,x,0,z);p.rotation.y=-side*.76
  box(p,0xd8a87a,0,1.12,0,3.65,.24,1.52)
  for(const a of [-1,1])for(const b of [-1,1])box(p,0xc99470,a*1.5,.52,b*.55,.18,1.04,.18)
  for(let i=0;i<4;i++){box(p,0xffefcd,-1.25+i*.83,1.26,0,.64,.04,.7);ball(p,colors[(i+k)%5],-1.25+i*.83,1.31,.06,.21,.025,.25);cyl(p,colors[(i+1)%5],-1.25+i*.83,1.47,-.48,.19,.43,.19);const brush=box(p,0x996a60,-1.25+i*.83,1.81,-.48,.065,.50,.065);brush.rotation.z=.16*(i-1)}
@@ -786,7 +786,7 @@ function richWalls(g,k,zone,level){
 function fruit(g,col,x,y,z,s=.3){ball(g,col,x,y,z,s,s*.95,s);ball(g,0xf5c18f,x-s*.28,y+s*.33,z+s*.30,s*.21,s*.14,s*.08);round(g,0x8c6248,x,y+s*.90,z,.052,s*.35,.052);ball(g,0x74b59a,x+s*.18,y+s*.93,z,.14*s/.3,.06,.11,.35)}
 function bottleProp(g,x,y,z,col,s=1){const p=group(g,x,y,z);p.scale.setScalar(s);round(p,0xffefd8,0,.44,0,.46,.84,.46);round(p,col,0,.43,0,.49,.29,.49);cyl(p,col,0,.90,0,.26,.12,.26);ball(p,0xe3b597,0,1.04,0,.13,.18,.13);return p}
 function cupboard(g,x,z,side,col,style){
- const p=group(g,x,0,z);p.rotation.y=-side*Math.PI/2
+ const p=group(g,x,0,z);p.rotation.y=-side*.76
  round(p,col,0,1.43,0,3.3,2.86,1.0);round(p,0xffdeb2,0,2.91,0,3.52,.21,1.18)
  for(let i=0;i<3;i++){round(p,0xb88f83,0,.58+i*.90,.50,3.05,.11,.82);for(let j=0;j<4;j++){
  const a=(j-1.5)*.70,y=.67+i*.90;if(style===2)bottleProp(p,a,y,.63,colors[(i+j)%5],.59)
@@ -796,18 +796,18 @@ function cupboard(g,x,z,side,col,style){
  }}
  return p
 }
-function dollHouse(g,x,z,side,zone){const p=group(g,x,0,z);p.rotation.y=-side*Math.PI/2;round(p,0xf0b4b8,0,1.18,0,3.1,2.36,1.25);for(const a of [-1,1]){const roof=round(p,0xbc92cb,a*.77,2.72,0,1.90,.18,1.62);roof.rotation.z=-a*.50;round(p,0xf9e0b2,a*.77,1.68,.65,.94,.88,.12);round(p,0x8cb9c6,a*.77,1.68,.73,.71,.64,.06);round(p,0xffe2b1,a*.77,1.68,.78,.07,.66,.05)}round(p,0xa4bbad,0,.62,.65,.74,1.20,.18);ball(p,0xf5ce87,.26,.62,.79,.09,.09,.07);round(p,0xffdcaa,0,.11,.99,3.35,.22,1.94)}
+function dollHouse(g,x,z,side,zone){const p=group(g,x,0,z);p.rotation.y=-side*.76;round(p,0xf0b4b8,0,1.18,0,3.1,2.36,1.25);for(const a of [-1,1]){const roof=round(p,0xbc92cb,a*.77,2.72,0,1.90,.18,1.62);roof.rotation.z=-a*.50;round(p,0xf9e0b2,a*.77,1.68,.65,.94,.88,.12);round(p,0x8cb9c6,a*.77,1.68,.73,.71,.64,.06);round(p,0xffe2b1,a*.77,1.68,.78,.07,.66,.05)}round(p,0xa4bbad,0,.62,.65,.74,1.20,.18);ball(p,0xf5ce87,.26,.62,.79,.09,.09,.07);round(p,0xffdcaa,0,.11,.99,3.35,.22,1.94)}
 function balloonCluster(g,x,z,col){const p=group(g,x,0,z);round(p,0xd0a185,0,.17,0,1.0,.34,.87);for(let j=0;j<4;j++){const a=j*1.6,h=2.7+(j%2)*.58,X=Math.sin(a)*.56,Z=Math.cos(a)*.45;tube(p,[[0,.36,0],[X*.45,h*.55,Z*.45],[X,h-.30,Z]],.017,0xe4c5a1);ball(p,colors[(j+col)%5],X,h,Z,.54,.67,.51)}return p}
-function toyCounter(g,x,z,side,zone,k){const p=group(g,x,0,z);p.rotation.y=-side*Math.PI/2;round(p,colors[zone],0,.75,0,3.35,1.50,1.75);round(p,0xffdfad,0,1.52,0,3.58,.22,1.96);for(let j=0;j<3;j++){const b=block(p,colors[(j+k)%5],(j-1)*.88,1.65,0,.66,'TOY'[j]);b.rotation.y=.10*(j-1)}return p}
+function toyCounter(g,x,z,side,zone,k){const p=group(g,x,0,z);p.rotation.y=-side*.76;round(p,colors[zone],0,.75,0,3.35,1.50,1.75);round(p,0xffdfad,0,1.52,0,3.58,.22,1.96);for(let j=0;j<3;j++){const b=block(p,colors[(j+k)%5],(j-1)*.88,1.65,0,.66,'TOY'[j]);b.rotation.y=.10*(j-1)}return p}
 function foodStation(g,x,z,side,zone,k){
- const p=group(g,x,0,z);p.rotation.y=-side*Math.PI/2
+ const p=group(g,x,0,z);p.rotation.y=-side*.76
  if(zone===1){round(p,0xe6c2a9,0,1.34,0,3.26,2.68,1.4);round(p,0x99cbd1,0,2.18,.71,2.75,.72,.10);sign(p,'MILK',0,2.18,.81,2.45,.50);for(let j=0;j<3;j++){bottleProp(p,(j-1)*.81,.89,.84,colors[j],.75);round(p,0xffd7a7,(j-1)*.81,1.73,.83,.28,.33,.21)}round(p,0xffe2bd,0,.72,.77,3.3,.19,.83)}
  else if(zone===3){round(p,0xd7ae97,0,1.15,0,3.5,2.30,1.52);round(p,0xffe0b1,0,2.28,0,3.70,.22,1.78);round(p,0x9c8194,0,.98,.79,2.48,1.10,.13);round(p,0xffcfac,0,1.57,.83,2.12,.15,.11);for(const a of [-1,1])for(const b of [-1,1]){const q=cyl(p,0x8b778c,a*.72,2.43,b*.44,.34,.12,.34);cyl(p,0xe3a390,a*.72,2.51,b*.44,.24,.08,.24)}for(let j=0;j<4;j++)ball(p,colors[j],(j-1.5)*.67,1.91,.79,.11,.11,.08)}
  else if(zone===4){round(p,0xa3c9c2,0,.90,0,3.4,1.80,1.62);round(p,0xffd9a7,0,1.80,0,3.62,.20,1.85);round(p,0xb8cbd1,0,1.93,0,2.12,.18,1.20);round(p,0x759caa,0,1.96,0,1.8,.13,.96);tube(p,[[0,1.96,-.60],[0,2.62,-.60],[0,2.66,-.23],[0,2.37,-.10]],.085,0xc0c9d1);for(let j=0;j<3;j++)round(p,colors[j],1.10,1.99,(j-1)*.36,.35,.16,.26)}
  else{round(p,0xe39c94,0,.76,0,3.4,1.52,1.80);round(p,0xffe4b6,0,1.54,0,3.65,.22,2.03);for(let j=0;j<3;j++){const X=(j-1)*1.04;round(p,0xe7c19a,X,1.69,0,.92,.14,.95);if(zone===2){for(let n=0;n<5;n++)fruit(p,[0xe58a81,0xf1c76b,0x87bf91][j],X+Math.sin(n*2.2)*.25,1.86+Math.floor(n/4)*.35,Math.cos(n*2.2)*.24,.19)}else{ball(p,0xb78152,X,1.78,0,.37,.12,.36);ball(p,0xf4cc91,X,1.89,0,.36,.085,.34);for(let a=0;a<5;a++)ball(p,0x95604b,X+Math.sin(a)*.24,1.95,Math.cos(a)*.24,.045,.025,.045)}}}
 }
 function artStation(g,x,z,side,zone,k){
- const p=group(g,x,0,z);p.rotation.y=-side*Math.PI/2
+ const p=group(g,x,0,z);p.rotation.y=-side*.76
  round(p,zone===3?0xaf96c4:0xd7aa88,0,.77,0,3.40,1.54,1.76);round(p,0xffe1af,0,1.52,0,3.60,.22,1.98)
  if(zone===0||zone===1){for(let i=0;i<3;i++){const X=(i-1)*1.0;round(p,0xffefd6,X,1.68,0,.91,.04,1.14);for(let j=0;j<4;j++)ball(p,colors[(i+j+k)%5],X+Math.sin(j*2)*.19,1.72,Math.cos(j*2)*.29,.14,.03,.16);cyl(p,colors[i],X,1.96,-.60,.25,.46,.25);for(let j=0;j<3;j++){const b=round(p,0xa97b66,X+(j-1)*.10,2.35,-.60,.054,.63,.054);b.rotation.z=(j-1)*.15}}}
  else if(zone===2){for(let j=0;j<5;j++){let X=(j-2)*.62;round(p,colors[j],X,1.75,0,.48,.29,.71);ball(p,0xffe0b2,X,1.96,0,.16,.07,.18)}for(let j=0;j<3;j++)ball(p,colors[(j+3)%5],(j-1)*.91,1.75,.68,.29,.08,.15)}
@@ -822,7 +822,7 @@ function sleepyStation(g,x,z,side,zone,k,actors){const p=group(g,x,0,z);p.rotati
  moonLamp(g,x+side*1.20,z-2.02,side)
 }
 function sideLandmark(g,x,z,side,level,zone,k){
- const p=group(g,x,0,z);p.rotation.y=-side*Math.PI/2
+ const p=group(g,x,0,z);p.rotation.y=-side*.76
  if(level===1){
   if(zone===0||zone===1){cubFort(p,zone,k)}
   else if(zone===2){round(p,0x77b8c7,0,.22,0,3.8,.42,3.5);for(let j=0;j<16;j++)ball(p,colors[j%5],(j%4-1.5)*.76,.48+Math.sin(j)*.1,(Math.floor(j/4)-1.5)*.73,.42,.42,.42)}
