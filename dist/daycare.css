@@ -7,3 +7,6 @@ header{background:#64536f;box-shadow:0 4px 0 #d49caf}#status span{background:#61
 
 
 #status #speed.boost{background:#ffe2a1;color:#76506a;border-color:#fff4d4;box-shadow:0 3px #bf846f}
+
+/* Stable plush canvas and nonintrusive feedback. */
+#plush{opacity:1!important;visibility:visible!important}#clueNotes{font-size:12px;font-style:italic;color:#795a82}header small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:53vw}
