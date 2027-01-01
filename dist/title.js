@@ -1,6 +1,8 @@
 // One local workshop per browser. Scene travel still uses the live handoff.
 window.frontDoor=(()=>{
  const key='hug.workshop.1'
+ const testRevision=new URL(document.currentScript?.src||location.href).searchParams.get('v')||'3'
+ const testLevels=[{name:'Mission 3 · Level 1',subtitle:'Little Sprouts — The First Bell',path:'daycare.html'}]
  let live,last,customers=()=>[],shortcut,warned=false
  function read(){
   try{
@@ -80,15 +82,34 @@ window.frontDoor=(()=>{
       <button id="begin"><svg viewBox="0 0 24 24"><path d="M6 4Q6 2 8 3L21 11Q22 12 21 13L8 21Q6 22 6 20Z"/></svg>New Game</button>
       <button id="resume"><svg viewBox="0 0 24 24"><path d="M1 11 12 1 23 11H20V22H14V14H10V22H4V11Z"/></svg>Continue</button>
       <button id="prefs"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" d="M2 6H22M2 17H22"/><circle cx="8" cy="6" r="4"/><circle cx="16" cy="17" r="4"/></svg>Options</button>
+      <button id="testMenu"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" d="M9 3h6m-5 0v7l-5 8q-1 3 2 3h10q3 0 2-3l-5-8V3M7 16h10"/></svg>Test</button>
     </div>
     <div class="controlsRow"><button id="controlPrefs">Controls</button></div><div class="saveInfo"></div>
    </div><dialog class="snugBrief"><i class="snout"></i><h2>Start over?</h2><p>A new game will replace your saved shop and mission progress on this device.</p><button class="keep">Keep my shop</button><button class="replace">Start new game</button></dialog>`
-  title.insertAdjacentHTML('beforeend','<button id="hiddenTests" aria-label="Test levels" style="position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:102;color:#fff;background:#522740;padding:5px 9px;border-radius:8px;font:700 13px system-ui;border:0;min-height:30px;box-shadow:none;pointer-events:auto">v94</button>')
-  const access=document.createElement('dialog');access.className='snugBrief';access.innerHTML='<h2>Test levels</h2><p>Enter the test password.</p><form><input type="password" autocomplete="off" placeholder="Password" aria-label="Test password" required style="width:100%;box-sizing:border-box;padding:13px;border:2px solid #d5a9c4;border-radius:12px;font-size:17px"><p role="status" style="color:#b34570"></p><button type="submit">Continue</button><button type="button" class="cancelTest">Cancel</button></form><div class="testList" hidden><button type="button" class="daycareTest">11 · Little Sprouts Daycare</button><button type="button" class="cancelTest">Back</button></div>';title.append(access)
-  access.querySelector('form').onsubmit=e=>{e.preventDefault();if(access.querySelector('input').value!=='Rather'){access.querySelector('[role=status]').textContent='Incorrect password';return}try{sessionStorage.setItem('hug.test.access','yes')}catch{}access.querySelector('form').hidden=true;access.querySelector('.testList').hidden=false}
+  title.insertAdjacentHTML('beforeend','<span id="titleVersion" aria-label="Game version">v94</span>')
+  const access=document.createElement('dialog')
+  access.className='snugBrief testAccess'
+  access.innerHTML='<h2>Test</h2><p class="testPrompt">Enter the test password.</p><form><input type="password" autocomplete="off" placeholder="Password" aria-label="Test password" required><p class="testError" role="status"></p><button class="go" type="submit">Continue</button><button type="button" class="cancelTest">Cancel</button></form><div class="testList" hidden><div class="testEntries"></div><button type="button" class="cancelTest">Back</button></div>'
+  title.append(access)
+  const form=access.querySelector('form'),input=form.querySelector('input'),error=access.querySelector('.testError'),list=access.querySelector('.testList'),prompt=access.querySelector('.testPrompt')
+  for(const level of testLevels){
+   const button=document.createElement('button')
+   button.type='button';button.className='testLevel'
+   const label=document.createElement('strong'),sub=document.createElement('small')
+   label.textContent=level.name;sub.textContent=level.subtitle;button.append(label,sub)
+   button.onclick=()=>location.href=level.path+'?v='+encodeURIComponent(testRevision)
+   list.querySelector('.testEntries').append(button)
+  }
+  form.onsubmit=e=>{
+   e.preventDefault()
+   if(input.value!=='Rather'){error.textContent='Incorrect password';return}
+   try{sessionStorage.setItem('hug.test.access','yes')}catch{}
+   input.value='';error.textContent='';form.hidden=true;prompt.hidden=true;list.hidden=false
+  }
   access.querySelectorAll('.cancelTest').forEach(b=>b.onclick=()=>access.close())
-  access.querySelector('.daycareTest').onclick=()=>location.href='daycare.html?v=2'
-  title.querySelector('#hiddenTests').onclick=()=>{access.querySelector('input').value='';access.querySelector('[role=status]').textContent='';access.querySelector('form').hidden=false;access.querySelector('.testList').hidden=true;access.showModal()}
+  title.querySelector('#testMenu').onclick=()=>{
+   input.value='';error.textContent='';form.hidden=false;prompt.hidden=false;list.hidden=true;access.showModal()
+  }
   document.body.append(title)
   const $=q=>title.querySelector(q)
   const stopPlush=window.mountTitleRagdolls?.($('#titlePlush'))||(()=>{})

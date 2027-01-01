@@ -132,3 +132,14 @@
 #boutique .freePlay .choices button:active{transform:translateY(3px) scale(.985);filter:brightness(1.08)}
 
 #titleToys{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;gap:7px;z-index:5;pointer-events:auto}#titleToys button{width:39px;height:39px;border-radius:50%;background:#fff2dfd9;border:2px solid #e5b7cc;box-shadow:0 3px 0 #a16c91;color:#54405d;font-size:20px;padding:0;display:grid;place-items:center;touch-action:manipulation}#titleToys button:active{transform:translateY(2px);box-shadow:none}
+
+/* Visible, reusable password-protected test menu. */
+#boutique #testMenu{background:linear-gradient(#aa93c4,#9279b2);color:#fff7e7;box-shadow:0 4px #695483}
+#boutique #titleVersion{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:5;color:#fff;background:#522740b8;padding:5px 9px;border-radius:8px;font:700 12px system-ui;pointer-events:none}
+#boutique .testAccess [hidden]{display:none!important}
+#boutique .testAccess input{width:100%;min-width:0;padding:13px;border:2px solid #d5a9c4;border-radius:12px;font:700 16px system-ui;text-align:center;color:#633749;background:#fffdf7;user-select:text;-webkit-user-select:text;touch-action:auto}
+#boutique .testAccess .testError{color:#ae365a;margin:6px 0;min-height:1.2em}
+#boutique .testAccess .testLevel{display:grid;gap:4px;justify-items:center;background:#e6d8f6;color:#574069;white-space:normal;overflow-wrap:anywhere;padding:13px 8px}
+#boutique .testAccess .testLevel small{font-size:12px;letter-spacing:0;color:#765984}
+@media(max-height:720px) and (orientation:portrait){#boutique .freePlay .choices{gap:9px}#boutique .freePlay .choices button{height:44px}#boutique .freePlay .logo{margin-bottom:5%}}
+@media(max-height:535px) and (orientation:landscape){#boutique .freePlay .choices{grid-template-columns:1fr 1fr;width:96%;gap:7px}#boutique .freePlay .choices svg{display:none}#boutique .freePlay .choices button{font-size:14px;height:38px}}
