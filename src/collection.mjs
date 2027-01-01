@@ -54,16 +54,16 @@ export function openBox(s,index=0){
   if(!s.owned.includes(gift.boss))s.owned.push(gift.boss)
   return [gift.boss,6]
  }
- const rank=boxTier(gift),i=rank*5+Math.floor(Math.random()*5),a=s.parts[i]
+ const rank=boxTier(gift),candidates=Array.from({length:5},(_,j)=>rank*5+j),unfinished=candidates.filter(n=>s.parts[n].some(v=>v>0)&&s.parts[n].some(v=>!v)),pool=unfinished.length&&Math.random()<.65?unfinished:candidates,i=pool[Math.floor(Math.random()*pool.length)],a=s.parts[i]
  const missing=a.flatMap((n,j)=>n?[]:[j])
  const j=missing.length&&Math.random()<.7+.06*perk(s,11)?missing[Math.floor(Math.random()*missing.length)]:Math.floor(Math.random()*6)
  a[j]++
  const rewards=[[i+13,j]]
- for(let k=0,count=2+(Math.random()<.1*perk(s,9)?1:0);k<count;k++){const n=rank*5+Math.floor(Math.random()*5),p=s.parts[n],missing=p.flatMap((v,l)=>v?[]:[l]),l=missing.length&&Math.random()<.7?missing[Math.floor(Math.random()*missing.length)]:Math.floor(Math.random()*6);p[l]++;rewards.push([n+13,l])}
+ for(let k=0,count=2+(Math.random()<.1*perk(s,9)?1:0);k<count;k++){const n=k===0||Math.random()<.55?i:rank*5+Math.floor(Math.random()*5),p=s.parts[n],missing=p.flatMap((v,l)=>v?[]:[l]),l=missing.length&&Math.random()<.7?missing[Math.floor(Math.random()*missing.length)]:Math.floor(Math.random()*6);p[l]++;rewards.push([n+13,l])}
  return [i+13,j,rewards]
 }
 export function price(s,id,mission=1){
- const base=[5,6,4,3,5,6,4,7,12,16,10,18,20,35,40,45,30,50][ids.indexOf(id)]
+ const base=[6,7,5,3,5,6,4,7,12,16,10,18,20,35,40,45,30,50][ids.indexOf(id)]
  return base?Math.round(base*mission*(1+.05*perk(s,15))):0
 }
 export function starterShop(){

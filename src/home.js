@@ -42,7 +42,7 @@ function menu(page=0){undoStack=[];$('#menu').click();if(page)document.querySele
 $('#drawer').onclick=()=>menu()
 $('#animals').onclick=()=>menu(1)
 const renderer=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'low-power'})
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.65))
+const mobile=matchMedia('(pointer:coarse)').matches||/iPhone|iPad|Android/.test(navigator.userAgent);const maxDpr=Math.min(devicePixelRatio,mobile?1.35:1.65);let renderDpr=maxDpr;renderer.setPixelRatio(renderDpr)
 const canvas=renderer.domElement;canvas.id='town';ui.prepend(canvas)
 const scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.1,200)
 scene.background=new T.Color(0xa5d679)
@@ -51,7 +51,7 @@ const sun=new T.DirectionalLight(0xfff2d7,1.72)
 scene.add(sun,sun.target);sun.castShadow=true
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false
 Object.assign(sun.shadow.camera,{left:-20,right:20,top:20,bottom:-20,near:.5,far:92})
-sun.shadow.mapSize.set(1536,1536);sun.shadow.bias=-.00028;sun.shadow.normalBias=.023
+sun.shadow.mapSize.set(mobile?1024:1536,mobile?1024:1536);sun.shadow.bias=-.00028;sun.shadow.normalBias=.023
 const world=group(scene),outdoors=group(scene),items=group(scene),ghost=group(scene)
 const player=keeper(scene)
 player.g.traverse(o=>{o.castShadow=false})
@@ -75,7 +75,7 @@ const portalAt=(x,z)=>plan.items.find(i=>{
  const c=placed(plan,i),[w,h]=dims(i)
  return Math.abs(x-c.x)<w*.49&&Math.abs(z-c.z)<h*.49
 })
-function money(){$('#money b').textContent='$'+save.coins.toLocaleString()+' · '+(appeal(plan)*100).toFixed(2)+'% appeal'}
+function money(){const el=$('#money b'),label='$'+save.coins.toLocaleString()+' · '+(appeal(plan)*100).toFixed(2)+'% appeal';if(el.textContent!==label)el.textContent=label}
 function hint(msg,ms=2600){
  clearTimeout(notice)
  $('#guide').textContent=msg
@@ -535,11 +535,12 @@ window.shiftLife.init({scene,save,plan:()=>plan,player:player.g,group,ball,box,d
 applyPhase();spawn();mode(false);money()
 const guide=window.openingDay?.({save,plan:()=>plan,commit,remember,walk,project,placed,launch,persist,canPlace,occupied:store.occupied})
 const ambient=Array.from({length:3},(_,j)=>{const o=group(scene);for(const k of [-1,1])ball(o,k*.09,0,0,.105,.045,.08,[0xffb6d4,0xffe8a0,0xcbbaff][j]);return o})
-let last=0
+let last=0,lastTill='',slowFrames=0,goodFrames=0
 function frame(t){
  requestAnimationFrame(frame)
  if(document.hidden||paused()||activity.modal.open||guide?.paused()){last=t;return}
- if(!build&&t-last<(steps.length||keys.size?16:42))return
+ if(!build&&t-last<(steps.length||keys.size?15:30))return
+ if(!build&&mobile&&(steps.length||keys.size)){const delta=t-last;if(delta>34&&delta<150){slowFrames++;goodFrames=0}else{goodFrames++;slowFrames=Math.max(0,slowFrames-1)}if(slowFrames>=18&&renderDpr>1){renderDpr=Math.max(1,renderDpr-.15);renderer.setPixelRatio(renderDpr);dirty=true;slowFrames=0}else if(goodFrames>=180&&renderDpr<maxDpr){renderDpr=Math.min(maxDpr,renderDpr+.1);renderer.setPixelRatio(renderDpr);goodFrames=0}}
  if(!build){
   if(!sleeping)activity.tick(t*.001)
   const dt=Math.min(.15,(t-last)/1000)
@@ -550,9 +551,9 @@ function frame(t){
  if(store.atTill()){
   player.animate(t*.001,false)
   const a=placed(plan,plan.items.find(i=>i.type==='counter'))
-  focus=v(a.x,a.z);camera()
- }
- if(build&&!dirty)return
+  const pos=a.x+','+a.z+','+store.modal.offsetHeight;if(lastTill!==pos){lastTill=pos;focus=v(a.x,a.z);camera()}
+ }else lastTill=''
+ if(build&&!dirty){last=t;return}
  last=t;money()
  const i=plan.items.find(o=>o.id===selected)
  if(build&&!drag&&i){

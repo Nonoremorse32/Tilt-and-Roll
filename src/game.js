@@ -69,8 +69,8 @@ function axes(gx,gy,gz,angle){
 }
 function input(side,up){
  if(!zero) zero=[side,up];
- const dead=d=>Math.sign(d)*Math.max(0,Math.abs(d)-1.4);
- a=clamp(dead(side-zero[0])/19);
+ const dead=d=>Math.sign(d)*Math.max(0,Math.abs(d)-1.1);
+ a=clamp(dead(side-zero[0])/18);
  b=clamp(dead((up-zero[1]+540)%360-180)/23);
 }
 function sample(type,gx,gy,gz){
@@ -190,8 +190,8 @@ for(let [x,y,z,p,c] of [[-4,6,5,2.08,0xfff4e6],[4,2,4,.7,0xd6eeff],[2,4,-4,2.5,0
 let parts=[],puppet,unit,cy,width,saws=[],endTime=0,clock=0,acc=0,dist=0;
 function resize(){
  w=board.clientWidth;h=board.clientHeight;
- let d=Math.min(devicePixelRatio,1.75);
- board.width=w*d;board.height=h*d;c.setTransform(d,0,0,d,0,0);
+ let d=Math.min(devicePixelRatio,/iPhone|iPad|Android/.test(navigator.userAgent)?1.4:1.75);
+ const dw=Math.round(w*d),dh=Math.round(h*d);if(board.width!==dw||board.height!==dh){board.width=dw;board.height=dh;}c.setTransform(d,0,0,d,0,0);
  unit=Math.min((w-22)/14,h/19);width=(w-20)/unit;if(shopping){unit=Math.min(w/21,h/20);width=w*.74/unit}if(carnival){unit=Math.min(w/24,h/24);width=w*.92/unit}cy=h*(map?.level===5?.435:.30);
  if(puppet&&Math.abs(width-oldWidth)>.05){
  let old=puppet;puppet=rig(width);
@@ -837,7 +837,7 @@ function paint(){
    c.fillRect(x,y,1+j%2,wind*(26+j%7*11))
   }
  }
- $('bar').style.width=Math.min(100,100*dist/map.finish)+'%'
+ const progress=Math.round(Math.min(100,100*dist/map.finish)*10)/10+'%';if($('bar').style.width!==progress)$('bar').style.width=progress
  if(!map.chase?.ending)for(const f of map.blood){
   if(f.clean)continue
   const y=cy+(f.d-dist)*unit
@@ -948,7 +948,7 @@ workshop((test=0)=>{
 })
 if(/^#trial[1-5]$/.test(location.hash))practice=+location.hash.at(-1)
 function frame(now){
- requestAnimationFrame(frame);let dt=Math.min(.085,(now-last)/1000);last=now;
+ requestAnimationFrame(frame);let dt=Math.min(.085,Math.max(0,(now-last)/1000));last=now;if(document.hidden){acc=0;return;}
  if(!parts.length||paused()||askingMotion)return;
  if(run&&!done){
  if(!puppet.over&&mode!=='touch'&&now-stamp>2200){touchMode();if(!drag)a=b=0}

@@ -890,3 +890,11 @@ console.log('Four unique full-length carnival courses, progressive threats, them
  assert(prizes.bossGift(prize,29));assert(!prizes.bossGift(prize,29));assert.deepEqual(prizes.openBox(prize,0),[29,6]);assert(!prizes.bossGift(prize,29));assert(!prizes.assemble(prize,29,true));assert.equal(prizes.price(prize,29),0)
  console.log('Circus paddles, plush damage, three attacks, phases, multiball, win/loss and one-time protected collectible passed; '+wins+'/10 automated wins')
 }
+
+{
+ const {dailyOrder,customerRequest,takeStock,cashTender,rewardOrder}=await import('./shop-orders.mjs');
+ const s=prizes.starterShop();s.dayNumber=1;const d=dailyOrder(s);assert.equal(d.id,0);assert.equal(d.qty,1);assert.equal(d.reward,6);assert.equal(prizes.starters.reduce((n,id)=>n+3*prizes.price(s,id),0),54);
+ assert.deepEqual(customerRequest(s,0,[0,1],()=>0),{kind:'daily',id:0});const rack=[[0],[1],[]];assert.equal(takeStock(rack,0,a=>a[0]),0);assert.equal(takeStock(rack,0,a=>a[0]),1);assert.equal(takeStock(rack,0,a=>a[0]),null);assert.equal(cashTender(125,()=>0),130);
+ const customer={paid:true,n:0,items:[0],request:{kind:'daily',id:0}};assert.deepEqual(rewardOrder(s,customer),{daily:6,extra:0});assert.equal(s.coins,6);assert.deepEqual(rewardOrder(s,customer),{daily:0,extra:0});assert.equal(s.coins,6);assert(dailyOrder(s).claimed);assert.equal(s.customerFavorites[0],0);s.dayNumber=2;assert(!dailyOrder(s).claimed);assert.equal(dailyOrder(s).qty,2);
+ const unpaid={paid:false,n:1,items:[1],request:{kind:'request',id:1}};assert.deepEqual(rewardOrder(s,unpaid),{daily:0,extra:0});assert.equal(s.coins,6);const collector={paid:true,n:1,items:[18],request:{kind:'collector',id:18}};assert(rewardOrder(s,collector).extra>=2);console.log('Daily orders, safe stock reservations, high-value tender, favorite customers and one-time rewards passed');
+}

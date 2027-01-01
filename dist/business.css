@@ -92,3 +92,5 @@ body:has(#till.counter[open]) #home :is(#dock,#guide,#carry,#placard,#bell,.tool
 #till.bench .feature{min-height:142px}
 #till.bench .batch button{min-height:48px}
 #till.bench .snugCoach{min-height:76px}
+
+#dailyOrder{min-width:74px;font-size:12px;white-space:nowrap}#dailyOrder[hidden],#home.editing #dailyOrder{display:none}.dailyCard{display:flex;align-items:center;gap:12px;padding:12px;background:#ffe4c7;border-radius:18px;text-align:left}.dailyCard canvas{max-width:32%;max-height:112px;object-fit:contain}.dailyCard p{margin:5px 0}.shopRequest{background:#e4f1de;color:#38695d;border-radius:12px;padding:7px;font-size:12px}
