@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "base": "1c6a1210049297e013e4eb8b75ee98236a7a872f",
+  "base": "055d7cee2828128bc581d93284972713e32f3a4d",
   "title": "Automatic live publication smoke test",
   "publish": true,
   "changes": [
