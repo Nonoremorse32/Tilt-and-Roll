@@ -189,6 +189,7 @@ window.plushAudio=(()=>{
       case 'storyGlass':tone(1130,880,.24,.035);tone(1700,1290,.26,.018,.08);break
       case 'storyKeys':tone(1640,1130,.11,.035);tone(2180,1450,.16,.022,.09);break
       case 'storyKnock':tone(258,148,.09,.065);hush(480,.07,.034);break
+      case 'moonUnease':hush(290,.85,.025);tone(210,173,.65,.018,0,'sine');break
       case 'storyWind':hush(490,.8,.035);hush(960,.65,.025,.15);break
       case 'storyClick':tone(325,88,.12,.042,0,'triangle');hush(850,.11,.035);break
       case 'paper':sample(10.74,1.22,.33,1.43*rate);break

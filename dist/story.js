@@ -41,7 +41,7 @@ window.hugStory=(()=>{
     ['Jackpot','Jackpot Jack fell silent. For the first time the carnival was quiet. Mr. Floppy spotted a hidden space behind his prize counter.','“We did it! Wait… what’s back there?”','floppy82',7,9,'night'],
     ['The missing','The wall was covered in photographs of missing children. A picture of a plush was pinned beside each one. I could not understand why.','“Mr. Floppy… why is there a bunny beside that child?”','floppy82',8,11,'sad'],
     ['A thread between worlds','Behind one photograph was another: my sister at the carnival, holding Mr. Floppy. I had never seen this photo before. On the back, someone had left a message.','“She promised we could go home.”|“Who promised?”','physical81',8,10,'night'],
-    ['Waiting','Back at the shop, I laid the photographs face down. Mr. Snuggles glanced at them and offered to put them somewhere safe. I hadn’t mentioned where we had found them.','“Behind the prize counter, were they?”|“...How did you know?”','memories80',7,10,'warm'],
+    ['Waiting','Back at the shop, I laid the photographs face down. Mr. Snuggles glanced at them and offered to put them somewhere safe. I hadn’t mentioned where we had found them. His smile never changed.','“Behind the prize counter, were they?”|“...How did you know?”','memories80',7,10,'warm'],
     ['Not the end','That night a new doorway appeared in the mirror. A little laugh drifted from the darkness. Then a whisper, almost too quiet to hear.','“She promised we could go home.”|“I’m coming. I promise.”','physical81',5,11,'night']
   ]
   const layout=[

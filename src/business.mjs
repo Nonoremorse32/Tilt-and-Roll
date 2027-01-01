@@ -1,5 +1,5 @@
 import {isNight} from './day-cycle.mjs'
-import {dailyOrder,customerRequest,takeStock,cashTender,rewardOrder} from './shop-orders.mjs'
+import {dailyOrder,customerRequest,takeStock,cashTender,rewardOrder,priceFactor,salePrice,setSaleFactor,customerBudget,affordableStock,wishOrder} from './shop-orders.mjs'
 import {appeal} from './plan.mjs'
 import {shopBenefits} from './furnishings.mjs'
 import * as T from 'three'
@@ -133,7 +133,7 @@ export function business({scene,ui,plan,save,hint,refresh,project,walk,changed,p
  const ready=()=>queue[0]?.state==='waiting'?queue[0]:null
  const occupied=()=>!!shift
  function orderCard(){const d=dailyOrder(save);return '<div class="dailyCard">'+face(d.id)+'<div><b>'+name(d.id)+' · '+d.sold+'/'+d.qty+'</b><p>'+(d.claimed?'Order complete!': 'Sell '+d.qty+' today · Earn $'+d.reward+' extra')+'</p></div></div>'}
- orders.onclick=()=>{if(isNight(save)||modal.open)return;screen='orders';show('Today’s special order',orderCard()+'<p>Regular sales count automatically. No time limit; the order changes after you sleep until morning.</p>')}
+ orders.onclick=()=>{if(isNight(save)||modal.open)return;screen='orders';draw()}
  function syncOrders(){orders.hidden=isNight(save);if(orders.hidden)return;const d=dailyOrder(save),label=d.claimed?'Order ✓':'Order '+d.sold+'/'+d.qty;if(orders.textContent!==label)orders.textContent=label}
  function sync(){
   syncOrders();window.shiftLife.sign(sign,open,!!shift)
@@ -170,10 +170,14 @@ export function business({scene,ui,plan,save,hint,refresh,project,walk,changed,p
  }
  function draw(){
   const id=selected,parts=pieces(save,id)
-  if(screen==='bench'){
+  if(screen==='orders'){
+   const w=wishOrder(save);show('Shop notebook',orderCard()+(w?'<h3>Collector wish</h3><div class="dailyCard">'+face(w.id)+'<div><b>'+name(w.id)+'</b><p>'+(w.claimed?'Fulfilled ✓':'Special request · $'+w.reward+' bonus')+'</p></div></div>':'')+'<h3>Returning shoppers</h3><div class="paper">'+names.map((n,i)=>'<div>'+n+'<b>'+(save.customerVisits?.[i]||0)+' visits</b></div>').join('')+'</div><p>Regular sales count automatically. New orders appear in the morning.</p>'+button('pricing','Set plush prices',false,'pink'))
+  }else if(screen==='pricing'){
+   show('Plush prices','<p>Premium prices earn more, but shoppers have budgets. A sale keeps the price quoted at pickup.</p>'+animals.filter(i=>save.owned.includes(i)||pieces(save,i).some(Boolean)).map(i=>'<div class="dailyCard">'+face(i)+'<div><b>'+name(i)+' · $'+salePrice(save,i)+'</b><p>Standard $'+price(save,i)+' · '+priceFactor(save,i)+'%</p><div class="batch">'+button('priceDown'+i,'−',priceFactor(save,i)<=80)+button('priceReset'+i,'Reset',priceFactor(save,i)===100)+button('priceUp'+i,'+',priceFactor(save,i)>=140)+'</div></div></div>').join('')+button('notebook','Back to notebook'))
+  }else if(screen==='bench'){
    const max=capacity(save,id)
    amount=Math.max(1,Math.min(amount,max))
-   const feature=face(id)+'<div><strong>'+name(id)+' · $'+price(save,id)+'</strong><br>'+cast[id][1]+' · '+(tiers[tier(id)]||'Starter')+'<div class="bits">'+parts.map((v,i)=>'<span>'+labels[i]+' ×'+v+'</span>').join('')+'</div></div>'
+   const feature=face(id)+'<div><strong>'+name(id)+' · $'+salePrice(save,id)+'</strong><br>'+cast[id][1]+' · '+(tiers[tier(id)]||'Starter')+'<div class="bits">'+parts.map((v,i)=>'<span>'+labels[i]+' ×'+v+'</span>').join('')+'</div></div>'
    const action=max?'Sew × '+amount+' into box':save.held?.qty?'Set down box first':'Missing parts'
    const current=modal.open&&modal.className==='bench'&&modal.querySelector('.feature')
    if(current){
@@ -185,7 +189,7 @@ export function business({scene,ui,plan,save,hint,refresh,project,walk,changed,p
    }
    show('Sewing station','<div class="feature">'+feature+'</div>'+
     '<div class="batch">'+button('less','−',amount===1)+button('make',max?'Sew × '+amount+' into box':save.held?.qty?'Set down box first':'Missing parts',!max,'pink')+button('more','+',amount>=max)+'</div>'+
-    '<p id="made">'+(save.held?heldName()+' / '+carryLimit(save):'One species per box · Up to '+carryLimit(save))+'</p><div class="choices">'+animals.map(i=>button('pick'+i,face(i)+name(i)+'<small>$'+price(save,i)+' · ×'+Math.min(...pieces(save,i))+'</small>',false,i===id?'picked':'')).join('')+'</div>'+(save.held?'':button('empty','Pick up empty box')),'Exit bench ×')
+    '<p id="made">'+(save.held?heldName()+' / '+carryLimit(save):'One species per box · Up to '+carryLimit(save))+'</p><div class="choices">'+animals.map(i=>button('pick'+i,face(i)+name(i)+'<small>$'+salePrice(save,i)+' · ×'+Math.min(...pieces(save,i))+'</small>',false,i===id?'picked':'')).join('')+'</div>'+(save.held?'':button('empty','Pick up empty box')),'Exit bench ×')
   }else if(screen==='shelf'){
    show('Plush shelf','<p>'+(save.held?heldName()+' / '+carryLimit(save):'Pick up a box from the bench or floor.')+'</p>'+
     '<div class="batch">'+button('load','Add',!save.held?.qty,!remove?'pink':'')+button('unload','Remove',!save.held||save.held.qty===carryLimit(save),remove?'pink':'')+'</div>'+
@@ -199,7 +203,7 @@ export function business({scene,ui,plan,save,hint,refresh,project,walk,changed,p
    if(!c)return show('Cash register','<p>'+(open?'Waiting for your next shopper…':'Flip the CLOSED sign to welcome shoppers.')+'</p>','Leave register')
    const done=c.bagged.size===c.items.length,due=c.tender-c.total,given=change(c.counts)
    const notes=bills.map((v,j)=>'<div>'+button('bill'+j,face([0,1,3,16,18,23][j])+'$'+v,!done,'bill b'+j)+button('back'+j,'− '+c.counts[j],!c.counts[j],'minus')+'</div>').join('')
-   show(c.name+' · '+(done?'Bagged ✓':'Tap to bag'),(c.request?'<p class="shopRequest">'+({daily:'Daily special',collector:'Rare plush collector',returning:'Returning customer',request:'Requested plush'})[c.request.kind]+' · '+name(c.request.id)+'</p>':'')+'<div class="order">'+c.items.map((i,j)=>button('bag'+j,face(i)+(c.bagged.has(j)?'✓':name(i)+' $'+price(save,i)),c.bagged.has(j),'parcel')).join('')+'</div>'+(!done&&c.items.length>1?button('bagall','Bag both plushies',false,'pink'):'')+
+   show(c.name+' · '+(done?'Bagged ✓':'Tap to bag'),(c.request?'<p class="shopRequest">'+({daily:'Daily special',collector:'Rare plush collector',returning:'Returning customer',request:'Requested plush',wish:'Collector wish'})[c.request.kind]+' · '+name(c.request.id)+'</p>':'')+'<p>Budget $'+c.budget+' · '+(save.customerVisits?.[c.n]||0)+' previous visits</p><div class="order">'+c.items.map((i,j)=>button('bag'+j,face(i)+(c.bagged.has(j)?'✓':name(i)+' $'+(c.unitPrices?.[j]??salePrice(save,i))),c.bagged.has(j),'parcel')).join('')+'</div>'+(!done&&c.items.length>1?button('bagall','Bag both plushies',false,'pink'):'')+
     '<div class="totals">Total $'+c.total+' · Paid '+(done?'$'+c.tender:'—')+'<br>'+(done?'Change $'+due+' · Given $'+given:'Bag every plush to take payment')+'</div><div class="notes">'+notes+'</div>'+button('pay',!done?'Bag the order':given===due?'Finish sale ✓':given<due?'Give $'+(due-given)+' more':'Take back $'+(given-due),!done||given!==due,'pink'),'Leave register')
   }
  }
@@ -208,6 +212,8 @@ export function business({scene,ui,plan,save,hint,refresh,project,walk,changed,p
   if(a==='close'){busy=false;modal.close();return}
   if(!a||busy)return
   const n=Number(a.match(/\d+$/)?.[0]),c=ready()
+  if(a==='pricing'||a==='notebook'){screen=a==='pricing'?'pricing':'orders';draw();return}
+  if(a.startsWith('price')){setSaleFactor(save,n,a.startsWith('priceReset')?100:priceFactor(save,n)+(a.startsWith('priceUp')?10:-10));draw();return}
   if(a.startsWith('pick')){selected=n;amount=1}
   if(a==='less')amount--
   if(a==='more')amount++
@@ -270,7 +276,7 @@ export function business({scene,ui,plan,save,hint,refresh,project,walk,changed,p
   const n=who++%5,k=keeper(scene,n),g=k.g
   g.traverse(o=>o.castShadow=false)
   g.position.set(door.x+(n%2?4:-4),-.24,7.4)
-  const request=customerRequest(save,n,save.rack.flat(),Math.random,shopBenefits(plan()));const c={...k,n,name:names[n],request,comfort:shopBenefits(plan()).comfort,state:'enter',route:[{x:door.x,z:7.4},door],items:[],hold:group(k.body),delay:0}
+  const benefits=shopBenefits(plan()),budget=customerBudget(save,n,Math.random,benefits),request=customerRequest(save,n,affordableStock(save,save.rack.flat(),budget),Math.random,benefits);const c={...k,n,name:names[n],request,budget,comfort:benefits.comfort,state:'enter',route:[{x:door.x,z:7.4},door],items:[],hold:group(k.body),delay:0}
   customers.push(c);window.shiftLife.greet()
  }
  function browse(c){
@@ -325,13 +331,13 @@ export function business({scene,ui,plan,save,hint,refresh,project,walk,changed,p
     if(shelves.some(s=>goods(s.item).length))return browse(c)
     shift.missed++;toy(c.hold,'Sold out?',0,3,0,1.9);leave(c);c.delay=1.5;return
    }
-   const qty=Math.min(list.length,c.request?.kind==='daily'&&list.filter(id=>id===c.request.id).length>=2?2:Math.random()<.44+.08*perk(save,18)+shopBenefits(plan()).family?2:1)
+   if(!affordableStock(save,list,c.budget).length){shift.missed++;shift.expensive=(shift.expensive||0)+1;toy(c.hold,'Too pricey',0,3,0,1.9);leave(c);c.delay=1.5;return}
+   c.total=0;c.unitPrices=[];const qty=Math.min(list.length,c.request?.kind==='daily'&&list.filter(id=>id===c.request.id).length>=2?2:Math.random()<.44+.08*perk(save,18)+shopBenefits(plan()).family?2:1)
    for(let j=0;j<qty;j++){
-    const id=takeStock(save.rack,c.request?.id,available=>window.shiftLife.pick(c,available));if(id==null)break;c.items.push(id)
+    const eligible=affordableStock(save,save.rack.flat(),c.budget-c.total);if(!eligible.length)break;const id=takeStock(save.rack,eligible.includes(c.request?.id)?c.request.id:null,()=>window.shiftLife.pick(c,eligible));if(id==null)break;c.items.push(id);const quote=salePrice(save,id);c.unitPrices.push(quote);c.total+=quote
     toy(c.hold,id,c.n===3?.61+j*.45:(j-(qty-1)/2)*.57,c.n===3?.29:c.n===0?1.09:.9,c.n===3?-.23:.65,1.16)
    }
    refresh(i)
-   c.total=c.items.reduce((a,id)=>a+price(save,id),0)
    c.tender=cashTender(c.total)
    c.counts=bills.map(()=>0);c.bagged=new Set();c.delay=[1.6,1.9,.85,1.1,1.35][c.n];c.delight=c.delay
    queue.push(c);line();sync()
@@ -343,10 +349,10 @@ export function business({scene,ui,plan,save,hint,refresh,project,walk,changed,p
   }
  }
  function receipt(){
-  const {served,sold,missed,cash,special=0}=shift
+  const {served,sold,missed,cash,special=0,expensive=0}=shift
   const top=sold.sort((a,b)=>sold.filter(i=>i===b).length-sold.filter(i=>i===a).length)[0]
   shift=null;screen='receipt';sync()
-  show('Closing receipt','<div class="paper">'+[['Customers served',served],['Plushies sold',sold.length],['Left empty-handed',missed],['Most popular',nameSafe(top)],['Order bonuses','$'+special],['Happy shoppers',Math.round(100*served/Math.max(1,served+missed))+'%'],['Revenue','$'+cash],['Balance','$'+save.coins]].map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('')+'</div><h3>'+(served?missed?'Time to sew some reinforcements!':'Everyone found a friend ♥':'The dust bunnies had a great time.')+'</h3>')
+  show('Closing receipt','<div class="paper">'+[['Customers served',served],['Plushies sold',sold.length],['Left empty-handed',missed],['Price objections',expensive],['Most popular',nameSafe(top)],['Order bonuses','$'+special],['Happy shoppers',Math.round(100*served/Math.max(1,served+missed))+'%'],['Revenue','$'+cash],['Balance','$'+save.coins]].map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('')+'</div><h3>'+(served?missed?'Time to sew some reinforcements!':'Everyone found a friend ♥':'The dust bunnies had a great time.')+'</h3>')
  }
  function nameSafe(id){return id==null?'—':name(id)}
  sync()

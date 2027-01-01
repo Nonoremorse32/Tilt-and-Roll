@@ -6,7 +6,7 @@ import {face} from './face.mjs'
 export function mountTitleRagdolls(canvas){
  let scene;const c=canvas.getContext('2d')
  if(!c)return ()=>{}
- let alive=true,raf=0,previous=0,acc=0,time=0,scale=1,w=1,h=1,dpr=1,pointer=null,lastGravity=0,tx=0,ty=-1,lastShake=0
+ let alive=true,raf=0,previous=0,acc=0,time=0,scale=1,w=1,h=1,dpr=1,pointer=null,lastGravity=0,tx=0,ty=-1,lastShake=0,lastTiltChange=-10000,gravitySample=null,gravityAnchor=null
  function resize(){
   const r=canvas.getBoundingClientRect();w=Math.max(1,r.width);h=Math.max(1,r.height)
   dpr=Math.min(2,window.devicePixelRatio||1);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)
@@ -24,7 +24,12 @@ export function mountTitleRagdolls(canvas){
  function move(e){if(e.pointerId===pointer){scene.drag(...point(e));e.preventDefault()}}
  function up(e){if(e.pointerId!==pointer)return;scene.release();pointer=null;canvas.classList.remove('holding')}
  const angle=()=>screen.orientation?.angle??window.orientation??0
- function setGravity(x,yDown){[tx,ty]=screenGravity(x,yDown,angle())}
+ function setGravity(x,yDown){
+  const [x1,y1]=screenGravity(x,yDown,angle()),now=performance.now()
+  if(!gravitySample){gravitySample=[x1,y1];gravityAnchor=[x1,y1]}
+  else{const delta=Math.hypot(x1-gravitySample[0],y1-gravitySample[1]),drift=Math.hypot(x1-gravityAnchor[0],y1-gravityAnchor[1]);if(delta>.055||drift>.15){lastTiltChange=now;gravityAnchor=[x1,y1]}gravitySample=[x1,y1]}
+  tx=x1;ty=y1
+ }
  function orientation(e){
   if(window.hugMotion?.choice!=='tilt'){tx=0;ty=-1;return}
   if(!Number.isFinite(e.beta)||!Number.isFinite(e.gamma)||performance.now()-lastGravity<350)return
@@ -42,7 +47,7 @@ export function mountTitleRagdolls(canvas){
   if(!a||![a.x,a.y,a.z].every(Number.isFinite))return
   const now=performance.now()
   if(Math.hypot(a.x,a.y,a.z)>10&&now-lastShake>130){
-   lastShake=now;const [x,y]=screenGravity((ios?1:-1)*a.x,(ios?-1:1)*a.y,angle())
+   lastShake=now;lastTiltChange=now;const [x,y]=screenGravity((ios?1:-1)*a.x,(ios?-1:1)*a.y,angle())
    scene.shake(x*.3,y*.3+Math.min(3,Math.abs(a.z)*.085))
   }
  }
@@ -51,7 +56,8 @@ export function mountTitleRagdolls(canvas){
   c.translate(w/2,h/2);c.scale(scale,scale)
   if(!skin.naturalWidth)return
   const ball=scene.ball,p=ball.getPosition();c.save();c.translate(p.x,-p.y);c.rotate(-ball.getAngle());const g=c.createRadialGradient(-.22,-.26,.03,0,0,.65);g.addColorStop(0,'#fff7bb');g.addColorStop(.42,'#ffcb62');g.addColorStop(1,'#bf6382');c.fillStyle=g;c.beginPath();c.arc(0,0,.57,0,7);c.fill();c.save();c.clip();c.strokeStyle='#65c8b6';c.lineWidth=.16;c.beginPath();c.ellipse(0,0,.27,.63,.6,0,7);c.stroke();c.restore();c.strokeStyle='#965d79';c.lineWidth=.035;c.beginPath();c.arc(0,0,.57,0,7);c.stroke();c.restore()
-  for(const d of scene.dolls){
+  for(const d of [...scene.dolls].sort((a,b)=>b.bodies[0].getPosition().y-a.bodies[0].getPosition().y)){
+   if(d.mode!=='rag'){const p=d.bodies[0].getPosition();c.save();c.globalAlpha=.23;c.fillStyle='#583751';c.beginPath();c.ellipse(p.x,-p.y+2.15,.92,.20,0,0,7);c.fill();c.restore()}
    for(const i of [4,5,2,3,0,1]){
     const b=d.bodies[i],p=b.getPosition()
     c.save();c.translate(p.x,-p.y);c.rotate(-b.getAngle())
@@ -74,9 +80,9 @@ export function mountTitleRagdolls(canvas){
   raf=requestAnimationFrame(frame)
   const dt=Math.min(.05,Math.max(0,(now-(previous||now))/1000));previous=now
   if(document.hidden||document.querySelector('dialog[open]')){acc=0;return}
-  if(window.hugMotion?.choice!=='tilt'){tx=0;ty=-1}
-  time+=dt;acc+=dt
-  const tick=scene.dolls.every(d=>d.mode==='stand')&&Math.abs(tx)<.22&&ty<-.65&&!scene.grip?1/60:1/120;while(acc>=tick){scene.step(tick,tx,ty);acc-=tick}
+  if(window.hugMotion?.choice!=='tilt'){tx=0;ty=-1;lastTiltChange=-10000}
+  const autonomous=now-lastTiltChange>850;time+=dt;acc+=dt
+  const tick=scene.dolls.every(d=>d.mode==='stand')&&autonomous&&!scene.grip?1/60:1/120;while(acc>=tick){scene.step(tick,tx,ty,autonomous);acc-=tick}
   paint()
  }
  function dispose(){

@@ -1,3 +1,4 @@
+import {hauntCue} from './haunt.mjs'
 import {carnivalLevels} from './carnival.mjs'
 import {isNight,sleepCycle} from './day-cycle.mjs'
 import {additions,department,lightTypes} from './furnishings.mjs'
@@ -115,7 +116,20 @@ function toggleWall(key){
  }
  commit();hint(['Wall built','Doorway added','Wall opened'][plan.walls[key]])
 }
+let hauntClock=0,hauntKey=''
+const echoCanvas=document.createElement('canvas');echoCanvas.width=128;echoCanvas.height=160
+const ec=echoCanvas.getContext('2d');ec.fillStyle='#180e32'
+ec.beginPath();ec.ellipse(64,100,37,33,0,0,Math.PI*2);ec.ellipse(35,68,17,17,0,0,Math.PI*2);ec.ellipse(93,68,17,17,0,0,Math.PI*2);ec.fill()
+ec.beginPath();ec.ellipse(64,147,35,44,0,0,Math.PI*2);ec.fill()
+ec.fillStyle='#b5a3c9';for(const x of [53,75]){ec.beginPath();ec.ellipse(x,94,2,3,0,0,Math.PI*2);ec.fill()}
+const echoMap=new T.CanvasTexture(echoCanvas);echoMap.colorSpace=T.SRGBColorSpace
+function addEcho(m){
+ const mat=new T.MeshBasicMaterial({map:echoMap,transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide})
+ const geo=new T.PlaneGeometry(1.55,1.94),front=new T.Mesh(geo,mat),back=new T.Mesh(geo,mat)
+ front.position.set(0,1.45,.279);back.position.set(0,1.45,-.279);back.rotation.y=Math.PI;front.renderOrder=back.renderOrder=8;m.add(front,back);m.userData.echo=mat;m.userData.echoGeometry=geo
+}
 function redraw(){
+ for(const o of objects){o.userData.echo?.dispose();o.userData.echoGeometry?.dispose()}
  clear(world);clear(items);renderer.shadowMap.needsUpdate=true
  building(world,plan,build)
  if(build&&tab===3){const b=bounds(plan);const grid=group(world);for(let x=b.minX;x<b.maxX;x++)for(let z=b.minZ;z<5;z++){if(roomAt(plan,x+.5,z+.5))continue;box(grid,x+.5,-.465,z+.5,.96,.015,.96,(x+z)%2?0xaddb92:0x8fc77d)}pack(grid)}
@@ -123,7 +137,7 @@ function redraw(){
   const m=furniture(items,i.type,isNight(save)),a=placed(plan,i)
   m.position.set(a.x,i.type==='statue'?-.39:0,a.z);m.rotation.y=i.turn*Math.PI/2;m.userData.item=i
   
-  if(isNight(save)&&i.type==='portal'&&plan.items.find(q=>q.type==='portal')===i){const glow=new T.PointLight(0xc5a0ff,3.6,5.2,2);glow.position.set(0,1.7,.5);m.add(glow);m.userData.mirrorGlow=glow}
+  if(isNight(save)&&i.type==='portal'&&plan.items.find(q=>q.type==='portal')===i){const glow=new T.PointLight(0xc5a0ff,3.6,5.2,2);glow.position.set(0,1.7,.5);m.add(glow);m.userData.mirrorGlow=glow;addEcho(m)}
   if(i.type==='lamp')window.shopDetails.light(m,i,T.PointLight)
   else if(lightTypes.includes(i.type))activity.light(m,i)
   if(i.type==='display')showDisplay(m,i,save)
@@ -548,7 +562,7 @@ function frame(t){
  if(!build){
   if(!sleeping)activity.tick(t*.001)
   const dt=Math.min(.15,(t-last)/1000)
-  if(!sleeping&&!store.modal.open)advance(dt)
+  if(!sleeping&&!store.modal.open){advance(dt);if(isNight(save))hauntClock+=dt;else{hauntClock=0;hauntKey=''}}
   store.tick(dt,t*.001)
  }
  if(store.modal.open&&!store.atTill()){nearUse.hidden=true;last=t;return}
@@ -565,7 +579,11 @@ function frame(t){
   const a=placed(plan,i),[w,h]=dims(i)
   marker.visible=true;marker.material.color.set(0x19c99e);marker.position.set(a.x,outside(i)?-.43:.09,a.z);marker.scale.set(w+.15,1,h+.15)
  }else if(build&&!drag)marker.visible=false
- if(isNight(save)){const glow=objects.find(o=>o.userData.mirrorGlow)?.userData.mirrorGlow;if(glow)glow.intensity=3.5+.55*Math.sin(t*.003)}
+ if(isNight(save)){
+  const m=objects.find(o=>o.userData.mirrorGlow),cue=!build&&!sleeping&&!store.modal.open?hauntCue(save,hauntClock):null
+  if(m){m.userData.mirrorGlow.intensity=3.5+.55*Math.sin(t*.003)-(cue?.strength||0)*2.2;if(m.userData.echo)m.userData.echo.opacity=cue&&['echo','linger'].includes(cue.kind)?cue.strength*(cue.kind==='linger'?.50:.29):0}
+  if(cue&&m&&cue.key!==hauntKey){hauntKey=cue.key;window.plushAudio.fx(cue.kind==='knock'?'storyKnock':'moonUnease')}
+ }
  if(!build){for(const [j,o] of ambient.entries()){o.visible=renderDpr>1.02||j===0} }
  if(!build){for(const [j,o] of ambient.entries()){o.position.y=1.3+.4*Math.sin(t*.002+j);o.position.x=first().x*N+3.5*Math.sin(t*.0007+j*2);o.position.z=5.6+.6*Math.cos(t*.001+j);o.rotation.y=t*.003+j;o.scale.y=.65+.35*Math.sin(t*.018+j)}}
  window.shiftLife.tiles(marker,build);renderer.render(scene,cam);guide?.position?.();dirty=false
