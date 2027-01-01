@@ -1,0 +1,1 @@
+Automatic publication smoke test. No gameplay changes.
