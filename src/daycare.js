@@ -3,11 +3,11 @@ import {rig} from './rig.mjs'
 import {skin,plushPart,portrait} from './skins.mjs'
 import {startingPieceType,fabrics,cast} from './plush.mjs'
 import {face} from './face.mjs'
-import {WIDTH,LENGTH,CHUNK,rooms,zoneAt,createCourse,positionOf,buildChunk,onSurface,rideProgress,rideX,rideHeight,rideFits,rideBoost,animateThing} from './daycare-world.mjs'
+import {WIDTH,LENGTH,CHUNK,rooms,zoneAt,createCourse,positionOf,buildChunk,onSurface,rideProgress,rideX,rideHeight,rideFits,rideBoost,animateThing,animateActor} from './daycare-world.mjs'
 const $=id=>document.getElementById(id),overlay=$('plush'),c=overlay.getContext('2d'),world=$('world'),audio=window.plushAudio
 const clamp=(x,a=-1,b=1)=>Math.max(a,Math.min(b,x)),team=[0,1,3],course=createCourse(),chunks=new Map(),taken=new Set(),spent=new Set(),broken=new Map(),bounceTimes=new Map()
-let renderer,scene,camera,w=1,h=1,dpr=1,unit=1,visible=40,dist=0,clock=0,attempt=0,id=0,puppet,playing=false,done=false,last=0,acc=0,roll=0,target=0,pitch=0,drag=null,tiltStamp=0,zero=null,air=0,airDuration=.8,jumpReady=[0,0],grace=0,slow=0,stars=0,gifts=0,clues=0,toastUntil=0,particles=[],lastWall=-5,zoneSeen=0,ride=null,boostUntil=0,boostFactor=1,lastRideNotice=0,displaySpeed=12.2
-const viewPoint=new T.Vector3(),sceneOffset=23,BASE_SPEED=12.2,STEP=1/90
+let renderer,scene,camera,plushPlane,plushTexture,w=1,h=1,dpr=1,unit=1,visible=40,dist=0,clock=0,attempt=0,id=0,puppet,playing=false,done=false,last=0,acc=0,roll=0,target=0,pitch=0,drag=null,tiltStamp=0,zero=null,air=0,airDuration=.8,jumpReady=[0,0],grace=0,slow=0,stars=0,gifts=0,clues=0,toastUntil=0,particles=[],lastWall=-5,zoneSeen=0,ride=null,boostUntil=0,boostFactor=1,lastRideNotice=0,displaySpeed=13.4
+const viewPoint=new T.Vector3(),sceneOffset=23,BASE_SPEED=13.4,STEP=1/90
 let mode='touch',motionType=''
 function safeGate(){try{return sessionStorage.getItem('hug.test.access')==='yes'}catch{return false}}
 function home(){location.href='./'}
@@ -20,6 +20,8 @@ function setup(){
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04
  scene.add(new T.HemisphereLight(0xfff0d7,0x9a789e,.72));const sun=new T.DirectionalLight(0xffdfba,2.35);sun.position.set(-9,23,12);scene.add(sun);const fill=new T.DirectionalLight(0xe3d9ff,.25);fill.position.set(12,9,-10);scene.add(fill)
  camera=new T.OrthographicCamera(-12,12,12,-12,.1,150)
+ plushTexture=new T.CanvasTexture(overlay);plushTexture.colorSpace=T.SRGBColorSpace
+ plushPlane=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:plushTexture,transparent:true,alphaTest:.015,depthWrite:false,toneMapped:false}));plushPlane.frustumCulled=false;plushPlane.visible=false;scene.add(plushPlane)
  resize()
 }
 function resize(){
@@ -39,6 +41,7 @@ function updateChunks(){
  for(let k=a;k<=b;k++)if(!chunks.has(k))chunks.set(k,buildChunk(scene,course[k]))
  for(const [k,ch] of chunks)if(k<a||k>b){ch.remove();chunks.delete(k)}
  for(const ch of chunks.values()){
+  for(const a of ch.actors)animateActor(a,clock)
   for(const [i,m] of ch.mobiles.entries())m.rotation.y=clock*(i%2?-.55:.55)+ch.g.position.z
   for(const {o,p} of ch.moving)animateThing(o,p,clock,root().x,dist,broken.get(o.id),bounceTimes.get(o.id))
   for(const {q,p} of ch.items){p.visible=!taken.has(q.id);const hill=q.onRide?ch.moving.find(a=>a.o.ride&&Math.abs(a.o.d-q.d)<=a.o.depth)?.o:null;p.position.y=(q.high?2.45:.60)+(hill?rideHeight(hill,q.d):0)+.15*Math.sin(clock*3+q.d);p.rotation.y=clock*.85}
@@ -52,7 +55,7 @@ function reset(){
 function start(){
  $('intro').close();$('result').close();reset();audio?.daycare?.();audio?.unlock();playing=true;done=false;last=performance.now()
  if(window.hugMotion?.choice==='tilt'){mode='tilt';$('tilt').textContent='Recenter'}else{mode='touch';$('tilt').textContent='Enable tilt'}
- announce('Aim for the cloud slide!')
+ announce('Follow the padded lane. Watch for moving toys!')
 }
 function root(){return puppet.bodies[puppet.solo?1:0].getPosition()}
 function burst(x,d,col){for(let k=0;k<10;k++)particles.push({x,d,t:clock,vx:(Math.random()-.5)*8,vz:(Math.random()-.5)*7,vy:1+Math.random()*4,col})}
@@ -81,14 +84,14 @@ function timeText(t){return Math.floor(t/60)+':'+String(Math.floor(t%60)).padSta
 function step(dt){
  clock+=dt;air=Math.max(0,air-dt);roll+=(target-roll)*Math.min(1,dt*9);if(mode==='tilt'&&!drag&&performance.now()-tiltStamp>2200){mode='touch';target=pitch=0;$('tilt').textContent='Enable tilt'}
  let lift=air>0?Math.sin((airDuration-air)/airDuration*Math.PI):0
- const p=root(),near=course.slice(Math.max(0,Math.floor((dist-12)/CHUNK)),Math.min(course.length,Math.floor((dist+19)/CHUNK)+1)),obstacles=near.flatMap(v=>v.things)
- let speed=(BASE_SPEED+pitch*4.0)*(clock<slow?.88:1)*(clock<boostUntil?boostFactor:1)
+ let p=root();const near=course.slice(Math.max(0,Math.floor((dist-12)/CHUNK)),Math.min(course.length,Math.floor((dist+19)/CHUNK)+1)),obstacles=near.flatMap(v=>v.things)
+ let speed=(BASE_SPEED+pitch*4.5)*(clock<slow?.88:1)*(clock<boostUntil?boostFactor:1)
  // Each ride has a physical centerline and height shared with its rendered model.
  // The generous pickup window avoids missing the entrance at fast speeds.
  if(!ride){
   for(const o of obstacles){if(!o.ride||spent.has(o.id))continue;const start=o.d-o.depth
-   if(dist>=start-1.0&&dist<=start+2.5&&lift<.32&&rideFits(o,p.x,dist)){
-    ride=o;spent.add(o.id);audio?.fx('star');announce(o.kind==='slide'?'Wheee! Ride the cloud slide!':'Tunnel rush!');break
+   if(dist>=start-2.2&&dist<=start+4.2&&lift<.55&&rideFits(o,p.x,dist)){
+    ride=o;air=0;spent.add(o.id);audio?.fx('star');announce(o.kind==='slide'?'Wheee! Ride the cloud slide!':'Tunnel rush!');break
    }
   }
  }
@@ -108,8 +111,13 @@ function step(dt){
  const collisionProps=obstacles.filter(o=>o.soft&&!broken.has(o.id)&&Math.abs(o.d-dist)<14&&!onRide).map(o=>({id:o.id,kind:o.kind,x:positionOf(o,clock).x/WIDTH,d:o.d,r:o.r,jumpable:true}))
  puppet.syncScenery(collisionProps,dist,WIDTH,speed,dt,lift)
  // Slide lips/tunnel cushions gently guide the character down its lane, not a fixed screen animation.
- const steering=ride?clamp((rideX(ride,dist)-p.x)*.77+roll*.25):roll
+ const steering=ride?clamp((rideX(ride,dist)-p.x)*.8+roll*.12):roll
  puppet.step(dt,steering,lift,air>airDuration-.07?10:air>0&&air<.09?-8:0,speed,pitch)
+ // Constrain only the attached ragdoll to the cushioned ride's center channel.
+ if(ride){const center=rideX(ride,dist)+roll*.55,dx=(center-root().x)*Math.min(1,dt*9)
+  for(const [i,b] of puppet.bodies.entries())if(b.isActive()&&!puppet.loose.has(i)){const q=b.getPosition();b.setTransform({x:q.x+dx,y:q.y},b.getAngle());const v=b.getLinearVelocity();b.setLinearVelocity({x:v.x*.94,y:v.y})}
+ }
+ p=root()
  const impact=puppet.takeSceneryImpact?.()
  if(puppet.loose.size===4&&!puppet.solo&&!puppet.over)puppet.releaseHead()
  for(const o of obstacles){
@@ -129,8 +137,10 @@ function step(dt){
   let hit=0
   if(o.kind==='crossing'){
    for(const a of [-1.5,-.7,.1,.9,1.7,2.5,3.3]){hit=puppet.contact(q.x+a*Math.cos(q.angle),dist-o.d+a*Math.sin(q.angle),.72);if(hit)break}
+  }else if(o.kind==='sweeper'){
+   for(let a=-2.7;a<=2.7;a+=.35){hit=puppet.contact(q.x+a*Math.cos(q.angle),dist-o.d+a*Math.sin(q.angle),.55);if(hit)break}
   }else hit=puppet.contact(q.x,dist-o.d,o.r)
-  if(hit&&puppet.cut(hit)){spent.add(o.id);grace=clock+1.35;audio?.fx('hurt');burst(q.x,o.d,'#fff2d7');try{navigator.vibrate?.(35)}catch{};announce(hit===1?'Oh no!':'Lost a limb!');if(puppet.over){finish(false);return}}
+  if(hit&&puppet.cut(hit)){spent.add(o.id);grace=clock+1.0;audio?.fx('hurt');burst(q.x,o.d,'#fff2d7');try{navigator.vibrate?.(35)}catch{};announce(hit===1?'Oh no!':'Lost a limb!');if(puppet.over){finish(false);return}}
  }
  for(const v of near)for(const q of v.pickups){if(taken.has(q.id)||Math.abs(q.d-dist)>5||q.high&&lift<.28||q.onRide&&!ride)continue
   if(!puppet.bodies.some((b,i)=>b.isActive()&&!puppet.loose.has(i)&&Math.hypot(b.getWorldCenter().x-q.x,dist-b.getWorldCenter().y-q.d)<(q.kind==='gift'?2.65:2.35)))continue
@@ -145,19 +155,26 @@ function step(dt){
  displaySpeed=speed
 }
 function paint(){
- if(!renderer||!puppet)return;placeCamera();updateChunks();scene.background.set([0xe8d5c0,0xf1d4b3,0xe9c9ce,0xd9c9e8,0xa79abf][zoneAt(dist)]);scene.fog.color.copy(scene.background);renderer.render(scene,camera)
+ if(!renderer||!puppet)return;placeCamera();updateChunks();scene.background.set([0xe8d5c0,0xf1d4b3,0xe9c9ce,0xd9c9e8,0xa79abf][zoneAt(dist)]);scene.fog.color.copy(scene.background)
  c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);const lift=air>0?Math.sin((airDuration-air)/airDuration*Math.PI):0,p=root(),surface=ride?rideHeight(ride,dist):0,[sx,sy]=project(p.x,surface,dist-p.y)
  c.fillStyle='#644b703f';c.beginPath();c.ellipse(sx,sy+unit*1.76,unit*(1.22-.35*lift),unit*.42,0,0,7);c.fill()
  for(const i of [4,5,2,3,0,1]){
   if(puppet.solo&&i!==1)continue
   const b=puppet.bodies[i];if(!b.isActive())continue;const q=b.getPosition(),free=puppet.loose.has(i),[x,y]=project(q.x,free?0:surface+lift*2.2,dist-q.y)
-  c.save();c.translate(x,y);c.scale(unit,unit);c.rotate(-b.getAngle());if(free)c.globalAlpha=.72
+  const sliding=ride?.kind==='slide'&&rideProgress(ride,dist)>.32&&!free
+  c.save();c.translate(sliding?sx+(x-sx)*.96:x,sliding?sy+(y-sy)*.72:y);c.scale(unit,unit*(sliding?.9:1));c.rotate(-b.getAngle()+(sliding?roll*.25+.13*Math.sin(clock*5):0));if(free)c.globalAlpha=.72
   if(skin.naturalWidth){plushPart(c,i,puppet.types[i],i===1?puppet.plush.ears[0]*.12:0);if(i===1)face(c,clock<grace?'fear':air?'happy':'normal',Math.max(0,1-Math.abs(clock%3.7-3.4)*11),roll*.8,clock,Math.min(puppet.loose.size,4),0,{},id)}
   else{c.fillStyle=fabrics[id][1];c.beginPath();c.ellipse(0,-.55,i===1?1:.45,i===1?1:.66,0,0,7);c.fill()}
   c.restore()
  }
  if(ride||clock<boostUntil){c.save();c.lineCap='round';for(let i=0;i<7;i++){const a=(i-3)*.48,[x,y]=project(p.x+a,surface+.4,dist+1.8+(i%3)*.7);c.strokeStyle='rgba(255,236,178,'+(.28+i%3*.08)+')';c.lineWidth=2;c.beginPath();c.moveTo(x,y);c.lineTo(x+Math.sin(i)*5,y+unit*(1.0+(i%3)*.24));c.stroke()}c.restore()}
  particles=particles.filter(p=>clock-p.t<.9);for(const p of particles){const t=clock-p.t,[x,y]=project(p.x+p.vx*t,Math.max(0,p.vy*t-4*t*t),p.d+p.vz*t);c.save();c.globalAlpha=1-t/.9;c.fillStyle=p.col;c.translate(x,y);c.rotate(t*6+p.vx);c.fillRect(-2,-3,5,6);c.restore()}
+ // Composite the plush into the 3D depth buffer while inside the tunnel, so the roof
+ // and ribs pass in front of it. The normal view retains the crisp 2D plush artwork.
+ const inTunnel=ride?.kind==='tunnel'&&rideProgress(ride,dist)>.025&&rideProgress(ride,dist)<.98
+ plushPlane.visible=!!inTunnel;overlay.style.opacity=inTunnel?'0':'1'
+ if(inTunnel){const depth=new T.Vector3(p.x,surface+.65,dist-p.y).project(camera).z;plushPlane.position.set(0,0,depth).unproject(camera);plushPlane.quaternion.copy(camera.quaternion);plushPlane.scale.set(camera.right-camera.left,camera.top-camera.bottom,1);plushTexture.needsUpdate=true}
+ renderer.render(scene,camera)
  $('speed').textContent=(displaySpeed/BASE_SPEED).toFixed(2)+'×';$('speed').classList.toggle('boost',displaySpeed>BASE_SPEED*1.20)
  const k=zoneAt(dist);$('zone').textContent=rooms[k];$('timer').textContent=timeText(clock);$('score').textContent=stars+' ★ · '+gifts+' 🎁';$('progress').firstElementChild.style.width=(dist/LENGTH*100).toFixed(1)+'%';$('charges').textContent=jumpReady.map(v=>v<=clock?'●':Math.ceil(v-clock)+'s').join('  ')
  if(performance.now()>toastUntil)$('toast').classList.remove('show')
