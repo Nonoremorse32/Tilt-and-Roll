@@ -1,4 +1,4 @@
-import {labels,tiers,species,present,boxTier,openBox,bossIds} from './collection.mjs'
+import {labels,tiers,species,present,boxTier,openBox,bossIds,collectionProgress} from './collection.mjs'
 import {model} from './models.mjs'
 import {face} from './face.mjs'
 import {cast} from './plush.mjs'
@@ -88,7 +88,7 @@ export function unwrap(wallet,batch,persist,proceed,label,practice,exclusive=fal
   icon(tap.querySelector('canvas'),rank)
   tap.onclick=()=>{
    if(finished)return
-   taps++;count.textContent=taps+' / '+max
+   window.plushAudio?.fx('gift');taps++;count.textContent=taps+' / '+max
    const next=taps===max?items.length:Math.min(items.length,shown+1)
    for(;shown<next;shown++){cards[shown].classList.remove('unrevealed');cards[shown].classList.add('piecePop')}
    tap.classList.remove('boxBounce');void tap.offsetWidth;tap.classList.add('boxBounce')
@@ -96,7 +96,7 @@ export function unwrap(wallet,batch,persist,proceed,label,practice,exclusive=fal
     finished=true;tap.disabled=true;d.classList.add('opened')
     setTimeout(()=>{
      if(!d.isConnected)return
-     descr.innerHTML=items.map(([pet,p])=>'<div><b>'+cast[pet][0]+'</b> · '+(p===6?'Complete boss collectible':labels[p])+'</div>').join('')
+     descr.innerHTML=items.map(([pet,p])=>{const progress=collectionProgress(wallet,pet);return '<div><b>'+cast[pet][0]+'</b> · '+(p===6?'Complete boss collectible':labels[p])+(!progress.owned&&p!==6?(progress.ready?' <strong>★ Ready to stitch!</strong>':progress.count===5?' <strong>One piece left: '+progress.missing[0]+'</strong>':' · '+progress.count+'/6 found'):'')+'</div>'}).join('');if(items.some(([pet,p])=>p===6||collectionProgress(wallet,pet).ready&&!collectionProgress(wallet,pet).owned))window.plushAudio?.fx('sale')
      d.classList.add('ready');d.querySelector('.actions').hidden=false;busy=false
     },matchMedia('(prefers-reduced-motion: reduce)').matches?0:420)
    }

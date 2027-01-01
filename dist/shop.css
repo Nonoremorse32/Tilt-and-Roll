@@ -122,3 +122,8 @@
 #unwrap .rewardPiece small{font-size:11px;margin-top:3px;color:#85536b}
 #unwrap.show .stage{max-width:200px;margin:auto}
 #unwrap.show:not(.ready) .rewardGrid{visibility:hidden}
+
+#shop .collectionNear{background:#fff2c8;color:#633d4d;border:2px solid #e7bd72;border-radius:14px;padding:10px;margin:9px 0;font-weight:850} #unwrap .giftDescription strong{color:#ffe690}
+
+.travelVeil{position:fixed;inset:0;z-index:99999;background:#302538;display:grid;place-items:center;color:#f9c9dd;pointer-events:none;animation:travelIn 80ms ease-out both}.travelVeil span{font-size:48px;filter:drop-shadow(0 0 16px #f9a0bc66)}@keyframes travelIn{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.travelVeil{animation:none}}

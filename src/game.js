@@ -39,6 +39,9 @@ import {lastStitch,collision} from './last.mjs'
 let survival,advance,bank=0
 function focus(){return puppet.solo?puppet.bodies[1].getWorldCenter():puppet.bodies[0].getPosition()}
 let powers=Array(20).fill(0),memories=[],stage=1,guard,shield=0,slow=0,nextSew=20,spares=[],returns=[],notice='',until=0
+let graceUntil=0, pickupBursts=[]
+function collectBurst(x,y,kind){pickupBursts.push({x,y,kind,t:clock});if(pickupBursts.length>24)pickupBursts.shift()}
+function pulse(ms){try{navigator.vibrate?.(ms)}catch{}}
 function pop(msg){window.plushAudio.notice(msg);notice=msg;until=clock+1.15}
 function refund(){
  const ready=move.energy.ready
@@ -291,11 +294,12 @@ function finish(won){
    persist()
   }
   $('tally').textContent=practice?'TEST · '+timeText(clock)+' · '+stars+' ★':(won?['','🥉','🥈','🥇'][n]+medals[n]+' · +'+bonus[n]+(n===1?' gift · ':' gifts · '):'')+timeText(clock)+' · '+map.gifts.filter(g=>g.taken).length+'/'+map.gifts.length+' found · '+stars+' ★'
+  if(!practice){const counts=[0,0,0];for(const gift of map.earned)if(!gift.boss)counts[gift.rank??gift]++;$('tally').textContent+=' · '+counts[0]+' common / '+counts[1]+' rare / '+counts[2]+' legendary'}
   if(challengeWon)$('tally').textContent+=practice?' · Challenge complete':' · Challenge +1 gift'
  }
  $('endTitle').textContent=won?(practice?'Test complete!':map.level===5?'World 1 complete!':'Course cleared!'):more?'Attempt '+map.used.length+' of 3':'Out of attempts'
  $('again').textContent=more?'Next up · '+cast[map.available()[0]][0]:won&&practice?'Test again':won?(carnival?(map.level===4?'Boss · Jackpot Jack':'Level '+(map.level+1)+' · '+carnivalLevels[map.level].name):shopping?(map.level===4?'Boss · One Last Hug':map.level===5?'Replay boss':'Level '+(map.level+1)):'Next course'):'Try again'
- $('change').hidden=!more
+ $('change').hidden=!more;$('change').textContent='Restart map';$('change').onclick=()=>select(true)
  const resume=()=>carnival&&won&&!practice&&map.level===4?travel('#carnival-run5'):select(won&&!practice&&map.level!==5?'next':!more)
  const action=$('again').textContent
  const pending=()=>map.earned.filter(box=>map.wallet.boxes.includes(box))
@@ -303,6 +307,7 @@ function finish(won){
   const special=()=>pending().filter(g=>g.boss)
   const regular=()=>pending().filter(g=>!g.boss)
   const finale=()=>special().length?unwrap(map.wallet,special(),persist,resume,action,false,true,()=>travel()):resume()
+  $('change').hidden=false;$('change').textContent=won?'Continue · save presents':'Retry · save presents';$('change').onclick=resume;
   $('again').textContent=(practice?'Preview presents':'Open presents')+' · '+regular().length+(special().length?' + ★':'')
   $('again').onclick=()=>{
    const gifts=regular()
@@ -332,7 +337,7 @@ function reset(){
  $('incoming').hidden=$('stitch').hidden=true
  move=moves(Math.min(6,2+powers[0]+permanent(0)+(id===26?2:id===29?1:0)),jumpCooldown());charges();move.handling=linked(powers,6,13)?1:powers[6]*.25+(id===21?.4:0)+.15*permanent(3)
  if(permanent(7))revive=true;
- guard=protection(powers);slow=shield=until=0;nextSew=20;returns=[];spares=Array.from({length:Math.min(9,powers[1]+permanent(5))},(_,i)=>[1,3,0,1][i%4])
+ guard=protection(powers);slow=shield=until=graceUntil=0;pickupBursts=[];nextSew=20;returns=[];spares=Array.from({length:Math.min(9,powers[1]+permanent(5))},(_,i)=>[1,3,0,1][i%4])
  puppet=rig(width);air=landing=endTime=clock=dist=acc=offset=0;speed=1;
  done=false;falling=[];sulk=0;patterns.clear();$('bar').style.width='0%'
  lost=found=0;hits=wind=a=b=roll=pitch=0;landingAt=-5;trick=false;style='';patched.clear()
@@ -527,8 +532,8 @@ function step(dt){
  const land=air>0&&air<=dt;
  landing=Math.max(0,landing-dt);
  if(air>0){air=Math.max(0,air-dt);if(!air)landing=.14}
- let k=1-Math.exp(-dt*10);
- roll+=(a-roll)*k;pitch+=(b-pitch)*k;
+ let k=1-Math.exp(-dt*8);
+ const steer=Math.abs(a)<.035?0:a;roll+=(steer-roll)*k;pitch+=(b-pitch)*(1-Math.exp(-dt*6));
  if(air&&move.angle)trick=true
  if(land){
   window.plushAudio.fx('land');landingAt=clock
@@ -544,7 +549,7 @@ function step(dt){
  else if(id===1&&clock<sulk)move.pose='rage'
  if(id===2&&clock<hurt)move.pose='rage'
  if(id===3&&move.pose==='wave')move.pose=''
- speed+=(targetSpeed(pitch)*(1-move.brake)-speed)*(1-Math.exp(-dt*4));
+ speed+=(targetSpeed(pitch)*(1-move.brake)-speed)*(1-Math.exp(-dt*3.1));
  let travel=h*.319*speed*speedFactor()/unit*(1+.1*powers[13]*puppet.loose.size)*(air&&powers[16]?1.15:1)*(air&&id===16?1.25:1)
  if(boss){
   const rate=Math.min(1.74,.43+.57*speed)
@@ -627,7 +632,7 @@ function step(dt){
  if(shopping&&!puppet.over){
   const p=focus()
   for(const g of map.gifts)if(!g.taken&&puppet.bodies.some((body,i)=>body.isActive()&&!puppet.loose.has(i)&&Math.hypot(g.x*width-body.getWorldCenter().x,g.d-dist+body.getWorldCenter().y)<(id===13?3.9:2.55)*(linked(powers,4,17)?2:1)*(1+.15*permanent(10)))){
-   window.plushAudio.fx('gift');g.taken=true
+   window.plushAudio.fx('gift');g.taken=true;collectBurst(g.x*width,g.d-dist,'gift');pulse(12)
    if(id===27&&g.rank<2){const chance=legendaryChance(map.level,false,map.wallet,map.mission);if(Math.random()<chance/Math.max(Number.EPSILON,1-chance))g.rank=2}
    const extra=id===20&&Math.random()<.2
    for(let j=0;j<(extra?2:1);j++){
@@ -643,8 +648,9 @@ function step(dt){
    if(map.level!==1||Math.abs(i*7+side*3)%9!==3)wreck(map,i,side,slot,dist-p.y,clock)
   }
   for(const s of map.stars)if(!s.taken&&Math.hypot(s.d-dist+p.y,s.x*width-p.x)<1.85){
-   window.plushAudio.fx('star');s.taken=true;stars++
+   window.plushAudio.fx('star');s.taken=true;stars++;collectBurst(s.x*width,s.d-dist,'star')
    if(stars%(id===24?3:5)===0&&!puppet.solo){if(starShield){refund();pop('Jump refill!')}else{starShield=true;pop('Star shield!')}}
+   if(!practice&&stars>=5&&!map.bonusStarChecked){map.bonusStarChecked=true;if(Math.random()<.28){const gift={rank:rarity(map.level,false,Math.random(),map.wallet,map.mission),mission:map.mission};map.wallet.boxes.push(gift);map.earned.push(gift);found++;persist();collectBurst(s.x*width,s.d-dist,'gift');pop('Surprise star present!')}}
   }
  }
  let damaged=false
@@ -679,6 +685,7 @@ function step(dt){
  if(!air||saw.kind==='brush'||saw.high){
  const touch=contactSlot(puppet,saw,air)
  if(touch){
+ if(!boss&&clock<graceUntil){saw.spent=true;continue}
  if(puppet.solo&&rebirth()){saw.spent=true;continue}
  if(starShield&&!puppet.solo){starShield=false;saw.spent=true;pop('Star save!');continue}
  if(!puppet.solo&&Math.random()<.05*permanent(4)){saw.spent=true;pop('Reinforced stitching!');continue}
@@ -690,12 +697,12 @@ function step(dt){
  if(!boss&&!hit&&!air&&!saw.close&&puppet.contact(saw.x,saw.y,saw.radius*.96+.52))saw.close=true
  if(!saw.passed&&saw.y>3.65){
    saw.passed=true
-   if(!hit&&(saw.close||saw.flew))window.plushAudio.fx('pass')
+   if(!hit&&(saw.close||saw.flew)){window.plushAudio.fx('pass');if(!boss&&clock>=until){pop(saw.flew?'Nice jump!':'Close call!');collectBurst(focus().x,-focus().y,'near')}}
    if(!hit&&powers[7]&&saw.close&&!saw.flew){slow=clock+.72;pop('Nap time!')}
    if(!hit)move.pass(clock,saw,puppet.bodies[0].getPosition().x)
  }
  if(hit){
- window.plushAudio.fx('hurt',saw.kind)
+ window.plushAudio.fx('hurt',saw.kind);pulse(45);if(!boss)graceUntil=clock+1.25
  if(boss){
   saw.caught=true
   if(saw.kind==='squeeze'||saw.kind==='grab'){
@@ -913,14 +920,19 @@ function paint(){
   model(c,6,id);c.restore()
  }
  quiver(c,spares.length,clock)
- if(guard.bubble||clock<shield){
- c.beginPath();c.arc(0,0,3.06,0,7);c.fillStyle='#f3bafa2c';c.fill();c.strokeStyle=clock<shield?'#ffef8b':'#bcfaff';c.lineWidth=.076;c.stroke()
+ if(guard.bubble||clock<shield||clock<graceUntil){
+ c.beginPath();c.arc(0,0,3.06,0,7);c.fillStyle='#f3bafa2c';c.fill();c.strokeStyle=clock<shield||clock<graceUntil?'#ffef8b':'#bcfaff';c.lineWidth=.076;c.stroke()
  }
  }
  c.restore()
  for(let i of order)drawPiece(i,u);
  c.restore()
  if(clock<until&&!puppet.over&&!['brush','sweep','stomp'].includes(map.chase?.attack?.kind)){c.save();c.fillStyle='#fff2ae';c.font='900 19px system-ui';c.textAlign='center';c.shadowBlur=4;c.shadowColor='#321633';c.fillText(notice,w/2,cy+3.9*unit);c.restore()}
+ pickupBursts=pickupBursts.filter(p=>clock-p.t<.7)
+ for(const p of pickupBursts){const u=(clock-p.t)/.7;c.save();c.globalAlpha=1-u;const x=w/2+p.x*unit,y=cy+p.y*unit;
+  for(let j=0;j<6;j++){const a=j*Math.PI/3;c.fillStyle=j%2?'#fff1be':'#ffd37b';c.beginPath();c.arc(x+Math.cos(a)*(7+32*u),y+Math.sin(a)*(7+32*u),2.5*(1-u)+1,0,7);c.fill()}
+  c.fillStyle='#fff5bf';c.font='900 20px system-ui';c.textAlign='center';c.shadowColor='#41263b';c.shadowBlur=3;c.fillText(p.kind==='gift'?'✦':p.kind==='star'?'★':'♥',p.kind==='star'?x+(w*.72-x)*u:x,p.kind==='star'?y+(60-y)*u:y-30*u);c.restore()
+ }
  meter()
  if(!map.chase?.ending)fx.draw(c,w,cy,unit,true);
  if(puppet.solo&&!puppet.over&&!map.chase?.ending){

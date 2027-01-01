@@ -39,7 +39,7 @@ export const animalMission=id=>missionAnimals(2).includes(id)?2:1
 export const availableAnimals=s=>ids.filter(id=>bossIds.includes(id)||animalMission(id)===1||s.carnivalTicket||s.owned?.includes(id)||pieces(s,id)?.some(Boolean))
 export const bossIds=[28,29]
 export const tier=id=>bossIds.includes(id)?2:starters.includes(id)?-1:id>=30?id<35?0:id<40?1:2:id>=22?2:id>=18?1:0
-export const medal=t=>t<=120?3:t<=175?2:1
+export const medal=t=>t<=95?3:t<=115?2:1
 export const upgradeLevel=(s,level)=>Math.max(0,Math.min(5,s?.missionLuck?.[level-1]??(level===1?Math.max(0,...(s?.lootUpgrades||[])):0)))
 export const upgradeCost=(s,level)=>Math.round([100,250,600,1500,3500][upgradeLevel(s,level)]*Math.pow(2,level-1))
 export function buyLootUpgrade(s,level){if(!Number.isInteger(level)||level<1||level>5||upgradeLevel(s,level)>=5||s.coins<upgradeCost(s,level))return false;const cost=upgradeCost(s,level);const next=upgradeLevel(s,level)+1;s.missionLuck??=[upgradeLevel(s,1),0,0,0,0];s.missionLuck[level-1]=next;s.coins-=cost;return true}
@@ -95,6 +95,7 @@ export function starterShop(){
  return s
 }
 export const pieces=(s,id)=>s.parts[id-13]||s.extra?.[id]
+export function collectionProgress(s,id){const a=pieces(s,id)||[];const count=a.filter(Boolean).length;return {count,missing:labels.filter((_,i)=>!a[i]),ready:count===6,owned:!!s.owned?.includes(id)}}
 export function assemble(s,id,stock=false){
  if(bossIds.includes(id))return false
  const a=pieces(s,id)

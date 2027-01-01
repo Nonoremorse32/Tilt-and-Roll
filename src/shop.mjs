@@ -3,7 +3,7 @@ import {normalizeCycle,isNight} from './day-cycle.mjs'
 import {department,rewardAvailable,furnitureBenefit,shopBenefits} from './furnishings.mjs'
 import {catalog,furniturePrices,buyFurniture,appeal,freshPlan,price as roomPrice} from './plan.mjs'
 import {routes,unlocked} from './store.mjs'
-import {bossGift,starterShop,boxTier,openBox,assemble,price,ids,tiers,tier,labels,medals,odds,starters,present,species,availableAnimals,animalMission,bossIds,pieces,rareOdds} from './collection.mjs'
+import {bossGift,starterShop,boxTier,openBox,assemble,price,ids,tiers,tier,labels,medals,odds,starters,present,species,availableAnimals,animalMission,bossIds,pieces,rareOdds,collectionProgress} from './collection.mjs'
 import {cast} from './plush.mjs'
 import {portrait,skin} from './skins.mjs'
 export const save=normalizeCampaign(normalizeCycle(history.state?.handoff||starterShop()))
@@ -11,9 +11,12 @@ while(save.parts.length<species.length)save.parts.push(Array(6).fill(0))
 history.replaceState(null,'')
 window.frontDoor.bind(save)
 export function persist(){window.frontDoor.write()}
+let travelling=false
 export function travel(hash='',reset=false){
- history.replaceState(reset?null:{handoff:save},'',location.pathname+location.search+hash)
- location.reload()
+ if(travelling)return;travelling=true
+ persist();history.replaceState(reset?null:{handoff:save},'',location.pathname+location.search+hash)
+ const veil=document.createElement('div');veil.className='travelVeil';veil.innerHTML='<span>♥</span>';document.body.append(veil)
+ setTimeout(()=>location.reload(),55)
 }
 export function ticket(){
  if(save.ticket)return true
@@ -32,7 +35,7 @@ export const paused=()=>D.open
 const btn=(a,label,off=false)=>'<button data-act="'+a+'" '+(off?'disabled':'')+'>'+label+'</button>'
 const image=id=>'<canvas width="300" height="340" data-pet="'+id+'"></canvas>'
 const complete=id=>pieces(save,id)?.every(v=>v>0)
-const summary=id=>bossIds.includes(id)?(save.owned.includes(id)?"Forever yours":save.boxes.some(b=>b.boss===id)?"In gift chest":"Boss exclusive"):save.owned.includes(id)?'Playable':pieces(save,id).filter(Boolean).length+'/6 pieces'
+const summary=id=>bossIds.includes(id)?(save.owned.includes(id)?"Forever yours":save.boxes.some(b=>b.boss===id)?"In gift chest":"Boss exclusive"):save.owned.includes(id)?'Playable':collectionProgress(save,id).ready?'Ready to stitch!':collectionProgress(save,id).count===5?'ONE PIECE LEFT!':collectionProgress(save,id).count+'/6 pieces'
 const card=id=>btn('see'+id,image(id)+'<b>'+cast[id][1]+'</b><small>'+summary(id)+'</small>')
 function draw(){
  const s=save,view=[computer,page,detail,departmentTab,catalogPage,upgradeMission].join(':'),scroll=D.open&&view===lastView?D.scrollTop:0
@@ -59,7 +62,7 @@ function draw(){
   for(let i=0;i<upgradeCatalog.length;i++){if([0,4,8,12,16].includes(i))html+='<h3>'+({0:'Movement',4:'Survival',8:'Loot',12:'Workshop',16:'Business'}[i])+'</h3>';const n=perk(s,i,upgradeMission),max=i===7?1:5;html+='<p><b>'+upgradeCatalog[i][0]+'</b> · '+n+'/'+max+'<br>'+upgradeCatalog[i][1]+'</p>'+btn('perk'+i,n===max?'Fully upgraded':'Upgrade · $'+perkCost(s,i,upgradeMission),n===max||s.coins<perkCost(s,i,upgradeMission)||(i<12&&!(upgradeMission===2?s.carnivalTicket:s.ticket)))}
  }else if(page===1){
   if(detail==null){
-   html='<h2>All stuffed animals</h2><p>Tap any plush to see its model, ability and parts.</p>'
+   html='<h2>All stuffed animals</h2><p>Tap any plush to see its model, ability and parts.</p>';const close=availableAnimals(s).filter(id=>!bossIds.includes(id)&&!s.owned.includes(id)&&collectionProgress(s,id).count>=5);if(close.length)html+='<div class="collectionNear">★ Almost yours: '+close.map(id=>cast[id][0]+' · '+(collectionProgress(s,id).ready?'ready to stitch':collectionProgress(s,id).missing[0]+' needed')).join(' · ')+'</div>'
    for(const m of [1,2]){if(m===2&&!s.carnivalTicket)continue;html+='<h3>Mission '+m+' collection</h3><div class="shelf">'+availableAnimals(s).filter(id=>!bossIds.includes(id)&&animalMission(id)===m).map(card).join('')+'</div>'}
    html+='<h3>Boss collectibles</h3><div class="shelf">'+card(28)+card(29)+'</div>'
   }else{
@@ -82,7 +85,7 @@ function draw(){
  }else if(page===3){
   html='<h2>Choose your three</h2><p>Tap a slot, then choose a plush. Your order applies on the next fresh start.</p><div class="shelf">'+s.team.map((id,i)=>btn('slot'+i,image(id)+'<b>'+(mode===i?'✓ ':'')+(i+1)+' · '+cast[id][0]+'</b>')).join('')+'</div><h3>Playable</h3><div class="shelf">'+s.owned.map(id=>btn('pick'+id,image(id)+cast[id][1])).join('')+'</div>'+btn('play','Start fresh with team')
  }else{
-  html='<h2>Trophy cabinet</h2><p>Finish for bronze (+1 gift), beat or match 2:55 for silver (+3, one guaranteed rare) or 2:00 for gold (+5, one guaranteed legendary and rare). Each clear earns its finish reward; the cabinet tracks your best medal.</p>'
+  html='<h2>Trophy cabinet</h2><p>Finish for bronze (+1 gift), beat or match 1:55 for silver (+3, one guaranteed rare) or 1:35 for gold (+5, one guaranteed legendary and rare). Each clear earns its finish reward; the cabinet tracks your best medal.</p>'
   for(let i=0;i<5;i++){
    const t=s.times[i],lock=!unlocked(s,i+1)
    html+=btn('level'+(i+1),(i+1)+' · '+routes[i]+' · '+(lock?'Locked':medals[s.records[i]])+(t?' · '+Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'):'')+'<small>'+(Math.round(100*odds[i]))+'% legendary · '+Math.round(100*rareOdds[i])+'% rare</small>',lock)
@@ -141,7 +144,7 @@ export function workshop(start,canTravel=()=>true,findMirror=null){
   if(a.startsWith('furn_')){const key=a.slice(5);if(confirm('Buy '+catalog[key][0]+' for $'+furniturePrices[key]+'?')&&buyFurniture(s,key))msg='Purchased! Find it in Build mode.'}
   if(a.startsWith('upgradeMission')&&(n===1||n===2&&s.carnivalTicket))upgradeMission=n
   if(a.startsWith('perk')&&(n>=12||(upgradeMission===2?s.carnivalTicket:s.ticket))&&buyPerk(s,n,upgradeMission))msg='Permanent upgrade purchased!'
-  if(a==='keep'&&assemble(s,detail))msg='Unlocked! Choose this plush in Team.'
+  if(a==='keep'&&assemble(s,detail)){msg='★ '+cast[detail][0]+' joined your collection! Choose this plush in Team.';window.plushAudio.fx('sale');D.animate([{boxShadow:'0 0 0 0 #f8d67500'},{boxShadow:'0 0 35px 8px #f8d675aa'},{boxShadow:'0 0 0 0 #f8d67500'}],{duration:650});}
   if(a==='buy'&&s.coins>=75){s.coins-=75;s.boxes.push({rank:rarity(s.carnivalTicket?Math.max(1,s.carnivalLevel||1):s.level,false,Math.random(),s,s.carnivalTicket?2:1),mission:s.carnivalTicket?2:1});msg='Added one mystery present.'}
   if(a==='open'){unwrap(s,s.boxes.slice(),persist,draw,'Back to chest',false);return}
   if(a==='all'){unwrapAll(s,persist,draw);return}

@@ -23,10 +23,10 @@ export function contactSlot(r,s,air){
   if(s.kind!=='stomp'&&Math.abs(root.x-s.x)>s.radius+.58)return 0
   return r.solo?1:[2,3,4,5].find(i=>!r.loose.has(i))||0
  }
- const hit=r.contact(s.x,s.y,s.radius*1.10)
+ const hit=r.contact(s.x,s.y,s.radius*1.02)
  if(hit||r.solo)return hit
  const torso=r.bodies[0],p=torso.getWorldCenter()
- if(Math.hypot(p.x-s.x,p.y-s.y)<s.radius*.96+.55)return [2,3,4,5].find(i=>!r.loose.has(i))||0
+ if(Math.hypot(p.x-s.x,p.y-s.y)<s.radius*.94+.24)return [2,3,4,5].find(i=>!r.loose.has(i))||0
  return 0
 }
 export function secondLimb(r,hit){

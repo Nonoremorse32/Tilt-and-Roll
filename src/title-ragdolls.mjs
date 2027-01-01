@@ -12,9 +12,9 @@ export function mountTitleRagdolls(canvas){
   dpr=Math.min(2,window.devicePixelRatio||1);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)
   scale=Math.min(w/16.8,h/12.5,38)
   if(!scene)scene=titlePhysics(w/scale,h/scale);else scene.resize(w/scale,h/scale)
-  const logo=document.querySelector('#boutique .logo h1');if(logo){const cr=canvas.getBoundingClientRect(),q=logo.getBoundingClientRect();scene.setLetters(Array.from({length:11},(_,i)=>({x:(q.left-cr.left+q.width*(i+.5)/11-w/2)/scale,y:-(q.bottom-cr.top-h/2)/scale}))) }
+  const logo=document.querySelector('#boutique .logo h1');if(logo){const cr=canvas.getBoundingClientRect(),walker=document.createTreeWalker(logo,NodeFilter.SHOW_TEXT),letters=[];let node;while(node=walker.nextNode())for(let i=0;i<node.length;i++){if(!node.textContent[i].trim())continue;const range=document.createRange();range.setStart(node,i);range.setEnd(node,i+1);const q=range.getBoundingClientRect();letters.push({x:(q.left-cr.left+q.width/2-w/2)/scale,y:-(q.bottom-cr.top-h/2)/scale})}scene.setLetters(letters)}
  }
- const observer=new ResizeObserver(resize);observer.observe(canvas);resize()
+ const observer=new ResizeObserver(resize);observer.observe(canvas);resize();document.fonts?.ready.then(()=>{if(alive&&canvas.isConnected)resize()})
  function point(e){const r=canvas.getBoundingClientRect();return [(e.clientX-r.left-w/2)/scale,-(e.clientY-r.top-h/2)/scale]}
  function down(e){
   if(pointer!==null||e.button>0||document.querySelector('dialog[open]'))return
@@ -50,6 +50,7 @@ export function mountTitleRagdolls(canvas){
   c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h)
   c.translate(w/2,h/2);c.scale(scale,scale)
   if(!skin.naturalWidth)return
+  const ball=scene.ball,p=ball.getPosition();c.save();c.translate(p.x,-p.y);c.rotate(-ball.getAngle());const g=c.createRadialGradient(-.22,-.26,.03,0,0,.65);g.addColorStop(0,'#fff7bb');g.addColorStop(.42,'#ffcb62');g.addColorStop(1,'#bf6382');c.fillStyle=g;c.beginPath();c.arc(0,0,.57,0,7);c.fill();c.save();c.clip();c.strokeStyle='#65c8b6';c.lineWidth=.16;c.beginPath();c.ellipse(0,0,.27,.63,.6,0,7);c.stroke();c.restore();c.strokeStyle='#965d79';c.lineWidth=.035;c.beginPath();c.arc(0,0,.57,0,7);c.stroke();c.restore()
   for(const d of scene.dolls){
    for(const i of [4,5,2,3,0,1]){
     const b=d.bodies[i],p=b.getPosition()
@@ -59,12 +60,13 @@ export function mountTitleRagdolls(canvas){
     plushPart(c,i,type,0)
     if(d.id===1&&i===2){c.save();c.rotate(.45);stitch(c,0,.12,0,.68);c.restore()}
     if(i===1){
-     const held=scene.grip?.d===d,fast=Math.abs(b.getAngularVelocity())>2.8
+     const held=scene.grip?.d===d||scene.holds.has(d),fast=Math.abs(b.getAngularVelocity())>2.8
      const blink=Math.max(0,1-Math.abs((time+d.id*.43)%3.4-2.9)*11)
-     face(c,held||fast?'happy':'normal',d.id===3?Math.max(.52,blink):blink,tx*.7,time,0,0,{},d.id)
+     face(c,held||fast||d.act&&d.id!==3?'happy':d.mood,d.id===3?Math.max(.52,blink):blink,tx*.7,time,0,0,{},d.id)
     }
     c.restore()
    }
+   if(d.act||scene.holds.has(d)){const p=d.bodies[1].getPosition();c.save();c.globalAlpha=.85;c.font='bold .72px system-ui';c.fillStyle=d.id===1?'#fc8bbb':'#ffdf8a';c.strokeStyle='#69445d';c.lineWidth=.025;c.textAlign='center';const mark=scene.holds.has(d)?'♥':d.act==='ball'?'!':d.act==='dance'?'♪':d.act==='hop'?'✦':'♥';c.strokeText(mark,p.x+.85,-p.y-1.35);c.fillText(mark,p.x+.85,-p.y-1.35);c.restore()}
   }
  }
  function frame(now){

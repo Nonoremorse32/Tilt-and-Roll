@@ -98,7 +98,7 @@ export function carnivalLayout(height,r=Math.random,width=22,level=1){
  const lanes=[-.32,-.17,0,.17,.32]
  const clear=(x,d,pad=1.0)=>Math.abs(x*width-carnivalPath(d,width,level).center)+pad<carnivalPath(d,width,level).half&&!visibleScenery(scenery,d-6,d+6).some(v=>!v.edge&&Math.abs(v.d-d)<(v.ry??v.r)+pad&&Math.abs((v.x-x)*width)<(v.rx??v.r)+pad)
  for(let z=0;z<5;z++){
-  const rows=[20,22,23,24,25][z]+(level-1)*2,step=14.15*height/rows,mirror=r()<.5?-1:1
+  const rows=[15,16,17,18,19][z]+(level-1)*2,step=14.15*height/rows,mirror=r()<.5?-1:1
   const kinds=level===1?[['candyball','mallet','spinner'],['spinner','mallet','candyball'],['duck','duck','mallet','candyball'],['candyball','mallet','spinner','duck'],['spinner','duck','mallet','candyball']][z]:profile.hazards
   for(let j=0;j<rows;j++){
    const d=zones[z].start+height*.72+(j+.18*r())*step
@@ -108,13 +108,13 @@ export function carnivalLayout(height,r=Math.random,width=22,level=1){
    const x=allowed.reduce((best,v)=>Math.abs(v-preferred)<Math.abs(best-preferred)?v:best)
    const kind=pick(kinds,r)
    const group=[x]
-   if(j>1&&j%(level>=3?4:5)===2&&allowed.length>=3){
+   if(j>1&&j%(level>=3?5:7)===2&&allowed.length>=3){
     const other=allowed.filter(v=>Math.abs(v-x)>.26)
     if(other.length)group.push(pick(other,r))
    }
    for(const [k,lane] of group.entries()){
     const type=k?pick(kinds,r):kind
-    const drift=group.length>1?.06:type==='candyball'?.21:type==='spinner'?.17:.15
+    const drift=group.length>1?.04:type==='candyball'?.16:type==='spinner'?.13:.11
     blades.push({kind:type,x:lane,d:d+k*.22,radius:(type==='mallet'?1.33:type==='duck'?1.27:1.23)+(level-1)*.045,angle:r()*6,spin:type==='candyball'?2.9:0,offset:r()*6,drift,zone:z,level,high:type==='swingseat'||type==='clawdrop'})
    }
    if(j%4===1){

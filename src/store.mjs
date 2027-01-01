@@ -74,7 +74,12 @@ export function layout(height,plan,level=1){
   }
   d=zones.at(-1).end
  }
- return {stars,carts,zones,blades,items,finish:d,bands}
+ const keep=new Set()
+ for(const z of zones){
+  const rows=[...new Set(blades.filter(b=>b.d>=z.start&&b.d<z.end).map(b=>b.d))]
+  rows.forEach((at,j)=>{if(j!==0&&(j+2)%4!==0)keep.add(at)})
+ }
+ return {stars,carts,zones,blades:blades.filter(b=>keep.has(b.d)),items,finish:d,bands}
 }
 export function belt(map,dist){
  return map.bands?.find(b=>dist>=b.d&&dist<=b.end)

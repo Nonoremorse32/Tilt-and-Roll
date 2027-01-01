@@ -199,7 +199,7 @@ export function business({scene,ui,plan,save,hint,refresh,project,walk,changed,p
    if(!c)return show('Cash register','<p>'+(open?'Waiting for your next shopper…':'Flip the CLOSED sign to welcome shoppers.')+'</p>','Leave register')
    const done=c.bagged.size===c.items.length,due=c.tender-c.total,given=change(c.counts)
    const notes=bills.map((v,j)=>'<div>'+button('bill'+j,face([0,1,3,16,18,23][j])+'$'+v,!done,'bill b'+j)+button('back'+j,'− '+c.counts[j],!c.counts[j],'minus')+'</div>').join('')
-   show(c.name+' · '+(done?'Bagged ✓':'Tap to bag'),(c.request?'<p class="shopRequest">'+({daily:'Daily special',collector:'Rare plush collector',returning:'Returning customer',request:'Requested plush'})[c.request.kind]+' · '+name(c.request.id)+'</p>':'')+'<div class="order">'+c.items.map((i,j)=>button('bag'+j,face(i)+(c.bagged.has(j)?'✓':name(i)+' $'+price(save,i)),c.bagged.has(j),'parcel')).join('')+'</div>'+
+   show(c.name+' · '+(done?'Bagged ✓':'Tap to bag'),(c.request?'<p class="shopRequest">'+({daily:'Daily special',collector:'Rare plush collector',returning:'Returning customer',request:'Requested plush'})[c.request.kind]+' · '+name(c.request.id)+'</p>':'')+'<div class="order">'+c.items.map((i,j)=>button('bag'+j,face(i)+(c.bagged.has(j)?'✓':name(i)+' $'+price(save,i)),c.bagged.has(j),'parcel')).join('')+'</div>'+(!done&&c.items.length>1?button('bagall','Bag both plushies',false,'pink'):'')+
     '<div class="totals">Total $'+c.total+' · Paid '+(done?'$'+c.tender:'—')+'<br>'+(done?'Change $'+due+' · Given $'+given:'Bag every plush to take payment')+'</div><div class="notes">'+notes+'</div>'+button('pay',!done?'Bag the order':given===due?'Finish sale ✓':given<due?'Give $'+(due-given)+' more':'Take back $'+(given-due),!done||given!==due,'pink'),'Leave register')
   }
  }
@@ -237,7 +237,7 @@ export function business({scene,ui,plan,save,hint,refresh,project,walk,changed,p
    }
   }
   if(c&&screen==='counter'){
-   if(a.startsWith('bag'))c.bagged.add(n)
+   if(a==='bagall')c.items.forEach((_,j)=>c.bagged.add(j));else if(a.startsWith('bag'))c.bagged.add(n)
    if(a.startsWith('bill')||a.startsWith('back')){
     c.counts[n]=Math.max(0,c.counts[n]+(a.startsWith('bill')?1:-1))
     const back=modal.querySelector('[data-key=back'+n+']'),pay=modal.querySelector('[data-key=pay]')
@@ -249,11 +249,11 @@ export function business({scene,ui,plan,save,hint,refresh,project,walk,changed,p
     return
    }
    if(a==='pay'&&settle(save,c)){
-    const raw=c.total*(appeal(plan())+shopBenefits(plan()).theme)*(1+.1*perk(save,17))+(save.appealRemainder||0);const tip=Math.floor(raw+1e-9);save.appealRemainder=raw-tip;save.coins+=tip;c.bonus+=tip;
+    const raw=c.total*(appeal(plan())+shopBenefits(plan()).theme)*(1+.1*perk(save,17))+(save.appealRemainder||0);const tip=Math.floor(raw+1e-9);save.appealRemainder=raw-tip;save.coins+=tip;c.bonus+=tip;if(tip)c.delight=1.8;
     const reward=rewardOrder(save,c,shopBenefits(plan()));c.bonus+=reward.daily+reward.extra;shift.special=(shift.special||0)+reward.daily+reward.extra;
     shift.served++;shift.sold.push(...c.items);shift.cash+=c.total+c.bonus;changed()
     modal.close();queue.shift();clear(c.hold);shoppingBag(c.hold)
-    leave(c);line();sync();hint('Sale +$'+c.total+(c.bonus?' · Bonus +$'+c.bonus:'')+(reward.daily?' · Order complete!':'')+' ♥');return
+    leave(c);line();sync();hint('Sale +$'+c.total+(c.bonus?' · Bonus +$'+c.bonus:'')+(reward.daily?' · Order complete!':'')+(tip?' · Decor tip $'+tip:'')+' ♥');return
    }
   }
   draw()
@@ -270,17 +270,17 @@ export function business({scene,ui,plan,save,hint,refresh,project,walk,changed,p
   const n=who++%5,k=keeper(scene,n),g=k.g
   g.traverse(o=>o.castShadow=false)
   g.position.set(door.x+(n%2?4:-4),-.24,7.4)
-  const request=customerRequest(save,n,save.rack.flat(),Math.random,shopBenefits(plan()));const c={...k,n,name:names[n],request,state:'enter',route:[{x:door.x,z:7.4},door],items:[],hold:group(k.body),delay:0}
+  const request=customerRequest(save,n,save.rack.flat(),Math.random,shopBenefits(plan()));const c={...k,n,name:names[n],request,comfort:shopBenefits(plan()).comfort,state:'enter',route:[{x:door.x,z:7.4},door],items:[],hold:group(k.body),delay:0}
   customers.push(c);window.shiftLife.greet()
  }
  function browse(c){
-  const stocked=shelves.filter(s=>goods(s.item).length)
-  const list=stocked.length?stocked:shelves
+  const stocked=shelves.filter(s=>goods(s.item).length),preferred=stocked.filter(s=>goods(s.item).includes(c.request?.id));
+  const list=preferred.length?preferred:stocked.length?stocked:shelves
   c.shelf=list[Math.floor(Math.random()*list.length)]
-  c.route=path(plan(),c.g.position,c.shelf.dest);c.state='browse'
+  c.route=path(plan(),c.g.position,c.shelf.dest)||[];c.state='browse'
  }
  function leave(c){
-  c.route=path(plan(),c.g.position,door).concat([{x:door.x,z:7.4},{x:door.x+(c.n%2?-6:6),z:7.4}])
+  c.route=(path(plan(),c.g.position,door)||[]).concat([{x:door.x,z:7.4},{x:door.x+(c.n%2?-6:6),z:7.4}])
   c.state='leave';c.delay=.7
  }
  function line(){
@@ -289,7 +289,7 @@ export function business({scene,ui,plan,save,hint,refresh,project,walk,changed,p
    if(c.state==='waiting'&&c.place===j)return
    c.place=j
    const dest=spots[Math.min(j,spots.length-1)]
-   c.route=path(plan(),c.g.position,dest);c.state='queue'
+   c.route=path(plan(),c.g.position,dest)||[];c.state='queue'
   })
  }
  function faceItem(c,i){
@@ -304,7 +304,8 @@ export function business({scene,ui,plan,save,hint,refresh,project,walk,changed,p
    c.hold.rotation.z=c.n===1?.2*Math.sin(t*4):0
   }
   if(c.state==='leave'&&c.paid)c.arms[0].rotation.z=-1.9+.34*Math.sin(t*10)
-  if(c.state==='waiting'&&c.n===4)c.head.rotation.z=.16*Math.sin(t*7)
+  if(c.state==='waiting'){c.head.rotation.z=(c.n===4?.16:.045)*Math.sin(t*(c.n+3));if(c.n===0)c.arms[1].rotation.z=.16*Math.sin(t*3);if(c.n===2)c.head.rotation.y=.16*Math.sin(t*2)}
+  if(c.state==='browse'&&c.comfort>.025)c.head.rotation.z=.14*Math.sin(t*2.5)
   if(c.delight>0){c.delight-=dt;c.head.rotation.z=.12*Math.sin(t*6);c.hold.position.y=.12+.12*Math.sin(t*5);c.arms[0].rotation.x=c.arms[1].rotation.x=-1.35}else c.hold.position.y=0
   window.shiftLife.shopper(c,t,moving)
   if(c.delay>0){c.delay-=dt;return}
@@ -345,7 +346,7 @@ export function business({scene,ui,plan,save,hint,refresh,project,walk,changed,p
   const {served,sold,missed,cash,special=0}=shift
   const top=sold.sort((a,b)=>sold.filter(i=>i===b).length-sold.filter(i=>i===a).length)[0]
   shift=null;screen='receipt';sync()
-  show('Closing receipt','<div class="paper">'+[['Customers served',served],['Plushies sold',sold.length],['Left empty-handed',missed],['Most popular',nameSafe(top)],['Order bonuses','$'+special],['Revenue','$'+cash],['Balance','$'+save.coins]].map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('')+'</div><h3>'+(served?missed?'Time to sew some reinforcements!':'Everyone found a friend ♥':'The dust bunnies had a great time.')+'</h3>')
+  show('Closing receipt','<div class="paper">'+[['Customers served',served],['Plushies sold',sold.length],['Left empty-handed',missed],['Most popular',nameSafe(top)],['Order bonuses','$'+special],['Happy shoppers',Math.round(100*served/Math.max(1,served+missed))+'%'],['Revenue','$'+cash],['Balance','$'+save.coins]].map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('')+'</div><h3>'+(served?missed?'Time to sew some reinforcements!':'Everyone found a friend ♥':'The dust bunnies had a great time.')+'</h3>')
  }
  function nameSafe(id){return id==null?'—':name(id)}
  sync()
