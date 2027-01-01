@@ -179,7 +179,7 @@ export function salvage(tile,cells,map,powers=[]){
    reach({x:d.px,y:d.y})
    if(air)continue
    const caught=r.bodies.some((b,i)=>{
-    if(r.loose.has(i))return false
+    if(!b.isActive()||r.loose.has(i))return false
     for(let f=b.getFixtureList();f;f=f.getNext()){
      const s=f.getShape(),v=b.getWorldPoint(s.getCenter())
      if(Math.hypot(d.px-v.x,d.y-v.y)<.93+s.getRadius())return true
@@ -196,6 +196,7 @@ export function salvage(tile,cells,map,powers=[]){
   for(const d of drops){
    if(d.taken)continue
    c.save();c.translate(d.px,-d.y);c.rotate(.24*Math.sin(t*5))
+   if(d.kind==='limb'||d.kind==='needle'){c.save();c.globalAlpha=.35+.12*Math.sin(t*5);c.strokeStyle=d.kind==='limb'?'#9affdc':'#ffeb91';c.lineWidth=.09;c.beginPath();c.arc(0,0,1.23+.10*Math.sin(t*4),0,7);c.stroke();c.restore()}
    if(powers[10]&&d.kind==="limb"){c.shadowColor="#ffef66";c.shadowBlur=24;oval(c,0,0,1.27+.15*Math.sin(8*t),1.27+.15*Math.sin(8*t),"#fff795")}
    oval(c,0,0,1.04,1.04,'#143943ce')
    c.lineWidth=.07;c.strokeStyle=d.kind==='limb'?'#8affdd':'#ffde79';c.stroke()

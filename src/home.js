@@ -27,7 +27,7 @@ const icons={
 }
 const icon=name=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+icons[name]+'"/></svg>'
 const btn=(id,symbol,label='',title=label)=>'<button id="'+id+'" aria-label="'+title+'">'+icon(symbol)+label+'</button>'
-ui.innerHTML='<div class="hud">'+btn('drawer','menu','','Menu')+'<div class="brand"><small id="phase" role="status"></small>Hug & Stitch</div><span id="money">'+icon('bag')+'<b></b></span></div><div id="napCurtain" aria-live="polite"></div><div id="handles"></div><div class="tools">'+btn('center','focus','','Center view')+btn('plus','plus','','Zoom in')+btn('minus','minus','','Zoom out')+btn('undo','undo','','Undo layout change')+'</div><div id="guide"></div><div id="action"></div><div id="dock"><div id="playbar">'+btn('animals','bag','Collection')+btn('build','hammer','Build')+'</div><div id="tray"><div id="tabs"><button>Rooms</button><button>Furniture</button><button>Decor</button><button>Outside</button>'+btn('done','check','Done')+'</div><div id="stock"></div></div></div>'
+ui.innerHTML='<div class="hud">'+btn('drawer','menu','','Menu')+'<div class="brand"><small id="phase" role="status"></small>Hug & Stitch</div><span id="money">'+icon('bag')+'<b></b></span></div><div id="napCurtain" aria-live="polite"></div><div id="handles"></div><div class="tools">'+btn('center','focus','','Center view')+btn('plus','plus','','Zoom in')+btn('minus','minus','','Zoom out')+btn('undo','undo','','Undo layout change')+'</div><div id="guide"></div><div id="action"></div><button id="nearUse" hidden></button><div id="dock"><div id="playbar">'+btn('animals','bag','Collection')+btn('build','hammer','Build')+'</div><div id="tray"><div id="tabs"><button>Rooms</button><button>Furniture</button><button>Decor</button><button>Outside</button>'+btn('done','check','Done')+'</div><div id="stock"></div></div></div>'
 const launch=(n=0)=>{
  if(n){if(store.occupied())return hint('Finish serving your current customers first');if(typeof n==='string'&&n.startsWith('carnival-run')&&(!isNight(save)||!save.carnivalTicket))return hint('Buy the carnival ticket at the mirror before entering');persist();return travel(typeof n==='string'&&n.startsWith('carnival')?'#'+n:n==='test'?'#test':'#trial'+n)}
  if(!isNight(save)||store.occupied())return hint('Missions are only available after closing at night')
@@ -83,10 +83,10 @@ function hint(msg,ms=2600){
 }
 function applyPhase(){
  const night=isNight(save)
- ui.classList.toggle('night',night)
+ ui.classList.toggle('night',night);sun.shadow.bias=night?-.0005:-.00028
  scene.background.set(night?0x28324f:0xa5d679)
- hemi.color.set(night?0xabbce9:0xfff3e4);hemi.groundColor.set(night?0x665278:0xf1bda8);hemi.intensity=night?1.48:1.97
- sun.color.set(night?0xb8ceff:0xfff2d7);sun.intensity=night?.68:1.72
+ hemi.color.set(night?0xabbce9:0xfff3e4);hemi.groundColor.set(night?0x665278:0xf1bda8);hemi.intensity=night?1.24:1.97
+ sun.color.set(night?0xb8ceff:0xfff2d7);sun.intensity=night?.54:1.72
  $('#phase').textContent=(night?'☾ Night ':'☀ Day ')+save.dayNumber
  renderer.shadowMap.needsUpdate=true;dirty=true
 }
@@ -225,7 +225,7 @@ function home(){
  else{zoom=1;focus=v(player.g.position.x,player.g.position.z-2.7);camera()}
 }
 function mode(flag){
- activity.wake();cancelDrag();build=flag;selected=null;steps=[];target=null;pointers.clear();pinch=null;keys.clear()
+ activity.wake();cancelDrag();build=flag;nearUse.hidden=true;selected=null;steps=[];target=null;pointers.clear();pinch=null;keys.clear()
  ui.classList.toggle('editing',build);player.g.visible=blob.visible=!build
  if(!build){
   undoStack=[];const p=player.g.position
@@ -288,6 +288,10 @@ function stock(){
   bar.insertAdjacentHTML('beforeend','<p>Each room is 10 × 10.<br>Attach to a free side.</p>')
  }
 }
+const interactionLabels={bench:'Sew plushies',shelf:'Stock shelf',counter:'Cash register',desk:'Open computer',bed:'Take a nap',portal:'Enter mirror',lamp:'Toggle light',plant:'Water plant',display:'Collector display'}
+let nearItem=null,lastNearId=null,lastNearAt=-1000
+const nearUse=$('#nearUse');nearUse.onclick=()=>{if(nearItem&&!build&&!sleeping&&!steps.length)walk(null,nearItem)}
+function nearby(t){if(t-lastNearAt<120)return;lastNearAt=t;const p=player.g.position;const list=plan.items.filter(i=>interactionLabels[i.type]&&!(isNight(save)&&i.type==='counter')&&(!isNight(save)?i.type!=='portal':true)).map(i=>{const a=placed(plan,i),[w,h]=dims(i);return {i,d:Math.hypot(Math.max(0,Math.abs(a.x-p.x)-w/2),Math.max(0,Math.abs(a.z-p.z)-h/2))}}).filter(o=>o.d<1.25).sort((a,b)=>a.d-b.d);nearItem=list[0]?.i||null;nearUse.hidden=!nearItem||build||sleeping||steps.length>0||store.modal.open||activity.modal.open;if(nearItem?.id!==lastNearId){lastNearId=nearItem?.id;nearUse.textContent=nearItem?interactionLabels[nearItem.type]:''}}
 const marker=new T.Mesh(new T.BoxGeometry(1,.05,1),new T.MeshBasicMaterial({transparent:true,opacity:.48,color:0x19c99e,depthWrite:false}))
 scene.add(marker);marker.visible=false
 function hit(e){
@@ -538,16 +542,16 @@ const ambient=Array.from({length:3},(_,j)=>{const o=group(scene);for(const k of 
 let last=0,lastTill='',slowFrames=0,goodFrames=0
 function frame(t){
  requestAnimationFrame(frame)
- if(document.hidden||paused()||activity.modal.open||guide?.paused()){last=t;return}
+ if(document.hidden||paused()||activity.modal.open||guide?.paused()){nearUse.hidden=true;last=t;return}
  if(!build&&t-last<(steps.length||keys.size?15:30))return
- if(!build&&mobile&&(steps.length||keys.size)){const delta=t-last;if(delta>34&&delta<150){slowFrames++;goodFrames=0}else{goodFrames++;slowFrames=Math.max(0,slowFrames-1)}if(slowFrames>=18&&renderDpr>1){renderDpr=Math.max(1,renderDpr-.15);renderer.setPixelRatio(renderDpr);dirty=true;slowFrames=0}else if(goodFrames>=180&&renderDpr<maxDpr){renderDpr=Math.min(maxDpr,renderDpr+.1);renderer.setPixelRatio(renderDpr);goodFrames=0}}
+ if(!build&&mobile){const delta=t-last;if(delta>(steps.length||keys.size?34:55)&&delta<150){slowFrames++;goodFrames=0}else{goodFrames++;slowFrames=Math.max(0,slowFrames-1)}if(slowFrames>=18&&renderDpr>1){renderDpr=Math.max(1,renderDpr-.15);renderer.setPixelRatio(renderDpr);dirty=true;slowFrames=0}else if(goodFrames>=180&&renderDpr<maxDpr){renderDpr=Math.min(maxDpr,renderDpr+.1);renderer.setPixelRatio(renderDpr);goodFrames=0}}
  if(!build){
   if(!sleeping)activity.tick(t*.001)
   const dt=Math.min(.15,(t-last)/1000)
   if(!sleeping&&!store.modal.open)advance(dt)
   store.tick(dt,t*.001)
  }
- if(store.modal.open&&!store.atTill()){last=t;return}
+ if(store.modal.open&&!store.atTill()){nearUse.hidden=true;last=t;return}
  if(store.atTill()){
   player.animate(t*.001,false)
   const a=placed(plan,plan.items.find(i=>i.type==='counter'))
@@ -556,11 +560,13 @@ function frame(t){
  if(build&&!dirty){last=t;return}
  last=t;money()
  const i=plan.items.find(o=>o.id===selected)
+ if(!build){nearby(t);if(nearItem&&!nearUse.hidden&&!drag){const a=placed(plan,nearItem),[w,h]=dims(nearItem);marker.visible=true;marker.material.color.set(0xf3bb76);marker.position.set(a.x,.085,a.z);marker.scale.set(w+.1,1,h+.1)}else marker.visible=false}
  if(build&&!drag&&i){
   const a=placed(plan,i),[w,h]=dims(i)
   marker.visible=true;marker.material.color.set(0x19c99e);marker.position.set(a.x,outside(i)?-.43:.09,a.z);marker.scale.set(w+.15,1,h+.15)
- }else if(!drag)marker.visible=false
+ }else if(build&&!drag)marker.visible=false
  if(isNight(save)){const glow=objects.find(o=>o.userData.mirrorGlow)?.userData.mirrorGlow;if(glow)glow.intensity=3.5+.55*Math.sin(t*.003)}
+ if(!build){for(const [j,o] of ambient.entries()){o.visible=renderDpr>1.02||j===0} }
  if(!build){for(const [j,o] of ambient.entries()){o.position.y=1.3+.4*Math.sin(t*.002+j);o.position.x=first().x*N+3.5*Math.sin(t*.0007+j*2);o.position.z=5.6+.6*Math.cos(t*.001+j);o.rotation.y=t*.003+j;o.scale.y=.65+.35*Math.sin(t*.018+j)}}
  window.shiftLife.tiles(marker,build);renderer.render(scene,cam);guide?.position?.();dirty=false
 }

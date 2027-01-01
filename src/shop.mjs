@@ -1,9 +1,9 @@
 import {normalizeCampaign} from './campaign.mjs'
 import {normalizeCycle,isNight} from './day-cycle.mjs'
 import {department,rewardAvailable,furnitureBenefit,shopBenefits} from './furnishings.mjs'
-import {catalog,furniturePrices,buyFurniture,appeal,freshPlan,price as roomPrice} from './plan.mjs'
+import {catalog,furniturePrices,buyFurniture,appeal,freshPlan,starterFurniture,available,price as roomPrice} from './plan.mjs'
 import {routes,unlocked} from './store.mjs'
-import {bossGift,starterShop,boxTier,openBox,assemble,price,ids,tiers,tier,labels,medals,odds,starters,present,species,availableAnimals,animalMission,bossIds,pieces,rareOdds,collectionProgress} from './collection.mjs'
+import {bossGift,starterShop,boxTier,openBox,assemble,price,ids,tiers,tier,labels,medals,odds,starters,present,species,availableAnimals,animalMission,bossIds,pieces,rareOdds,collectionProgress,collectionList,craftCount} from './collection.mjs'
 import {cast} from './plush.mjs'
 import {portrait,skin} from './skins.mjs'
 export const save=normalizeCampaign(normalizeCycle(history.state?.handoff||starterShop()))
@@ -28,7 +28,7 @@ const playerTabs=[[0,'Shop'],[1,'Animals'],[2,'Gifts'],[3,'Team'],[4,'Medals']]
 const D=document.createElement('dialog')
 D.id='shop';document.body.append(D)
 let page=0,msg='',mode=0,detail=null,computer=false,upgradeMission=1
-let productPreview=()=>'',departmentTab='All',catalogPage=0,lastView=''
+let productPreview=()=>'',departmentTab='All',catalogPage=0,lastView='',animalFilter='all',animalSort='mission',furnitureFilter='all'
 const departments=['All','Shop','Home','Decor','Fun','Jackpot']
 export function openComputer(preview){if(preview)productPreview=preview;computer=true;page=8;detail=null;departmentTab='All';catalogPage=0;msg='';draw();if(!D.open)D.showModal()}
 export const paused=()=>D.open
@@ -36,9 +36,11 @@ const btn=(a,label,off=false)=>'<button data-act="'+a+'" '+(off?'disabled':'')+'
 const image=id=>'<canvas width="300" height="340" data-pet="'+id+'"></canvas>'
 const complete=id=>pieces(save,id)?.every(v=>v>0)
 const summary=id=>bossIds.includes(id)?(save.owned.includes(id)?"Forever yours":save.boxes.some(b=>b.boss===id)?"In gift chest":"Boss exclusive"):save.owned.includes(id)?'Playable':collectionProgress(save,id).ready?'Ready to stitch!':collectionProgress(save,id).count===5?'ONE PIECE LEFT!':collectionProgress(save,id).count+'/6 pieces'
-const card=id=>btn('see'+id,image(id)+'<b>'+cast[id][1]+'</b><small>'+summary(id)+'</small>')
+const card=id=>btn('see'+id,image(id)+'<b>'+cast[id][1]+'</b><small>'+summary(id)+(craftCount(save,id)?' · Sew '+craftCount(save,id):'')+'</small>')
+const ownedFurniture=(s,key)=>(starterFurniture.includes(key)?1:0)+(s.floorPlan?.purchased?.[key]||0)
+const filterButtons=(key,choices,current)=>'<div class="catalogTabs compactFilters">'+choices.map(([v,label])=>btn(key+v,label,v===current)).join('')+'</div>'
 function draw(){
- const s=save,view=[computer,page,detail,departmentTab,catalogPage,upgradeMission].join(':'),scroll=D.open&&view===lastView?D.scrollTop:0
+ const s=save,view=[computer,page,detail,departmentTab,catalogPage,upgradeMission,animalFilter,animalSort,furnitureFilter].join(':'),scroll=D.open&&view===lastView?D.scrollTop:0
  lastView=view
  let html=''
  if(page===0){
@@ -52,10 +54,10 @@ function draw(){
  }else if(page===10){
   html='<h2>Gift shop</h2><p>Each mystery gift contains three mixed-animal parts of matching rarity.</p>'+btn('buy','Buy a Level '+s.level+' present · $75',s.coins<75)
  }else if(page===8){
-  const entries=Object.entries(furniturePrices).filter(([key])=>rewardAvailable(s,key)&&(departmentTab==='All'||(departmentTab==='Jackpot'?key.startsWith('jack_'):department(key)===departmentTab))).sort((a,b)=>a[1]-b[1])
+  const entries=Object.entries(furniturePrices).filter(([key])=>rewardAvailable(s,key)&&(furnitureFilter==='all'||(furnitureFilter==='owned'?ownedFurniture(s,key)>0:ownedFurniture(s,key)===0))&&(departmentTab==='All'||(departmentTab==='Jackpot'?key.startsWith('jack_'):department(key)===departmentTab))).sort((a,b)=>a[1]-b[1])
   const pages=Math.max(1,Math.ceil(entries.length/12));catalogPage=Math.max(0,Math.min(catalogPage,pages-1))
-  const benefits=shopBenefits(s.floorPlan);html='<p>Placed perks: Comfort '+Math.round(benefits.comfort*100)+'% · Family '+Math.round(benefits.family*100)+'% · Collectors '+Math.round(benefits.collector*100)+'% · Light '+Math.round(benefits.light*100)+'% · Carnival set '+Math.round(benefits.theme*100)+'%</p><div class="catalogTabs">'+departments.map((v,j)=>v==='Jackpot'&&!s.carnivalRecords?.[4]?'':btn('dept'+j,v,v===departmentTab)).join('')+'</div><div class="catalogPager">'+btn('catalogPrev','‹',catalogPage===0)+'<b>'+entries.length+' items · '+(catalogPage+1)+'/'+pages+'</b>'+btn('catalogNext','›',catalogPage>=pages-1)+'</div><div class="furnitureCatalog">'
-  for(const [key,cost] of entries.slice(catalogPage*12,catalogPage*12+12))html+=btn('furn_'+key,productPreview(key)+'<b>'+catalog[key][0]+'</b><strong>$'+cost+'</strong>'+(furnitureBenefit(key)?'<small>'+furnitureBenefit(key)+'</small>':''),s.coins<cost)
+  const benefits=shopBenefits(s.floorPlan);html='<p>Placed perks: Comfort '+Math.round(benefits.comfort*100)+'% · Family '+Math.round(benefits.family*100)+'% · Collectors '+Math.round(benefits.collector*100)+'% · Light '+Math.round(benefits.light*100)+'% · Carnival set '+Math.round(benefits.theme*100)+'%</p><div class="catalogTabs">'+departments.map((v,j)=>v==='Jackpot'&&!s.carnivalRecords?.[4]?'':btn('dept'+j,v,v===departmentTab)).join('')+'</div>'+filterButtons('filtF_', [['all','All items'],['owned','Owned'],['new','Not owned']],furnitureFilter)+'<div class="catalogPager">'+btn('catalogPrev','‹',catalogPage===0)+'<b>'+entries.length+' items · '+(catalogPage+1)+'/'+pages+'</b>'+btn('catalogNext','›',catalogPage>=pages-1)+'</div><div class="furnitureCatalog">'
+  for(const [key,cost] of entries.slice(catalogPage*12,catalogPage*12+12))html+=btn('furn_'+key,productPreview(key)+'<b>'+catalog[key][0]+'</b><strong>$'+cost+'</strong>'+(ownedFurniture(s,key)?'<small>Owned ×'+ownedFurniture(s,key)+' · '+(s.floorPlan?available(s.floorPlan,key):ownedFurniture(s,key))+' stored</small>':'')+(furnitureBenefit(key)?'<small>'+furnitureBenefit(key)+'</small>':''),s.coins<cost)
   html+='</div><div class="catalogPager">'+btn('catalogPrev','‹',catalogPage===0)+'<b>'+(catalogPage+1)+'/'+pages+'</b>'+btn('catalogNext','›',catalogPage>=pages-1)+'</div>'
  }else if(page===7){
   html='<h2>Permanent upgrades</h2><div class="catalogTabs">'+btn('upgradeMission1','Mission 1',upgradeMission===1)+btn('upgradeMission2','Mission 2',upgradeMission===2||!s.carnivalTicket)+'</div><p>Movement, survival and loot are specific to each mission. Workshop and business upgrades are shared.</p>'+(!s.carnivalTicket?'<p>Buy the Sugarplum Carnival ticket to unlock its upgrades.</p>':'')
@@ -63,8 +65,8 @@ function draw(){
  }else if(page===1){
   if(detail==null){
    html='<h2>All stuffed animals</h2><p>Tap any plush to see its model, ability and parts.</p>';const close=availableAnimals(s).filter(id=>!bossIds.includes(id)&&!s.owned.includes(id)&&collectionProgress(s,id).count>=5);if(close.length)html+='<div class="collectionNear">★ Almost yours: '+close.map(id=>cast[id][0]+' · '+(collectionProgress(s,id).ready?'ready to stitch':collectionProgress(s,id).missing[0]+' needed')).join(' · ')+'</div>'
-   for(const m of [1,2]){if(m===2&&!s.carnivalTicket)continue;html+='<h3>Mission '+m+' collection</h3><div class="shelf">'+availableAnimals(s).filter(id=>!bossIds.includes(id)&&animalMission(id)===m).map(card).join('')+'</div>'}
-   html+='<h3>Boss collectibles</h3><div class="shelf">'+card(28)+card(29)+'</div>'
+   const list=collectionList(s,animalFilter,animalSort);html+=filterButtons('filtA_',[['all','All'],['ready','Can sew'],['owned','Unlocked'],['missing','Missing'],['m1','M1'],['m2','M2']],animalFilter)+filterButtons('sortA_',[['mission','Mission'],['rarity','Rarity'],['progress','Progress'],['craft','Sew count']],animalSort);if(!list.length)html+='<p>No plushies match this filter yet.</p>';if(animalSort==='mission'){for(const m of [1,2]){const group=list.filter(id=>animalMission(id)===m);if(group.length)html+='<h3>Mission '+m+' collection</h3><div class="shelf">'+group.map(card).join('')+'</div>'}}else html+='<div class="shelf">'+list.map(card).join('')+'</div>'
+   if(animalFilter==='all'||animalFilter==='owned')html+='<h3>Boss collectibles</h3><div class="shelf">'+[28,29].filter(id=>animalFilter==='all'||s.owned.includes(id)).map(card).join('')+'</div>'
   }else{
    const id=detail,a=pieces(s,id),animal=cast[id]
    html='<div class="browse">'+btn('prev','‹')+btn('tab1','All animals')+btn('next','›')+'</div><div class="model">'+image(id)+'</div><h2>'+animal[0]+' · '+animal[1]+'</h2><b>'+(tiers[tier(id)]||'Starter')+' · '+summary(id)+'</b><p>'+animal[2]+'</p>'
@@ -128,6 +130,7 @@ export function workshop(start,canTravel=()=>true,findMirror=null){
   if(a==='title')return window.frontDoor.menu()
   if(a==='home')return travel()
   if(a==='close'){D.close();return}
+  if(a.startsWith('filtA_'))animalFilter=a.slice(6);if(a.startsWith('sortA_'))animalSort=a.slice(6);if(a.startsWith('filtF_')){furnitureFilter=a.slice(6);catalogPage=0}
   if(a.startsWith('dept')){departmentTab=departments[n];catalogPage=0}
   if(a==='catalogPrev')catalogPage=Math.max(0,catalogPage-1)
   if(a==='catalogNext')catalogPage++

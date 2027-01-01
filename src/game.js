@@ -39,7 +39,7 @@ import {lastStitch,collision} from './last.mjs'
 let survival,advance,bank=0
 function focus(){return puppet.solo?puppet.bodies[1].getWorldCenter():puppet.bodies[0].getPosition()}
 let powers=Array(20).fill(0),memories=[],stage=1,guard,shield=0,slow=0,nextSew=20,spares=[],returns=[],notice='',until=0
-let graceUntil=0, pickupBursts=[]
+let graceUntil=0, pickupBursts=[], frameDpr=1.75,lastPaint=0,slowDraw=0,fastDraw=0,lowGraphics=false,propHits=0,previousProp=-10
 function collectBurst(x,y,kind){pickupBursts.push({x,y,kind,t:clock});if(pickupBursts.length>24)pickupBursts.shift()}
 function pulse(ms){try{navigator.vibrate?.(ms)}catch{}}
 function pop(msg){window.plushAudio.notice(msg);notice=msg;until=clock+1.15}
@@ -195,7 +195,7 @@ for(let [x,y,z,p,c] of [[-4,6,5,2.08,0xfff4e6],[4,2,4,.7,0xd6eeff],[2,4,-4,2.5,0
 let parts=[],puppet,unit,cy,width,saws=[],endTime=0,clock=0,acc=0,dist=0;
 function resize(){
  w=board.clientWidth;h=board.clientHeight;
- let d=Math.min(devicePixelRatio,/iPhone|iPad|Android/.test(navigator.userAgent)?1.4:1.75);
+ let d=Math.min(frameDpr,devicePixelRatio,/iPhone|iPad|Android/.test(navigator.userAgent)?1.4:1.75);
  const dw=Math.round(w*d),dh=Math.round(h*d);if(board.width!==dw||board.height!==dh){board.width=dw;board.height=dh;}c.setTransform(d,0,0,d,0,0);
  unit=Math.min((w-22)/14,h/19);width=(w-20)/unit;if(shopping){unit=Math.min(w/21,h/20);width=w*.74/unit}if(carnival){unit=Math.min(w/24,h/24);width=w*.92/unit}cy=h*(map?.level===5?.435:.30);
  if(puppet&&Math.abs(width-oldWidth)>.05){
@@ -337,7 +337,7 @@ function reset(){
  $('incoming').hidden=$('stitch').hidden=true
  move=moves(Math.min(6,2+powers[0]+permanent(0)+(id===26?2:id===29?1:0)),jumpCooldown());charges();move.handling=linked(powers,6,13)?1:powers[6]*.25+(id===21?.4:0)+.15*permanent(3)
  if(permanent(7))revive=true;
- guard=protection(powers);slow=shield=until=graceUntil=0;pickupBursts=[];nextSew=20;returns=[];spares=Array.from({length:Math.min(9,powers[1]+permanent(5))},(_,i)=>[1,3,0,1][i%4])
+ guard=protection(powers);slow=shield=until=graceUntil=0;pickupBursts=[];propHits=0;previousProp=-10;nextSew=20;returns=[];spares=Array.from({length:Math.min(9,powers[1]+permanent(5))},(_,i)=>[1,3,0,1][i%4])
  puppet=rig(width);air=landing=endTime=clock=dist=acc=offset=0;speed=1;
  done=false;falling=[];sulk=0;patterns.clear();$('bar').style.width='0%'
  lost=found=0;hits=wind=a=b=roll=pitch=0;landingAt=-5;trick=false;style='';patched.clear()
@@ -349,7 +349,7 @@ function reset(){
  }
  glance=gaze=down=missing=0;fx=effects(cells,f=>{
   const d=dist-f.y
-  if(d>0&&d<map.finish&&Math.abs(f.x)<width/2)map.blood.push({...f,x:f.x/width,d,attempt:map.used.length})
+  if(d>0&&d<map.finish&&Math.abs(f.x)<width/2){if(map.blood.length>=2000)map.blood.shift();map.blood.push({...f,x:f.x/width,d,attempt:map.used.length})}
  });hurt=0;nextBlink=1+Math.random()*3;saws=map.startBlades(width);for(const s of saws)s.home=s.x/width;loot.position(0,width,h/unit);
  $('end').hidden=true;$('jump').hidden=!run;last=performance.now()
 }
@@ -584,10 +584,10 @@ function step(dt){
  if(carnival){
   const prop=puppet.takeSceneryImpact()
   if(prop&&!puppet.over&&clock-lastCart>.40){
-   lastCart=clock;window.plushAudio.fx('crash');if(prop.breakable||['balloons','popcorn'].includes(prop.kind)){map.brokenProps.set(prop.id,clock);stars+=2;refund();pop('+2 stars & jump refill!');try{navigator.vibrate?.(25)}catch{}}
+   lastCart=clock;propHits=clock-previousProp<2?propHits+1:1;previousProp=clock;window.plushAudio.fx('crash');if(prop.breakable||['balloons','popcorn'].includes(prop.kind)){map.brokenProps.set(prop.id,clock);stars+=2;refund();pop('+2 stars & jump refill!');try{navigator.vibrate?.(25)}catch{}}
    const body=puppet.bodies[puppet.solo?1:0],dx=focus().x-prop.x*width
    const side=Math.abs(dx)>.12?Math.sign(dx):Math.abs(roll)>.14?Math.sign(roll):prop.x>0?-1:1
-   body.applyLinearImpulse({x:side*body.getMass()*3.6,y:-body.getMass()*1.1},body.getWorldCenter())
+   body.applyLinearImpulse({x:side*body.getMass()*3.6,y:-body.getMass()*1.1},body.getWorldCenter());if(propHits>=3){const path=carnivalPath(dist,width,map.level),toward=Math.sign(path.center-focus().x)||-side;body.applyLinearImpulse({x:toward*body.getMass()*5.0,y:0},body.getWorldCenter());propHits=0;graceUntil=Math.max(graceUntil,clock+.35)}
    puppet.plush.rate+=2.4
   }
  }
@@ -632,7 +632,7 @@ function step(dt){
  if(shopping&&!puppet.over){
   const p=focus()
   for(const g of map.gifts)if(!g.taken&&puppet.bodies.some((body,i)=>body.isActive()&&!puppet.loose.has(i)&&Math.hypot(g.x*width-body.getWorldCenter().x,g.d-dist+body.getWorldCenter().y)<(id===13?3.9:2.55)*(linked(powers,4,17)?2:1)*(1+.15*permanent(10)))){
-   window.plushAudio.fx('gift');g.taken=true;collectBurst(g.x*width,g.d-dist,'gift');pulse(12)
+   window.plushAudio.fx(g.rank===2?'giftLegendary':g.rank===1?'giftRare':'gift');g.taken=true;collectBurst(g.x*width,g.d-dist,'gift');pulse(12)
    if(id===27&&g.rank<2){const chance=legendaryChance(map.level,false,map.wallet,map.mission);if(Math.random()<chance/Math.max(Number.EPSILON,1-chance))g.rank=2}
    const extra=id===20&&Math.random()<.2
    for(let j=0;j<(extra?2:1);j++){
@@ -674,7 +674,7 @@ function step(dt){
   if(boss.change===clock){window.plushAudio.fx('warn');pop(phases[boss.phase]+'!')}
  }
  for(let saw of saws){
- saw.y=dist-saw.d;if(!boss&&saw.kind&&Math.abs(saw.y)<h/unit+6)(carnival?carnivalMotion(saw,clock,width,focus().x,dt):animate(saw,clock,width));saw.angle+=saw.spin*dt;
+ saw.y=dist-saw.d;if(!boss&&Math.abs(saw.y)>h/unit+8)continue;if(!boss&&saw.kind&&Math.abs(saw.y)<h/unit+6)(carnival?carnivalMotion(saw,clock,width,focus().x,dt):animate(saw,clock,width));saw.angle+=saw.spin*dt;
  if(!saw.spent&&!puppet.over&&Math.abs(saw.y)<5){
  if(saw.kind){
   if(clock<flame&&Math.abs(saw.x-focus().x)<3&&Math.abs(saw.y)<3){saw.spent=true;continue}
@@ -866,7 +866,7 @@ function paint(){
   const y=cy+(g.d-dist)*unit
   if(!g.taken&&y>-2*unit&&y<h+2*unit){const x=w/2+g.x*width*unit;if(g.cache){c.save();c.strokeStyle='#ffe7a0';c.lineWidth=2;c.beginPath();c.arc(x,y,unit*(1.6+.18*Math.sin(clock*5)),0,Math.PI*2);c.stroke();c.restore()}present(c,x,y,unit*1.25,g.rank,clock)}
  }
- if(!map.chase)for(let s of saws)if(s.y<cy/unit+2&&s.y>-(h-cy)/unit-2)blade(s);
+ if(!map.chase)for(let s of saws)if(s.y<cy/unit+2&&s.y>-(h-cy)/unit-2){blade(s);if(s.warning&&!s.spent){const x=w/2+s.x*unit,y=cy-s.y*unit;c.save();c.strokeStyle='#ffd665';c.lineWidth=2.5;c.globalAlpha=.55+.4*Math.sin(clock*10)**2;c.beginPath();c.arc(x,y,(s.radius+.42)*unit,0,7);c.stroke();c.restore()}}
  for(const cart of carts){
   const y=cy+(cart.d-dist)*unit
   if(cart.secret&&cart.hit!=null)continue
@@ -966,8 +966,10 @@ function frame(now){
  if(!parts.length||paused()||document.querySelector('dialog[open]')||askingMotion){acc=0;return;}
  if(run&&!done){
  if(!puppet.over&&mode!=='touch'&&now-stamp>2200){touchMode();if(!drag)a=b=0}
- acc+=dt*(puppet.over&&endTime<.38?.32:clock<slow?.44:1);while(!done&&acc>=1/120){step(1/120);acc-=1/120}
- paint()
+ acc=Math.min(.085,acc+dt*(puppet.over&&endTime<.38?.32:clock<slow?.44:1));while(!done&&acc>=1/120){step(1/120);acc-=1/120}
+ if(dt>.032){slowDraw++;fastDraw=0}else{fastDraw++;slowDraw=Math.max(0,slowDraw-1)}
+ if(slowDraw>24&&!lowGraphics){lowGraphics=true;frameDpr=1;resize();slowDraw=0}else if(fastDraw>300&&lowGraphics){lowGraphics=false;frameDpr=1.75;resize();fastDraw=0}
+ if(!lowGraphics||now-lastPaint>=30||done){lastPaint=now;paint()}
  }
 }
 requestAnimationFrame(frame)

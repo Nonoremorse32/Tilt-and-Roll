@@ -53,7 +53,7 @@ window.plushAudio=(()=>{
       noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate)
       const d=noise.getChannelData(0)
       for(let j=0;j<d.length;j++)d[j]=Math.random()*2-1
-      load('shop')
+      load(desired||'title')
     }
     if(!unlocked&&event?.isTrusted){
       unlocked=true
@@ -84,7 +84,7 @@ window.plushAudio=(()=>{
       return
     }
     attempts=retryAt=0
-    const t=ctx.currentTime,fade=voice?.85:.24
+    const t=ctx.currentTime,fade=voice?1.15:.45
     retire(fade)
     const src=ctx.createBufferSource(),g=ctx.createGain()
     src.buffer=buffer;src.loop=true
@@ -98,7 +98,7 @@ window.plushAudio=(()=>{
     src.start(t,name==='intro'?storyTime%buffer.duration:0)
     if(name==='closed')load('open')
     if(name==='intro')load('closed')
-    if(!['intro','closed','open'].includes(name))cache.delete('intro')
+    if(!['intro','closed','open'].includes(name))cache.delete('intro');while(cache.size>4){const key=[...cache.keys()].find(k=>k!==name&&k!==desired);if(!key)break;cache.delete(key)}
   }
   function theme(name,force=false){
     if(name===desired&&!force)return
@@ -153,7 +153,7 @@ window.plushAudio=(()=>{
   }
   function sample(from,length,v,rate=1,delay=0){
     const start=ctx.currentTime
-    load('shop').then(buffer=>{
+    load(desired||'title').then(buffer=>{
       if(!buffer||ctx.currentTime-start>.28||document.hidden)return
       const s=ctx.createBufferSource(),g=ctx.createGain(),t=ctx.currentTime+delay
       s.buffer=buffer;s.playbackRate.value=rate;s.connect(g);g.connect(effects)
@@ -204,6 +204,8 @@ window.plushAudio=(()=>{
       case 'bear':tone(221,127,.162,.07,0,'triangle');tone(188,113,.21,.065,.163,'triangle');break
       case 'portal':hush(920,.86,.14);chime([330,494,659,831,988],.084,.088);break
       case 'gift':chime([659,988,1318],.063,.115);sample(10,.56,.24,1.5);break
+      case 'giftRare':chime([784,1175,1568,1976],.073,.12);sample(10,.56,.20,1.6);break
+      case 'giftLegendary':chime([659,988,1318,1568,2093],.09,.13);sample(.02,.75,.25,1.2);break
       case 'card':sample(10.72,1.24,.26,1.66);chime([523,784],.085,.09);break
       case 'jump':tone(242*rate,927,.244,.14);hush(1840,.17,.075);break
       case 'land':tone(180,53,.203,.16);hush(465,.14,.15);break

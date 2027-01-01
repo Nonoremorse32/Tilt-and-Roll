@@ -95,6 +95,8 @@ export function starterShop(){
  return s
 }
 export const pieces=(s,id)=>s.parts[id-13]||s.extra?.[id]
+export const craftCount=(s,id)=>bossIds.includes(id)?0:Math.max(0,Math.min(...(pieces(s,id)||[0])))
+export function collectionList(s,filter="all",sort="mission"){const list=availableAnimals(s).filter(id=>!bossIds.includes(id)&&(filter==="all"||filter==="ready"&&craftCount(s,id)>0||filter==="missing"&&!s.owned.includes(id)||filter==="owned"&&s.owned.includes(id)||filter==="m1"&&animalMission(id)===1||filter==="m2"&&animalMission(id)===2));return list.sort((a,b)=>sort==="rarity"?tier(b)-tier(a)||a-b:sort==="progress"?collectionProgress(s,b).count-collectionProgress(s,a).count||a-b:sort==="craft"?craftCount(s,b)-craftCount(s,a)||a-b:animalMission(a)-animalMission(b)||a-b)}
 export function collectionProgress(s,id){const a=pieces(s,id)||[];const count=a.filter(Boolean).length;return {count,missing:labels.filter((_,i)=>!a[i]),ready:count===6,owned:!!s.owned?.includes(id)}}
 export function assemble(s,id,stock=false){
  if(bossIds.includes(id))return false

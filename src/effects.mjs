@@ -14,13 +14,13 @@ export function effects(cells,record=()=>{}){
   return {x:base.x+(p.x-base.x)*k,y:p.y*k+(i?0:2.05*u)}
  }
  function stain(x,y,r,a,length){
-  marks.push({x,y,r,a,length,life:3.1,color:rnd()<.35?'#af001f':'#d60923'})
+  if(marks.length>=220)marks.shift();marks.push({x,y,r,a,length,life:3.1,color:rnd()<.35?'#af001f':'#d60923'})
   record(marks.at(-1))
  }
  function burst(p,n,floss=0,scale=1){
   for(let j=0;j<n+floss;j++){
    const cotton=j>=n,a=rnd()*6.283,s=(2+rnd()*8)*scale
-   spray.push({...p,cotton,vx:Math.cos(a)*s,vy:Math.sin(a)*s,z:.08,vz:cotton?3+rnd()*4:1+rnd()*3,r:(cotton?.075:.035)+rnd()*.09,angle:a})
+   if(spray.length>=320)break;spray.push({...p,cotton,vx:Math.cos(a)*s,vy:Math.sin(a)*s,z:.08,vz:cotton?3+rnd()*4:1+rnd()*3,r:(cotton?.075:.035)+rnd()*.09,angle:a})
   }
  }
  function close(id){wounds=wounds.filter(w=>w.id!==id)}

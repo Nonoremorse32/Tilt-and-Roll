@@ -61,12 +61,12 @@ export function mountTitleRagdolls(canvas){
     if(d.id===1&&i===2){c.save();c.rotate(.45);stitch(c,0,.12,0,.68);c.restore()}
     if(i===1){
      const held=scene.grip?.d===d||scene.holds.has(d),fast=Math.abs(b.getAngularVelocity())>2.8
-     const blink=Math.max(0,1-Math.abs((time+d.id*.43)%3.4-2.9)*11)
-     face(c,held||fast||d.act&&d.id!==3?'happy':d.mood,d.id===3?Math.max(.52,blink):blink,tx*.7,time,0,0,{},d.id)
+     const blink=d.act==='nap'?1:Math.max(0,1-Math.abs((time+d.id*.79)%3.2-2.9)*12,1-Math.abs((time+d.id*.52)%7.1-6.65)*16)
+     face(c,held?'happy':fast&&d.mode==='rag'?'fear':d.mood,d.id===3?Math.max(.28,blink):blink,d.mode==='rag'?tx*.7:d.look,time,0,d.act==='ball'?.25:0,{},d.id)
     }
     c.restore()
    }
-   if(d.act||scene.holds.has(d)){const p=d.bodies[1].getPosition();c.save();c.globalAlpha=.85;c.font='bold .72px system-ui';c.fillStyle=d.id===1?'#fc8bbb':'#ffdf8a';c.strokeStyle='#69445d';c.lineWidth=.025;c.textAlign='center';const mark=scene.holds.has(d)?'♥':d.act==='ball'?'!':d.act==='dance'?'♪':d.act==='hop'?'✦':'♥';c.strokeText(mark,p.x+.85,-p.y-1.35);c.fillText(mark,p.x+.85,-p.y-1.35);c.restore()}
+
   }
  }
  function frame(now){
@@ -76,7 +76,7 @@ export function mountTitleRagdolls(canvas){
   if(document.hidden||document.querySelector('dialog[open]')){acc=0;return}
   if(window.hugMotion?.choice!=='tilt'){tx=0;ty=-1}
   time+=dt;acc+=dt
-  while(acc>=1/120){scene.step(1/120,tx,ty);acc-=1/120}
+  const tick=scene.dolls.every(d=>d.mode==='stand')&&Math.abs(tx)<.22&&ty<-.65&&!scene.grip?1/60:1/120;while(acc>=tick){scene.step(tick,tx,ty);acc-=tick}
   paint()
  }
  function dispose(){

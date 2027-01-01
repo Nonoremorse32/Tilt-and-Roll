@@ -127,3 +127,8 @@
 
 .travelVeil{position:fixed;inset:0;z-index:99999;background:#302538;display:grid;place-items:center;color:#f9c9dd;pointer-events:none;animation:travelIn 80ms ease-out both}.travelVeil span{font-size:48px;filter:drop-shadow(0 0 16px #f9a0bc66)}@keyframes travelIn{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.travelVeil{animation:none}}
+
+#shop .compactFilters{display:flex;flex-wrap:wrap;gap:5px;margin:7px 0}#shop .compactFilters button{flex:1 0 auto;min-width:0;padding:7px 9px;font-size:12px}#shop .compactFilters button:disabled{opacity:1;background:#dd9ec5;color:#45283f}
+
+#nearUse{position:absolute;z-index:8;bottom:calc(102px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:10px 17px;max-width:70%;border:2px solid #fbe4b0;border-radius:18px;background:#a76486;color:#fff9e9;box-shadow:0 4px 0 #65455b;font:800 14px system-ui;white-space:nowrap}
+#nearUse[hidden],#home.editing #nearUse{display:none!important}

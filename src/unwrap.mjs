@@ -88,7 +88,7 @@ export function unwrap(wallet,batch,persist,proceed,label,practice,exclusive=fal
   icon(tap.querySelector('canvas'),rank)
   tap.onclick=()=>{
    if(finished)return
-   window.plushAudio?.fx('gift');taps++;count.textContent=taps+' / '+max
+   window.plushAudio?.fx(rank===2?'giftLegendary':rank===1?'giftRare':'gift');taps++;count.textContent=taps+' / '+max
    const next=taps===max?items.length:Math.min(items.length,shown+1)
    for(;shown<next;shown++){cards[shown].classList.remove('unrevealed');cards[shown].classList.add('piecePop')}
    tap.classList.remove('boxBounce');void tap.offsetWidth;tap.classList.add('boxBounce')
