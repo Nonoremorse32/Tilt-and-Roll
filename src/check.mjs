@@ -662,9 +662,9 @@ import {packing,sew,transfer} from './packing.mjs'
 }
 
 {
- assert.equal(Object.keys(house.furniturePrices).length,115)
- assert.equal(Object.keys(house.catalog).length,116)
- const p=house.freshPlan(),s={floorPlan:p,coins:100000,records:{4:true}}
+ assert.equal(Object.keys(house.furniturePrices).length,155)
+ assert.equal(Object.keys(house.catalog).length,156)
+ const p=house.freshPlan(),s={floorPlan:p,coins:100000,records:{4:true},carnivalRecords:{4:true}}
  assert(!house.buyFurniture({coins:100000},'fair_carousel'))
  const names=new Set()
  for(const [id,cost] of Object.entries(house.furniturePrices)){
@@ -674,7 +674,7 @@ import {packing,sew,transfer} from './packing.mjs'
   assert(item&&house.canPlace(p,item),id)
  }
  for(const id of ['quilt','lilypad','rug'])assert(house.isRug({type:id}))
- console.log('All 115 unique catalog items, inventory, placement and prices passed')
+ console.log('All 155 unique catalog items, inventory, placement and prices passed')
 }
 
 
@@ -748,7 +748,7 @@ import {packing,sew,transfer} from './packing.mjs'
   // Carnival reward pieces may contain loose rings or decorative suspended
   // components, so component coverage is checked above and attached models
   // use the same connected-mesh walk below.
-  if(id!=='aquarium'&&!id.startsWith('fair_')){
+  if(id!=='aquarium'&&!id.startsWith('fair_')&&!id.startsWith('jack_')){
    const reached=new Set(pieces.filter(p=>p.min.y<=.045)),queue=[...reached]
    for(const p of queue)for(const q of pieces)if(!reached.has(q)&&p.clone().expandByScalar(.015).intersectsBox(q)){reached.add(q);queue.push(q)}
    assert.equal(reached.size,pieces.length,id+' has detached geometry')
@@ -756,7 +756,7 @@ import {packing,sew,transfer} from './packing.mjs'
   root.remove(model);clear(model)
  }
  delete globalThis.window
- console.log('115 real furniture meshes (carnival displays may contain separate decorative pieces): finite geometry, tile fit, floor contact and connected components passed')
+ console.log('155 real furniture meshes (carnival displays may contain separate decorative pieces): finite geometry, tile fit, floor contact and connected components passed')
 }
 
 import {isNight,normalizeCycle,sleepCycle} from './day-cycle.mjs'
@@ -905,9 +905,11 @@ console.log('Four unique full-length carnival courses, progressive threats, them
 console.log('Mission-specific upgrades, functional decor and replay challenges passed')
 
 // Player-facing menus must not expose development galleries or level test routes.
-{const {readFileSync}=await import('node:fs');const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');const title=read('../dist/title.js'),shop=read('./shop.mjs'),game=read('./game.js'),html=read('../dist/index.html');assert(!/rewardtests|cuttests/.test(title));assert(!/Test Levels|Victory scrapbook|carnivalTest|tab5|tab6/.test(shop));assert(!/\$\('switch'\)/.test(game));assert(!/id="switch"/.test(html));assert(title.includes('v76'));console.log('Player menus contain no development controls')}
+{const {readFileSync}=await import('node:fs');const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');const title=read('../dist/title.js'),shop=read('./shop.mjs'),game=read('./game.js'),html=read('../dist/index.html');assert(!/rewardtests|cuttests/.test(title));assert(!/Test Levels|Victory scrapbook|carnivalTest|tab5|tab6/.test(shop));assert(!/\$\('switch'\)/.test(game));assert(!/id="switch"/.test(html));assert(title.includes('v77'));console.log('Player menus contain no development controls')}
 
 {const {campaignAllowed,normalizeCampaign}=await import('./campaign.mjs');const s=prizes.starterShop();s.phase='night';s.ticket=true;s.records=[1,1,1,1,1];assert(campaignAllowed(s,'#mission'));assert(!campaignAllowed(s,'#carnival-run1'));s.carnivalTicket=true;assert(campaignAllowed(s,'#carnival-run1'));assert(!campaignAllowed(s,'#carnival-run5'));s.carnivalRecords=[1,1,1,1];s.carnivalTimes=[165,165,165,165];assert(campaignAllowed(s,'#carnival-run5'));const progress={...s,records:s.carnivalRecords,times:s.carnivalTimes};assert.equal(prizes.finishLevel(progress,5,120,2),2);assert.equal(s.carnivalRecords[4],2);assert.equal(s.carnivalTimes[4],120);assert(prizes.bossGift(s,29));assert(!prizes.bossGift(s,29));const legacy={carnivalRecords:[1,1,1,1,null]};normalizeCampaign(legacy);assert(legacy.carnivalTicket);assert.equal(legacy.carnivalRecords[4],0);s.phase='day';assert(!campaignAllowed(s,'#carnival-run5'))}
 {const {capacity}=await import('./packing.mjs');const s=prizes.starterShop();s.parts[16].fill(10);assert.equal(capacity(s,29),0);assert(!sew(s,29,1));s.held={id:0,qty:99};assert.equal(capacity(s,0),0);assert.equal(prizes.legendaryChance(5,true,{missionLuck:[0,5]},2),.36)}
 {const {makeChallenge}=await import('./run-challenges.mjs');for(let j=0;j<20;j++){const c=makeChallenge({gifts:[],stars:[]},()=>j/20);assert(['speed','seams'].includes(c.kind))}const c=makeChallenge({gifts:[{x:0}],stars:[]},()=>0);assert.equal(c.goal,1)}
 console.log('Legacy carnival boss records, ticket routing, collectible protections and reachable challenge goals passed')
+
+{const {carnivalRewards,jackpotRewards,rewardAvailable}=await import('./furnishings.mjs');const {jackpotModelIds}=await import('./jackpot-furniture.mjs');assert.equal(Object.keys(carnivalRewards).length,40);assert.equal(Object.keys(jackpotRewards).length,40);assert.equal(new Set(jackpotModelIds).size,40);assert.deepEqual(Object.keys(jackpotRewards).sort(),jackpotModelIds.map(id=>'jack_'+id).sort());const s={coins:100000,records:[1,1,1,1,1],carnivalRecords:[1,1,1,1,0]};for(const id of Object.keys(jackpotRewards)){assert(!rewardAvailable(s,id));assert(!house.buyFurniture(s,id))}assert(rewardAvailable(s,'fair_carousel'));s.carnivalRecords[4]=1;for(const id of Object.keys(jackpotRewards)){assert(rewardAvailable(s,id));assert(house.buyFurniture(s,id))}console.log('40 original Carnival and 40 distinct Jackpot rewards verified; Boss 2 purchase gate passed')}

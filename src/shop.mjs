@@ -26,7 +26,7 @@ const D=document.createElement('dialog')
 D.id='shop';document.body.append(D)
 let page=0,msg='',mode=0,detail=null,computer=false,upgradeMission=1
 let productPreview=()=>'',departmentTab='All',catalogPage=0
-const departments=['All','Shop','Home','Decor','Fun']
+const departments=['All','Shop','Home','Decor','Fun','Jackpot']
 export function openComputer(preview){if(preview)productPreview=preview;computer=true;page=8;detail=null;departmentTab='All';catalogPage=0;msg='';draw();if(!D.open)D.showModal()}
 export const paused=()=>D.open
 const btn=(a,label,off=false)=>'<button data-act="'+a+'" '+(off?'disabled':'')+'>'+label+'</button>'
@@ -48,9 +48,9 @@ function draw(){
  }else if(page===10){
   html='<h2>Gift shop</h2><p>Each mystery gift contains three matching-rarity parts.</p>'+btn('buy','Buy a Level '+s.level+' present · $75',s.coins<75)
  }else if(page===8){
-  const entries=Object.entries(furniturePrices).filter(([key])=>rewardAvailable(s,key)&&(departmentTab==='All'||department(key)===departmentTab)).sort((a,b)=>a[1]-b[1])
+  const entries=Object.entries(furniturePrices).filter(([key])=>rewardAvailable(s,key)&&(departmentTab==='All'||(departmentTab==='Jackpot'?key.startsWith('jack_'):department(key)===departmentTab))).sort((a,b)=>a[1]-b[1])
   const pages=Math.ceil(entries.length/12);catalogPage=Math.min(catalogPage,pages-1)
-  const benefits=shopBenefits(s.floorPlan);html='<p>Placed perks: Comfort '+Math.round(benefits.comfort*100)+'% · Family '+Math.round(benefits.family*100)+'% · Collectors '+Math.round(benefits.collector*100)+'% · Light '+Math.round(benefits.light*100)+'% · Carnival set '+Math.round(benefits.theme*100)+'%</p><div class="catalogTabs">'+departments.map((v,j)=>btn('dept'+j,v,v===departmentTab)).join('')+'</div><div class="catalogPager">'+btn('catalogPrev','‹',catalogPage===0)+'<b>'+entries.length+' items · '+(catalogPage+1)+'/'+pages+'</b>'+btn('catalogNext','›',catalogPage>=pages-1)+'</div><div class="furnitureCatalog">'
+  const benefits=shopBenefits(s.floorPlan);html='<p>Placed perks: Comfort '+Math.round(benefits.comfort*100)+'% · Family '+Math.round(benefits.family*100)+'% · Collectors '+Math.round(benefits.collector*100)+'% · Light '+Math.round(benefits.light*100)+'% · Carnival set '+Math.round(benefits.theme*100)+'%</p><div class="catalogTabs">'+departments.map((v,j)=>v==='Jackpot'&&!s.carnivalRecords?.[4]?'':btn('dept'+j,v,v===departmentTab)).join('')+'</div><div class="catalogPager">'+btn('catalogPrev','‹',catalogPage===0)+'<b>'+entries.length+' items · '+(catalogPage+1)+'/'+pages+'</b>'+btn('catalogNext','›',catalogPage>=pages-1)+'</div><div class="furnitureCatalog">'
   for(const [key,cost] of entries.slice(catalogPage*12,catalogPage*12+12))html+=btn('furn_'+key,productPreview(key)+'<b>'+catalog[key][0]+'</b><strong>$'+cost+'</strong>'+(furnitureBenefit(key)?'<small>'+furnitureBenefit(key)+'</small>':''),s.coins<cost)
   html+='</div><div class="catalogPager">'+btn('catalogPrev','‹',catalogPage===0)+'<b>'+(catalogPage+1)+'/'+pages+'</b>'+btn('catalogNext','›',catalogPage>=pages-1)+'</div>'
  }else if(page===7){

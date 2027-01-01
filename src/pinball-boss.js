@@ -10,7 +10,7 @@ const practice=!location.hash.includes('-run')
 const audio=window.plushAudio
 document.querySelector('main').style.display='none'
 const root=document.createElement('div');root.id='jackpot';document.body.append(root)
-root.innerHTML=`<header class="pbtop"><button id="pbmenu" aria-label="Menu">☰</button><div><small>M2 · BOSS · v76</small><strong>Jackpot Jack</strong></div><button id="pbrestart" aria-label="Restart battle">↻</button></header>
+root.innerHTML=`<header class="pbtop"><button id="pbmenu" aria-label="Menu">☰</button><div><small>M2 · BOSS · v77</small><strong>Jackpot Jack</strong></div><button id="pbrestart" aria-label="Restart battle">↻</button></header>
 <div class="pbstatus"><div class="pbhealth"><span id="pbphase">Phase 1 / 3</span><div><i id="pbhealth"></i></div></div><div class="pbscore"><b id="pbscore">0</b><small id="pblives">● ● ●</small></div></div>
 <div class="pbfield"><canvas id="pbcanvas" width="720" height="1320" aria-label="Circus showdown: launch your plushies at Jackpot Jack"></canvas><div id="pbannouncement" aria-live="polite"></div><div id="pbready"></div></div>
 <div class="pbcontrols"><button id="pbleft" aria-label="Left flipper"><span>↖</span> LEFT</button><button id="pbright" aria-label="Right flipper">RIGHT <span>↗</span></button></div>`
@@ -52,7 +52,7 @@ function events(){
 }
 function results(won){
  if(rewardDialog)return;rewardDialog=true;audio.result(won,false)
- const s=engine.s,wallet=practice?fresh():save,earned=[]
+ const s=engine.s,wallet=practice?fresh():save,earned=[],newCollection=won&&!practice&&!save.carnivalRecords?.[4]
  if(won){
   wallet.carnivalRecords??=[0,0,0,0,0];wallet.carnivalTimes??=[0,0,0,0,0]
   const progress={...wallet,records:wallet.carnivalRecords,times:wallet.carnivalTimes}
@@ -61,7 +61,7 @@ function results(won){
   if(bossGift(wallet,29))earned.unshift(wallet.boxes.at(-1))
   if(!practice)persist()
  }
- ready.classList.remove('pbintro');ready.hidden=false;ready.innerHTML='<div class="pbcard"><canvas width="210" height="210" id="pbjack"></canvas><h2>'+(won?'JACKPOT!':'All plushies lost')+'</h2><p>'+(won?'Jack collapses. A faded missing-child ticket slips from his costume. '+(practice?'Preview his collectible!':'Your prizes are waiting.'):'Jack still has '+s.hp+' stitches. Give it another go!')+'</p><b>'+s.score.toLocaleString()+' points</b>'+(earned.length?'<button id="pbprize">'+(practice?'Preview presents':'Open presents')+'</button>':'')+'<button id="pbtry">'+(won?'Play again':'Try again')+'</button><button id="pbexit">Return to shop</button></div>'
+ ready.classList.remove('pbintro');ready.hidden=false;ready.innerHTML='<div class="pbcard"><canvas width="210" height="210" id="pbjack"></canvas><h2>'+(won?'JACKPOT!':'All plushies lost')+'</h2><p>'+(won?'Jack collapses. A faded missing-child ticket slips from his costume. '+(practice?'Preview his collectible!':'Your prizes are waiting.'):'Jack still has '+s.hp+' stitches. Give it another go!')+'</p>'+(newCollection?'<p>★ 40 Jackpot Collection furnishings unlocked in your computer shop!</p>':'')+'<b>'+s.score.toLocaleString()+' points</b>'+(earned.length?'<button id="pbprize">'+(practice?'Preview presents':'Open presents')+'</button>':'')+'<button id="pbtry">'+(won?'Play again':'Try again')+'</button><button id="pbexit">Return to shop</button></div>'
  portrait($('pbjack'),29)
  $('pbtry').onclick=reset;$('pbexit').onclick=()=>travel()
  if(earned.length)$('pbprize').onclick=()=>{const boss=earned.filter(g=>g.boss),regular=earned.filter(g=>!g.boss),end=()=>{if(!practice)persist();$('pbprize')?.remove()}

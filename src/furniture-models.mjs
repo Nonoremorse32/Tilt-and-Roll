@@ -1,3 +1,4 @@
+import {jackpotModel} from './jackpot-furniture.mjs'
 import * as THREE from 'three'
 
 // Batch 1: large midway attractions.
@@ -161,6 +162,8 @@ const sailGeo=billowingSailGeo()
 
 // Hand-built miniature furniture. All measurements are in floor-grid units.
 export function detailed(g,t,H){
+ if(t.startsWith('jack_'))return jackpotModel(g,t,H)
+
  const {group,box,ball,drum,ring,flower,teddy,paw,bow}=H
  const C=0xfff1d2,W=0xfffcf4,P=0xf9789a,R=0xc94e76,M=0x76d5bb,T=0x299d98,B=0x9cdaf2,L=0xb7a2eb,Y=0xffce65,A=0xc48953,D=0x633849,G=0x67b66c,S=0x6c9bb5
  const b=(x,y,z,w,h,d,c)=>box(g,x,y,z,w,h,d,c,true)
