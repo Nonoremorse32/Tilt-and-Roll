@@ -12,6 +12,8 @@ try{
  assert.throws(()=>applyUpdate(root,req([change('src/demo.mjs','speed=9','speed=8'),change('src/demo.mjs','not present','x')]),base),/exact match/);
  assert.equal(fs.readFileSync(path.join(root,'src/demo.mjs'),'utf8'),original,'failed request must not partially edit');
  assert.throws(()=>planUpdate(root,req([change('src/demo.mjs','9','8')],'b'.repeat(40)),base),/Stale base/);
+ assert.throws(()=>planUpdate(root,{...req([change('src/demo.mjs','9','8')]),publish:'true'},base),/publish must/);
+ assert.equal(planUpdate(root,{...req([change('src/demo.mjs','9','8')]),publish:true},base).length,1);
  assert.throws(()=>planUpdate(root,req([change('src/demo.mjs','const','let')]),base),/exact match/);
  assert.throws(()=>planUpdate(root,req([{op:'create',path:'src/demo.mjs',content:'oops'}]),base),/already exists/);
  for(const p of ['../oops.js','.github/workflows/game.yml','src/check.mjs','src/package.json','dist/game.js','dist/daycare.js','src/../x.js','src\\escape.js','tools/chat-update.mjs'])assert.equal(allowedPath(p),false,p);
