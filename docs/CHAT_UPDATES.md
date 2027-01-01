@@ -7,11 +7,11 @@ Designed for the GitHub connector and short Chat sessions. No paid third-party s
 1. Read the current commit of **main** (40-character SHA) and the source ranges relevant to the user's update. Check AGENTS.md for the file map. Never use an old checkout as authority.
 2. Fetch `chat-update/request.json` on **chat-inbox**, including its current blob SHA. Replace it with a JSON request as below using the GitHub connector's update-file operation. One request can change up to 60 source locations in multiple files; no local shell or full-repository download is necessary.
 3. Look up the Actions run for the inbox commit (push event). The **Chat update inbox** workflow applies all changes on an isolated checkout of main, checks the patch tool, runs the existing gameplay tests and builds both games. No main commit or live deployment occurs at this step. A playable artifact is saved for seven days.
-4. Only after both **validate** and **ready** jobs succeed, read the `chat-ready/<run_id>-<run_attempt>` branch's head commit. The run summary names the base and candidate. The head must have the exact requested base as its parent; inspect the diff against the base. A failed/checking run is not ready.
-5. For an authorized release, move **main** to that exact candidate with the GitHub connector's update-ref operation, using the requested base as expected_sha and force=false. If main changed, stop; do not force, merge or overwrite it. Re-read the current source and submit a new request. GitHub's normal game workflow builds, tests and publishes Pages from main.
-6. Check the workflow for the promoted commit until the **publish** job succeeds. Only then call it published. Give the player link with a revision query to avoid old cache, and mention if physical phone playtesting is still needed.
+4. For an ordinary user-authorized update intended for the live game, include `"publish": true` in the request. After validation, GitHub creates the candidate, confirms the declared base still matches main, fast-forwards main to that candidate and dispatches the normal Pages workflow for precisely that commit. With `publish: false` or omitted, the request only prepares a candidate and downloadable preview.
+5. Check the inbox run for validate, ready and (for a release) promote success. Obtain the candidate SHA from the named ready branch and check the separate **Build, test and publish Tilt and Roll** workflow for that SHA and event `workflow_dispatch`. A successful promote job is not yet a successful Pages publication. If main advanced, stop and submit against the new base; never force it.
+6. Only when the separate release workflow's **publish** job succeeds, call the update live and give the player the usual URL with a unique revision query: https://nonoremorse32.github.io/Tilt-and-Roll/?v=COMMIT-SHA. The deployed commit is also visible at https://nonoremorse32.github.io/Tilt-and-Roll/release.json . The game is playable on iPhone through the same usual link.
 
-If time expires at any stage, stop safely. The inbox commit, run log, artifact and candidate branch persist in GitHub. Next Chat session can check them and continue without repeating work. Chat-ready branches do not publish by themselves. The automated candidate job cannot edit main. Do not manually promote a failed or unreviewed candidate.
+If time expires at any stage, GitHub continues already-submitted authorized work independently. The inbox commit, run log, artifact and candidate branch persist in GitHub. Next Chat session can check them and continue without repeating work. Chat-ready branches do not publish by themselves. Only the explicitly authorized promote job can advance main; it never executes the changed source with write credentials. Never promote a failed candidate.
 
 ## Example request
 
@@ -22,6 +22,7 @@ Replace the example SHA and strings with values obtained from the actual reposit
   "schema": 1,
   "base": "0123456789012345678901234567890123456789",
   "title": "Tune daycare jump recharge and add a note",
+  "publish": true,
   "changes": [
     {
       "op": "replace",
@@ -44,12 +45,14 @@ Replace the example SHA and strings with values obtained from the actual reposit
 - Do not edit build, dependency, workflow, test or publishing code through this channel. Such changes need a separate reviewed development branch. Binary artwork, music and large restructuring also require the regular workflow. This deliberately avoids corrupting assets or silently weakening tests.
 - Don't embed real secrets in any request. This is a public repository.
 
+When changing the inbox workflow itself, update its copy on the chat-inbox branch as well as main; the push-triggered workflow is read from that branch. Leave the request untouched while installing workflow changes.
+
 ## Recovery
 
 Find the exact commit at https://github.com/Nonoremorse32/Tilt-and-Roll/actions . Open the matching run, then the failed step, and use its concrete message. A stale base means somebody has changed main; refresh source first. An ambiguous anchor means widen the exact snippet. A runtime failure means correct the implementation, not the test. A candidate branch is immutable in normal operation; submit a replacement instead of editing it manually. To roll back a bad release, create a revert commit from current main and publish normally; do not rewrite history.
 
 ## Why this saves time
 
-GitHub does the installation, full checkout, tests, builds, branch preparation and deployment. Chat only needs to inspect relevant source, provide exact edits, check the candidate and promote. The toolkit is intentionally not an autonomous game-design agent: it does not invent features, create art, or bypass ChatGPT limits. Full development is still best for substantial new systems; use this compact path for high-quality focused changes and checkpoint larger work.
+GitHub does the installation, full checkout, tests, builds, branch preparation and deployment. Chat only needs to inspect relevant source, provide exact edits and check the resulting deployment. The toolkit is intentionally not an autonomous game-design agent: it does not invent features, create art, or bypass ChatGPT limits. Full development is still best for substantial new systems; use this compact path for high-quality focused changes and checkpoint larger work.
 
 The game has a separate existing daycare preview. A Chat update preview artifact is a downloadable build, not a private hosted URL. No player saves are read by this workflow.
