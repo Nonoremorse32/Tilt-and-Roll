@@ -13,11 +13,13 @@ export function arrange(map,height){
  for(let n=0;n<count;n++){
   const i=chosen.splice(Math.floor(Math.random()*chosen.length),1)[0]
   const kind=kinds.splice(Math.floor(Math.random()*kinds.length),1)[0]
-  const obj=map.carts[4*i+1]
+  const zone=map.zones[i],inZone=map.carts.filter(c=>c.d>=zone.start&&c.d<zone.end&&!c.extra)
+  const obj=inZone.find(c=>c.kind!=='cart')||inZone[0]
+  if(!obj)continue
   obj.event=kind
   obj.kind=({stampede:'ball',spill:'pal',runaway:'cart',snow:'fluff',golden:'pal'})[kind]
   obj.home=obj.x=0
-  if(kind==='runaway')map.carts[i*4].kind='parcel'
+  if(kind==='runaway'){const other=inZone.find(c=>c!==obj&&c.kind==='cart');if(other)other.kind='parcel'}
   if(kind==='spill'||kind==='stampede'){
    for(let k of [-1,1])map.carts.push({...obj,x:k*.28,home:k*.28,d:obj.d+.7,extra:true})
   }
