@@ -1,3 +1,4 @@
+import {campaignAllowed} from './campaign.mjs'
 import * as T from 'three'
 import {carnivalRewards} from './furnishings.mjs'
 import {furniture,clear} from './dollhouse.mjs'
@@ -16,10 +17,8 @@ window.previewCarnivalRewards=()=>{
  select.onchange=()=>{i=Number(select.value);show()};d.querySelector('.prev').onclick=()=>{i=(i+39)%40;show()};d.querySelector('.next').onclick=()=>{i=(i+1)%40;show()};d.querySelector('.back').onclick=()=>d.close();d.onclose=()=>{cancelAnimationFrame(frame);if(model)clear(model);renderer.dispose();d.remove()};show()
 }
 window.frontDoor.start(()=>{
-const mission=/^#(mission|store)$/.test(location.hash),play=/^#(mission|store|test|trial[1-5])$/.test(location.hash)
-if(mission&&(history.state?.handoff?.phase!=='night'||!history.state?.handoff?.ticket))history.replaceState(history.state,'',location.pathname+location.search)
-const run=location.hash.match(/^#carnival-run([1-5])$/),s=history.state?.handoff
-if(run&&(!s?.records?.[4]||s.phase!=='night'||(+run[1]>1&&!s.carnivalRecords?.[+run[1]-2])))history.replaceState(history.state,'',location.pathname+location.search)
+const hash=location.hash,s=history.state?.handoff
+if(/^#(mission|store|carnival-run[1-5])$/.test(hash)&&!campaignAllowed(s,hash))history.replaceState(history.state,'',location.pathname+location.search)
 if(/^#carnival(?:-run)?5$/.test(location.hash))require('./pinball-boss.js')
 else if(/^#(mission|store|test|trial[1-5]|carnival(?:-run)?[1-4]?)$/.test(location.hash))require('./game.js')
 else require('./home.js')

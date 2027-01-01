@@ -1,12 +1,13 @@
-import {pieces,ids,perk,carryLimit} from './collection.mjs'
+import {pieces,ids,perk,carryLimit,bossIds} from './collection.mjs'
 export function packing(s){
  s.rack??=[[],[],[]]
  s.crates??=[]
  s.held??=null
 }
 export function capacity(s,id){
- if(!ids.includes(id)||id===28||s.held?.qty&&s.held.id!==id)return 0
- return Math.min(carryLimit(s)-(s.held?.qty||0),...pieces(s,id))
+ const a=pieces(s,id)
+ if(!ids.includes(id)||bossIds.includes(id)||!a||s.held?.qty&&s.held.id!==id)return 0
+ return Math.max(0,Math.min(carryLimit(s)-(s.held?.qty||0),...a))
 }
 export function sew(s,id,n){
  if(!Number.isInteger(n)||n<1||n>capacity(s,id))return false

@@ -1,3 +1,4 @@
+import {normalizeCampaign} from './campaign.mjs'
 import {normalizeCycle,isNight} from './day-cycle.mjs'
 import {department,rewardAvailable,furnitureBenefit,shopBenefits} from './furnishings.mjs'
 import {catalog,furniturePrices,buyFurniture,appeal,freshPlan,price as roomPrice} from './plan.mjs'
@@ -5,7 +6,7 @@ import {routes,unlocked} from './store.mjs'
 import {bossGift,starterShop,boxTier,openBox,assemble,price,ids,tiers,tier,labels,medals,odds,starters,present} from './collection.mjs'
 import {cast} from './plush.mjs'
 import {portrait,skin} from './skins.mjs'
-export const save=normalizeCycle(history.state?.handoff||starterShop())
+export const save=normalizeCampaign(normalizeCycle(history.state?.handoff||starterShop()))
 while(save.parts.length<16+1)save.parts.push(Array(6).fill(0))
 history.replaceState(null,'')
 window.frontDoor.bind(save)

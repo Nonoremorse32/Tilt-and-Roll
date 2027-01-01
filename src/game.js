@@ -12,7 +12,7 @@ let cleaner
 import {model} from './models.mjs'
 import {workshop,save,travel,persist,paused} from './shop.mjs'
 import {makeChallenge,challengeComplete,challengeStatus} from './run-challenges.mjs'
-import {rarity,bossGift,finishLevel,bonus,medals,tiers,present,hideGifts,odds,perk} from './collection.mjs'
+import {rarity,bossGift,finishLevel,bonus,medals,tiers,present,hideGifts,legendaryChance,perk} from './collection.mjs'
 let revive=false,flame=0,regen=30
 function speedFactor(){const x=dragFactor(clock-lastCart);return id===17||id===28?(1+x)/2:x}
 import {layout,routes,unlocked,belt} from './store.mjs'
@@ -273,7 +273,7 @@ function finish(won){
  }
  $('incoming').hidden=$('stitch').hidden=true
  if(shopping){
-  const progress=carnival?{...map.wallet,records:map.wallet.carnivalRecords??=[0,0,0,0],times:map.wallet.carnivalTimes??=[0,0,0,0]}:map.wallet
+  const progress=carnival?{...map.wallet,records:map.wallet.carnivalRecords??=[0,0,0,0,0],times:map.wallet.carnivalTimes??=[0,0,0,0,0]}:map.wallet
   const n=won?finishLevel(progress,map.level,clock,map.mission):0
   if(n)map.earned.push(...map.wallet.boxes.slice(-bonus[n]))
   const challengeWon=won&&challengeComplete(map.challenge,{clock,lost,stars,gifts:map.gifts.filter(g=>g.taken).length,cache:map.gifts.some(g=>g.cache&&g.taken)});if(challengeWon&&!practice&&!map.challenge.rewarded){map.challenge.rewarded=true;const box={rank:rarity(map.level,false,Math.random(),map.wallet,map.mission),mission:map.mission};map.wallet.boxes.push(box);map.earned.push(box)}
@@ -627,7 +627,7 @@ function step(dt){
   const p=focus()
   for(const g of map.gifts)if(!g.taken&&Math.hypot(g.x*width-p.x,g.d-dist+p.y)<(id===13?3.6:1.93)*(linked(powers,4,17)?2:1)*(1+.15*permanent(10))){
    window.plushAudio.fx('gift');g.taken=true
-   if(id===27&&g.rank<2&&Math.random()<odds[map.level-1]/(1-odds[map.level-1]))g.rank=2
+   if(id===27&&g.rank<2){const chance=legendaryChance(map.level,false,map.wallet,map.mission);if(Math.random()<chance/Math.max(Number.EPSILON,1-chance))g.rank=2}
    const extra=id===20&&Math.random()<.2
    for(let j=0;j<(extra?2:1);j++){
     const gift={rank:g.rank,mission:map.mission};map.wallet.boxes.push(gift);map.earned.push(gift);found++

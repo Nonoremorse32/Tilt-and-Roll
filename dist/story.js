@@ -157,11 +157,11 @@ window.openingDay = function({save,plan,commit,remember,walk,project,placed,laun
   function finish(){
     save.snugglesDone=true;active=false;clear();persist()
   }
-  function portal(){
+  function portal(missionOne=false){
     if(save.phase!=='night')return false
     if(data.firstNightPending(save))return firstNight()
     if(brief.open)return true
-    if(save.records?.[4])return carnivalMenu()
+    if(save.records?.[4]&&!missionOne)return carnivalMenu()
     clear()
     const routes=['Hug & Stitch','Cloud Works','Velvet Parade','Midnight Mail','One Last Hug']
     const tips=['Reach the finish line!','Watch the windsocks and steer against the fans.','Follow the lights past the swinging jewels.','Use the belts and watch for sorters.','Dodge shadows and outrun Poppy.']
@@ -209,9 +209,9 @@ window.openingDay = function({save,plan,commit,remember,walk,project,placed,laun
   }
   function carnivalMenu(){
     clear()
-    const names=['Carnival entrance','Arcade','Prize hall','Midnight midway','Jackpot Jack']
+    const names=['Cotton Candy Avenue','Clockwork Carousel','Splashmallow Boardwalk','Midnight Prize Arcade','Jackpot Jack']
     brief.innerHTML='<h2>Through the mirror</h2><button class="go" data-old>Mission 1 · Hug & Stitch</button><h3>Mission 2 · Sugarplum Carnival</h3>'+(!save.carnivalTicket?'<p>Purchase the carnival ticket for $100.</p><button data-buy '+(save.coins<100?'disabled':'')+'>Buy ticket · $100</button>':names.map((name,i)=>'<button data-run="'+(i+1)+'" '+(i&&!save.carnivalRecords?.[i-1]?'disabled':'')+'>'+name+'</button>').join(''))+'<button class="later">Back</button>'
-    brief.querySelector('[data-old]').onclick=()=>{brief.close();launch(1)}
+    brief.querySelector('[data-old]').onclick=()=>{brief.close();portal(true)}
     const buy=brief.querySelector('[data-buy]')
     if(buy)buy.onclick=()=>{if(save.coins<100||save.carnivalTicket)return;save.coins-=100;save.carnivalTicket=true;persist();brief.close();story('carnival')}
     brief.querySelectorAll('[data-run]').forEach(b=>b.onclick=()=>{brief.close();launch('carnival-run'+b.dataset.run)})
@@ -283,6 +283,7 @@ window.openingDay = function({save,plan,commit,remember,walk,project,placed,laun
     const p=plan(), find=t=>p.items.find(i=>i.type===t), stocked=save.rack.some(a=>a.length), enough=save.ticket||save.coins>=25
     const key=k=>'#till [data-key="'+k+'"]'
     if(till.open){
+      if(till.matches('.orders'))return clear()
       if(till.matches('.bench')){
         if($('.sew'))return say('Stitching','One last stitch. Hold still, little toes!')
         const make=$(key('make'))
@@ -290,7 +291,7 @@ window.openingDay = function({save,plan,commit,remember,walk,project,placed,laun
           if(save.held?.qty)return say('Stock first','Take your box to the plush shelf before sewing another animal.',key('close'))
           return say('Choose a plush','Choose Biscuit, Pip or Mochi with enough parts. You start with three sets of each.')
         }
-        return say('Sew','Choose a plush. Use + to sew up to three at once, then tap Sew to fill your box.',key('make'))
+        return say('Sew','Choose a plush. Use + to choose how many to sew, then tap Sew to fill your box.',key('make'))
       }
       if(till.matches('.shelf')){
         if(!save.held?.qty)return say('Stock','All tucked in! Tap Done.',key('close'))

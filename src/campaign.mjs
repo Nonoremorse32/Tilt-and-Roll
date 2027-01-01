@@ -1,0 +1,3 @@
+export function carnivalUnlocked(s){return !!(s?.carnivalTicket||s?.carnivalRecords?.some(n=>Number.isFinite(n)&&n>0))}
+export function normalizeCampaign(s){if(carnivalUnlocked(s))s.carnivalTicket=true;for(const key of ['carnivalRecords','carnivalTimes'])if(Array.isArray(s[key]))for(let i=0;i<5;i++)if(!Number.isFinite(s[key][i]))s[key][i]=0;return s}
+export function campaignAllowed(s,hash){if(s?.phase!=='night')return false;if(/^#(mission|store)$/.test(hash))return !!s.ticket;const m=hash.match(/^#carnival-run([1-5])$/);return !!(m&&s.records?.[4]&&carnivalUnlocked(s)&&(+m[1]===1||s.carnivalRecords?.[+m[1]-2]))}

@@ -29,7 +29,7 @@ const icon=name=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+icons[n
 const btn=(id,symbol,label='',title=label)=>'<button id="'+id+'" aria-label="'+title+'">'+icon(symbol)+label+'</button>'
 ui.innerHTML='<div class="hud">'+btn('drawer','menu','','Menu')+'<div class="brand"><small id="phase" role="status"></small>Hug & Stitch</div><span id="money">'+icon('bag')+'<b></b></span></div><div id="napCurtain" aria-live="polite"></div><div id="handles"></div><div class="tools">'+btn('center','focus','','Center view')+btn('plus','plus','','Zoom in')+btn('minus','minus','','Zoom out')+btn('undo','undo','','Undo layout change')+'</div><div id="guide"></div><div id="action"></div><div id="dock"><div id="playbar">'+btn('animals','bag','Collection')+btn('build','hammer','Build')+'</div><div id="tray"><div id="tabs"><button>Rooms</button><button>Furniture</button><button>Decor</button><button>Outside</button>'+btn('done','check','Done')+'</div><div id="stock"></div></div></div>'
 const launch=(n=0)=>{
- if(n){if(store.occupied())return hint('Finish serving your current customers first');persist();return travel(typeof n==='string'&&n.startsWith('carnival')?'#'+n:n==='test'?'#test':'#trial'+n)}
+ if(n){if(store.occupied())return hint('Finish serving your current customers first');if(typeof n==='string'&&n.startsWith('carnival-run')&&(!isNight(save)||!save.carnivalTicket))return hint('Buy the carnival ticket at the mirror before entering');persist();return travel(typeof n==='string'&&n.startsWith('carnival')?'#'+n:n==='test'?'#test':'#trial'+n)}
  if(!isNight(save)||store.occupied())return hint('Missions are only available after closing at night')
  persist();travel(n==='test'?'#test':n?'#trial'+n:'#mission')
 }

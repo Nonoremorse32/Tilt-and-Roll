@@ -27,8 +27,9 @@ export const medal=t=>t<=105?3:t<=165?2:1
 export const upgradeLevel=(s,level)=>Math.max(0,Math.min(5,s?.missionLuck?.[level-1]??(level===1?Math.max(0,...(s?.lootUpgrades||[])):0)))
 export const upgradeCost=(s,level)=>Math.round([100,250,600,1500,3500][upgradeLevel(s,level)]*Math.pow(2,level-1))
 export function buyLootUpgrade(s,level){if(!Number.isInteger(level)||level<1||level>5||upgradeLevel(s,level)>=5||s.coins<upgradeCost(s,level))return false;const cost=upgradeCost(s,level);const next=upgradeLevel(s,level)+1;s.missionLuck??=[upgradeLevel(s,1),0,0,0,0];s.missionLuck[level-1]=next;s.coins-=cost;return true}
+export const legendaryChance=(level,fox=false,s,mission=1)=>Math.min(1,(odds[level-1]||0)*(fox?2:1)*(1+upgradeLevel(s,mission)*.1))
 export function rarity(level,fox=false,r=Math.random(),s,mission=1){
- const boost=upgradeLevel(s,mission),chance=odds[level-1]*(fox?2:1)*(1+boost*.1)
+ const boost=upgradeLevel(s,mission),chance=legendaryChance(level,fox,s,mission)
  return r<chance?2:r<chance+[.12,.17,.22,.27,.32][level-1]*(1+boost*.1)?1:0
 }
 export function fresh(){
@@ -41,8 +42,8 @@ export function bossGift(s,id=28){
 }
 export function finishLevel(s,level,t,mission=1){
  const n=medal(t),i=level-1
- s.records[i]=Math.max(s.records[i],n)
- s.times[i]=Math.min(s.times[i]||Infinity,t)
+ s.records[i]=Math.max(Number.isFinite(s.records[i])?s.records[i]:0,n)
+ s.times[i]=Math.min(Number.isFinite(s.times[i])&&s.times[i]>0?s.times[i]:Infinity,t)
  for(let k=0;k<bonus[n];k++)s.boxes.push({rank:rarity(level,false,Math.random(),s,mission),mission})
  return n
 }
@@ -59,7 +60,7 @@ export function openBox(s,index=0){
  const j=missing.length&&Math.random()<.7+.06*perk(s,11,gift.mission||1)?missing[Math.floor(Math.random()*missing.length)]:Math.floor(Math.random()*6)
  a[j]++
  const rewards=[[i+13,j]]
- for(let k=0,count=2+(Math.random()<.1*perk(s,9,gift.mission||1)?1:0);k<count;k++){const n=k===0||Math.random()<.55?i:rank*5+Math.floor(Math.random()*5),p=s.parts[n],missing=p.flatMap((v,l)=>v?[]:[l]),l=missing.length&&Math.random()<.7?missing[Math.floor(Math.random()*missing.length)]:Math.floor(Math.random()*6);p[l]++;rewards.push([n+13,l])}
+ for(let k=0,count=2+(Math.random()<.1*perk(s,9,gift.mission||1)?1:0);k<count;k++){const n=k===0||Math.random()<.55?i:rank*5+Math.floor(Math.random()*5),p=s.parts[n],missing=p.flatMap((v,l)=>v?[]:[l]),l=missing.length&&Math.random()<.7+.06*perk(s,11,gift.mission||1)?missing[Math.floor(Math.random()*missing.length)]:Math.floor(Math.random()*6);p[l]++;rewards.push([n+13,l])}
  return [i+13,j,rewards]
 }
 export function price(s,id,mission=1){
