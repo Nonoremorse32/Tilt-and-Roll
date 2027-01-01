@@ -131,6 +131,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           ref: ${{ needs.ready.outputs.candidate }}
+          fetch-depth: 2
           persist-credentials: true
       - name: Fast-forward main to the exact tested commit
         env:
