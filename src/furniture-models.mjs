@@ -1,3 +1,4 @@
+import {polishedCarnival} from './carnival-polish.mjs'
 import {jackpotModel} from './jackpot-furniture.mjs'
 import * as THREE from 'three'
 
@@ -205,58 +206,7 @@ export function detailed(g,t,H){
  const stem=(x,y,z,ht,col=G)=>{c(x,y+ht/2,z,.035,ht,col);e(x+.13,y+ht*.4,z,.17,.075,.08,col).rotation.z=.5}
  const feet=(w,d,y=.17)=>{for(const x of [-w/2+.13,w/2-.13])for(const z of [-d/2+.13,d/2-.13]){b(x,y+.012,z,.19,y*2+.04,.20,A);b(x,.055,z,.24,.12,.24,C)}}
 
- if(t.startsWith('fair_')){
- const id=t.slice(5),gold=0xe6b65d,plum=0x80598f,cream=0xffe7bc,pink=0xe78aa8,mint=0x8bd3bd,blue=0x8fa9d9
- g.userData.fairComponents=fairFurnitureComponents[id]||[]
- const stripe=(y,w,h,d)=>{b(0,y,0,w,h,d,cream);for(let j=0;j<7;j++)b((j-3)*w/7,y,d/2+.012,w/14,h,.035,j%2?pink:plum)}
- const base=(w=1.6,d=.9)=>{b(0,.075,0,w,.15,d,0x583246);b(0,.17,0,w*.97,.09,d*.97,plum);b(0,.23,0,w,.045,d,gold);b(0,.27,0,w*.94,.065,d*.94,cream);for(const x of [-w*.35,w*.35])e(x,.15,d*.49,.055,.055,.025,gold)}
- const pole=(x,z,h=1.7)=>c(x,h/2+.25,z,.045,h,gold)
- const jewel=(x,y,z,col=gold)=>star(g,x,y,z,.19,col)
- const canopy=(y=2,w=1.8)=>{const R=w/2;for(let j=0;j<12;j++){const p=[],idx=[];for(let k=0;k<=8;k++)for(let l=0;l<=8;l++){const u=k/8,a=(j+l/8)*Math.PI/6,rad=R*u,ht=y+.55*Math.pow(1-u,1.4)+.045*Math.sin(l/8*Math.PI)*u;p.push(rad*Math.cos(a),ht,rad*Math.sin(a))}for(let k=0;k<8;k++)for(let l=0;l<8;l++){const i=k*9+l;idx.push(i,i+9,i+1,i+1,i+9,i+10)}const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(p,3));geo.setIndex(idx);geo.computeVertexNormals();g.add(new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:j%2?pink:cream,side:THREE.DoubleSide})));const a=(j+.5)*Math.PI/6;e(R*Math.cos(a),y-.045,R*Math.sin(a),.13,.12,.13,gold)}const trim=r(0,y,0,R,.035,gold);trim.rotation.x=Math.PI/2;e(0,y+.61,0,.10,.13,.10,gold);star(g,0,y+.78,0,.18,gold)}
- const wheels=()=>{for(const x of [-.65,.65])for(const z of [-.49,.49]){r(x,.26,z,.22,.045,plum);r(x,.26,z,.18,.022,gold);for(let j=0;j<8;j++){const a=j*Math.PI/4;rod([x,.26,z],[x+.18*Math.cos(a),.26+.18*Math.sin(a),z],.012,gold)}e(x,.26,z,.075,.075,.05,cream)}}
- const cart=(col)=>{base(1.65,.85);stripe(.67,1.5,.75,.78);b(0,1.08,0,1.72,.12,1, col);wheels()}
- const cabinet=(col)=>{base(1.4,.8);b(0,1.02,0,1.3,1.45,.7,col);b(0,1.76,0,1.48,.15,.83,gold);for(let j=0;j<3;j++)b(0,.55+j*.43,.37,1.15,.035,.08,cream)}
- const candy=(x,y,z,col)=>{c(x,y-.25,z,.025,.5,cream);let o=c(x,y,z,.18,.07,col);o.rotation.x=Math.PI/2;let q=r(x,y,z+.045,.10,.025,cream);q.rotation.x=0}
- const seat=(w,col)=>{for(const x of [-w*.37,w*.37])for(const z of [-.31,.31]){e(x,.13,z,.095,.14,.095,gold)}b(0,.28,0,w,.18,.87,plum);b(0,.40,0,w*.97,.10,.88,gold);b(0,.56,0,w,.25,.85,col);b(0,.94,-.32,w,.72,.23,col);for(let j=0;j<Math.ceil(w*5);j++){const x=-w*.42+j*w*.84/Math.max(1,Math.ceil(w*5)-1);e(x,.98,-.18,.025,.025,.018,gold)}for(const x of [-w/2+.12,w/2-.12]){b(x,.72,0,.20,.45,.8,cream);e(x,.89,.31,.105,.10,.11,col)}}
- switch(id){
- case 'carousel': c(0,.16,0,1.18,.3,plum);c(0,.34,0,1.12,.09,gold);pole(0,0,2);canopy(2.15,2.5);for(let j=0;j<4;j++){let a=j*Math.PI/2,x=.76*Math.cos(a),z=.76*Math.sin(a);pole(x,z,1.65);const horse=group(g,x,.72,z);horse.rotation.y=-a;ball(horse,0,.13,0,.26,.17,.14,mint);ball(horse,.19,.29,0,.12,.21,.11,cream);ball(horse,.29,.39,0,.15,.10,.10,cream);ball(horse,.38,.35,0,.09,.065,.08,pink);for(const k of [-1,1]){ball(horse,.24,.51,k*.07,.045,.13,.045,cream);ball(horse,.30,.41,k*.09,.025,.025,.012,plum);for(const l of [-1,1])ball(horse,l*.16,-.04,k*.09,.045,.16,.045,cream)}box(horse,-.02,.29,0,.22,.08,.29,pink,true);ball(horse,-.28,.12,0,.08,.18,.08,gold)}break
- case 'wheel':base(2.5,1.1);for(let x of [-.65,.65])rod([x,.3,0],[0,1.65,0],.07,plum);r(0,1.65,0,1.03,.045,gold);r(0,1.65,-.18,1.03,.045,gold);rod([0,1.65,.04],[0,1.65,-.18],.09,plum);e(0,1.65,.04,.19,.19,.11,plum);for(let j=0;j<8;j++){let a=j*Math.PI/4,x=Math.cos(a),y=1.65+Math.sin(a);rod([0,1.65,.04],[x,y,.08],.035,cream);rod([x,y-.32,.08],[x,y+.32,.08],.028,gold);b(x,y-.12,.08,.34,.24,.3,j%2?pink:mint);b(x,y-.02,-.06,.34,.28,.055,cream);for(const k of [-1,1]){rod([x+k*.15,y-.12,.21],[x+k*.15,y+.15,.21],.018,gold)}b(x,y+.15,.08,.39,.07,.34,gold)}break
- case 'tent':base(2.4,2.4);for(let x of [-.95,.95])for(let z of [-.95,.95])pole(x,z,1.7);canopy(2.1,2.6);for(let x of [-.9,.9])b(x,1,0,.14,1.5,1.9,pink);break
- case 'booth':case 'prize':base(2.5,1.25);stripe(.65,2.3,.75,1.1);for(let x of [-1.05,1.05])pole(x,-.45,1.8);b(0,1.8,-.48,2.3,1.1,.12,plum);canopy(2.3,2.5);if(id==='booth'){for(let j=0;j<5;j++){const x=(j-2)*.4;rod([x,.74,.32],[x,1.12,0],.04,gold);c(x,1.12,0,.08,.36,mint);c(x,1.32,0,.095,.035,gold);rod([x,1.32,0],[x,1.42,.02],.018,cream);e(x,1.42,.02,.025,.025,.025,cream)}for(let j=0;j<7;j++){const ring=r((j%3-1)*.33,.75+(j%2)*.045,.32+(j%2)*.06,.09+(j%4)*.012,.018,j%2?pink:cream);ring.rotation.x=Math.PI/2};b(0,.65,.32,2.12,.18,.46,cream)}else{for(let j=0;j<5;j++)teddy(g,(j-2)*.4,1.15,-.25,.27,pink)}break
- case 'duck':base(2.3,1.6);b(0,.42,0,2.1,.1,1.4,blue);for(let j=0;j<5;j++){let x=(j-2)*.38,z=j%2?.35:-.35;e(x,.48,z,.32,.23,.25,gold);e(x+.12,.66,z,.19,.19,.19,gold);e(x+.24,.65,z,.12,.06,.08,pink)}break
- case 'hammer':base(.85,.8);b(0,1.3,0,.22,2,.22,plum);for(let j=0;j<8;j++)b(0,.55+j*.19,.14,.18,.06,.05,j%2?pink:gold);e(0,2.4,0,.43,.28,.4,gold);rod([-.35,.3,.3],[.3,.65,.3],.05,cream);b(.35,.7,.3,.35,.2,.25,pink);break
- case 'pinball':case 'skeeball':base(1.55,1.8);b(0,.65,0,1.4,.55,1.65,plum);let deck=b(0,1,0,1.25,.12,1.55,mint);deck.rotation.x=-.15;b(0,1.55,-.7,1.4,.9,.18,pink);for(let j=0;j<5;j++){let x=(j%3-1)*.34,z=Math.floor(j/3)*.4-.25;if(id==='pinball')c(x,1.15,z,.12,.18,gold);else{let o=r(x,1.12,z,.12,.03,gold);o.rotation.x=Math.PI/2}}jewel(0,1.65,-.58);if(id==='pinball'){for(const x of [-.46,.46]){const flipper=b(x,1.18,.43,.38,.09,.12,pink);flipper.rotation.y=x>0?-.28:.28};rod([.58,.82,-.55],[.58,1.15,-.55],.055,cream);c(.58,.88,-.55,.065,.28,gold);b(.58,1.22,-.55,.12,.12,.12,cream);for(const x of [-.58,.58])rod([x,.22,.58],[x,.65,.58],.07,plum)}else{for(let j=0;j<3;j++){const lane=r((j-1)*.38,1.12,.55,.22,.025,j%2?pink:gold);lane.rotation.x=Math.PI/2};rod([-.64,.82,.68],[.64,.82,.68],.07,cream)}break
- case 'fortune':case 'ticket':cabinet(plum);b(0,1.15,.38,1.1,.7,.06,blue);if(id==='fortune'){e(0,1.08,.45,.42,.45,.25,cream);e(0,.84,.55,.25,.25,.25,mint)}else{for(let j=0;j<4;j++)b(0,1.35-j*.13,.43,.7,.06,.05,cream)}canopy(2,1.5);break
- case 'bumper':base(1.5,1.4);e(0,.5,0,1.5,.55,1.3,pink);b(0,.8,-.2,.65,.5,.5,plum);c(0,.9,.25,.05,.45,gold);r(0,1.15,.25,.19,.04,cream);e(-.3,.8,.55,.2,.18,.1,cream);e(.3,.8,.55,.2,.18,.1,cream);break
- case 'popcorn':cart(pink);for(let x of [-.55,.55])pole(x,0,1.3);b(0,1.95,0,1.4,.15,.85,pink);for(const x of [-.64,.64])b(x,1.35,0,.025,.82,.78,blue);b(0,1.35,-.39,1.28,.82,.025,blue);for(let j=0;j<24;j++){const x=(j%6-2.5)*.18,z=(j%3-1)*.12;e(x,1.12+Math.floor(j/6)*.09,z,.16,.15,.16,cream)}c(0,1.05,0,.42,.38,0x59404a);c(0,1.33,0,.48,.09,gold);for(let j=0;j<8;j++){const a=j*Math.PI/4;e(.40*Math.cos(a),1.30,.40*Math.sin(a),.10,.10,.10,pink)}rod([.42,1.08,.36],[.75,1.40,.36],.035,cream);b(.79,1.43,.36,.26,.08,.18,cream);break
- case 'candy':cart(mint);c(0,1.15,0,.48,.16,gold);for(let j=0;j<5;j++){let x=(j-2)*.24;c(x,1.43,0,.025,.6,cream);e(x,1.77,0,.34,.48,.32,j%2?blue:pink)}break
- case 'balloon':base(.7,.7);for(let j=0;j<7;j++){let x=(j%3-1)*.23,y=1.35+Math.floor(j/3)*.35;rod([0,.3,0],[x,y,0],.012,cream);e(x,y,0,.3,.4,.3,[pink,mint,blue,gold][j%4])}break
- case 'lollipop':base(.7,.7);for(let j=0;j<5;j++)candy((j%3-1)*.22,.85+Math.floor(j/3)*.42,0,j%2?mint:pink);break
- case 'pretzel':case 'lemon':case 'icecream':cart(id==='lemon'?mint:pink);for(let j=0;j<3;j++){let x=(j-1)*.44;if(id==='pretzel'){r(x,1.4,0,.2,.07,gold);r(x-.08,1.4,.02,.09,.035,cream);r(x+.08,1.4,.02,.09,.035,cream)}else if(id==='lemon'){e(x,1.3,0,.32,.32,.3,gold);c(x,1.55,0,.035,.3,cream)}else{c(x,1.3,0,.12,.35,gold);e(x,1.56,0,.32,.3,.32,j%2?mint:pink)}}break
- case 'capsule':base(.75,.75);c(0,.65,0,.32,.75,plum);e(0,1.3,0,.73,.75,.73,blue);for(let j=0;j<7;j++)e(Math.cos(j)*.23,1.25+Math.sin(j)*.22,.29,.15,.15,.12,j%2?pink:gold);c(0,1.73,0,.32,.12,gold);break
- case 'moonseat':seat(1.5,blue);for(let j=0;j<9;j++){let a=-1.1+j*.37;e(.55*Math.cos(a)-.35,.95+.55*Math.sin(a),-.35,.38,.38,.22,gold)}break
- case 'ticketsofa':seat(2.5,pink);for(let j=0;j<7;j++)e((j-3)*.33,1.18,-.19,.12,.12,.08,cream);break
- case 'candybed':base(2.2,2.5);b(0,.5,0,2.1,.35,2.4,cream);b(0,.8,.35,2.05,.2,1.55,pink);for(let j=0;j<6;j++)b((j-2.5)*.33,.92,.35,.15,.04,1.5,cream);b(0,1,-1.05,2.2,1.2,.2,plum);jewel(0,1.4,-.91);break
- case 'drumtable':c(0,.48,0,.68,.85,plum);for(let j=0;j<10;j++){let a=j*Math.PI/5;rod([.67*Math.cos(a),.12,.67*Math.sin(a)],[.67*Math.cos(a+.3),.86,.67*Math.sin(a+.3)],.035,gold)}c(0,.95,0,.75,.12,cream);break
- case 'teacup':c(0,.15,0,.78,.14,gold);e(0,.55,0,1.3,.75,1.3,pink);c(0,.75,0,.48,.13,cream);r(.68,.6,0,.3,.08,gold);break
- case 'bowchair':seat(.8,plum);e(-.23,1.4,-.25,.42,.25,.18,pink);e(.23,1.4,-.25,.42,.25,.18,pink);e(0,1.4,-.1,.2,.2,.18,gold);break
- case 'starcab':cabinet(blue);for(let j=0;j<3;j++)jewel(0,.55+j*.43,.43);break
- case 'circusdesk':base(1.7,.85);stripe(.65,1.55,.7,.75);b(0,1.05,0,1.8,.12,1,cream);jewel(0,.7,.43);break
- case 'cloudbench':base(2.5,.8);for(let j=0;j<5;j++)e((j-2)*.45,.65,-.1,.65,.65,.65,j%2?cream:blue);b(0,.48,.12,2.3,.2,.7,pink);break
- case 'cushion':c(0,.32,0,.43,.55,pink);for(let j=0;j<8;j++){let a=j*Math.PI/4;rod([0,.61,0],[.38*Math.cos(a),.61,.38*Math.sin(a)],.035,cream)}break
- case 'arch':base(2.7,.65);for(let x of [-1.05,1.05]){c(x,1.05,0,.14,1.8,plum);for(let j=0;j<5;j++)c(x,.4+j*.3,0,.15,.12,cream)}for(let j=0;j<13;j++){let a=j*Math.PI/12;e(1.05*Math.cos(a),1.85+1.05*Math.sin(a),0,.3,.3,.28,j%2?pink:cream)}jewel(0,3,0);break
- case 'lamppost':base(.6,.6);pole(0,0,2);e(0,2.25,0,.22,.24,.22,cream);for(let j=0;j<6;j++){let a=j*Math.PI/3;rod([.17*Math.cos(a),2.04,.17*Math.sin(a)],[.17*Math.cos(a),2.46,.17*Math.sin(a)],.025,plum)}c(0,2.02,0,.42,.09,gold);canopy(2.48,.65);break
- case 'flags':base(2.5,.5);for(let x of [-1,1])pole(x,0,1.9);for(let j=0;j<7;j++){let x=(j-3)*.29,y=1.9-.3*(1-Math.abs(x));rod([x-.14,y,0],[x+.14,y,0],.018,gold);let o=b(x,y-.14,0,.23,.26,.035,j%2?pink:mint);o.rotation.z=.15*Math.sign(x)}break
- case 'clock':base(.65,.65);c(0,.75,0,.13,1.2,plum);let dial=c(0,1.5,0,.43,.13,cream);dial.rotation.x=Math.PI/2;rod([0,1.5,.1],[0,1.78,.1],.025,plum);rod([0,1.5,.1],[.2,1.42,.1],.025,plum);for(let j=0;j<12;j++){let a=j*Math.PI/6;e(.18*Math.cos(a),1.5+.18*Math.sin(a),.09,.014,.014,.014,plum)}break
- case 'trophy':base(.65,.65);c(0,.65,0,.12,.75,gold);e(0,1.13,0,.65,.65,.5,gold);for(let x of [-.36,.36])r(x,1.12,0,.2,.055,gold);jewel(0,1.2,.3,cream);break
- case 'mask':base(.65,.65);pole(0,0,1.3);e(0,1.45,0,.8,.42,.17,plum);for(let x of [-.2,.2])e(x,1.48,.1,.19,.12,.05,cream);jewel(0,1.68,0);break
- case 'music':c(0,.2,0,.4,.35,plum);pole(0,0,.8);canopy(1.2,.8);for(let j=0;j<3;j++){let a=j*2.094;e(.26*Math.cos(a),.65,.26*Math.sin(a),.25,.22,.2,pink)}break
- case 'star':base(.65,.65);rod([0,.3,0],[.1,1.15,0],.055,gold);star(g,.1,1.35,0,.5,gold);for(let j=0;j<3;j++)jewel(-.3+j*.25,.65+j*.2,0,pink);break
- case 'candyplant':pot(0,0,0,.34,.45,plum);for(let j=0;j<5;j++){let x=(j-2)*.14;stem(x,.45,0,.45+j%2*.2);f(x,.9+j%2*.2,0,.22,j%2?mint:pink)}break
- case 'moon':base(.6,.6);pole(0,0,1.6);const crescent=new THREE.Shape();crescent.absarc(0,0,.28,Math.PI*.35,Math.PI*1.65,false);crescent.quadraticCurveTo(-.06,0,.127,.25);crescent.closePath();sculpt(softExtrude(crescent,.07,.025),0,1.47,.06,1,1,1,gold);rod([-.4,1.8,0],[.4,1.8,0],.035,gold);for(let j=0;j<3;j++){let x=(j-1)*.28;rod([x,1.8,0],[x,1.25-j%2*.2,0],.012,cream);jewel(x,1.15-j%2*.2,0,j%2?pink:gold)}break
- }
- return true
- }
+ if(t.startsWith('fair_')){g.userData.fairComponents=fairFurnitureComponents[t.slice(5)]||[];return polishedCarnival(g,t,H)}
  const face=(x,y,z,s,col=D)=>{for(const k of [-1,1]){e(x+k*s*.25,y,z,s*.075,s*.10,s*.045,col);e(x+k*s*.39,y-s*.16,z,s*.10,s*.055,s*.035,P)}e(x,y-s*.13,z,s*.07,s*.045,s*.04,col)}
  const heart=(x,y,z,s,col=P)=>sculpt(heartGeo,x,y,z,s*.61,s*.63,s*.70,col)
  const ear=(x,y,z,s,col=C)=>{e(x,y,z,s*.20,s*.43,s*.15,col);e(x,y,z+s*.118,s*.118,s*.30,s*.052,P)}
