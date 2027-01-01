@@ -1,8 +1,8 @@
 // Stars are a wallet balance, never a shield or a score-based random prize.
-export const STAR_GIFT_COST=20
+export const STAR_GIFT_COSTS=[15,25,50]
 export const starBalance=s=>Math.max(0,Math.floor(Number(s.starCoins)||0))
 export function bankStars(s,n){s.starCoins=starBalance(s)+Math.max(0,Math.floor(n));return s.starCoins}
-export function buyStarGift(s,gift){if(starBalance(s)<STAR_GIFT_COST)return false;s.starCoins=starBalance(s)-STAR_GIFT_COST;s.boxes.push(gift);return true}
+export function buyStarGift(s,gift){const cost=STAR_GIFT_COSTS[gift?.rank];if(!Number.isInteger(gift?.rank)||!cost||![1,2].includes(gift.mission)||starBalance(s)<cost)return false;s.starCoins=starBalance(s)-cost;s.boxes.push({rank:gift.rank,mission:gift.mission});return true}
 // Use open lanes between obstacles, spaced from other pickups and from the rails.
 export function addRunPickups(map,r=Math.random){
  const lanes=[-.28,-.14,0,.14,.28],occupied=[...map.items,...(map.gifts||[]),...(map.stars||[])]

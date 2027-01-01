@@ -38,7 +38,8 @@ export function titlePhysics(initialWidth=menuWidth,initialHeight=menuHeight){
  }
  const ball=world.createDynamicBody({position:Vec2(0,-height/2+3),linearDamping:.10,angularDamping:.25,bullet:true})
  ball.createFixture(Circle(.57),{density:.7,restitution:.86,friction:.18})
- let grip=null,letters=[],holds=new Map(),cooldowns=new Map(),clock=0,ballCooldown=0
+ let grip=null,letters=[],holds=new Map(),cooldowns=new Map(),clock=0,ballCooldown=0,events=[]
+ const effect=(kind,x,y)=>{events.push({kind,x,y,t:clock});if(events.length>16)events.shift()}
  const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)}
  const angleDelta=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a))
  function rag(d,delay=.65){
@@ -64,29 +65,31 @@ export function titlePhysics(initialWidth=menuWidth,initialHeight=menuHeight){
  function choose(d){
   const other=dolls.filter(v=>v!==d&&v.mode==='stand').sort((a,b)=>Math.hypot(a.x-d.x,a.y-d.y)-Math.hypot(b.x-d.x,b.y-d.y))[0]
   const bp=ball.getPosition(),r=Math.random()
-  // More wandering than posing, with character-specific little habits.
-  d.act=r<.48?'walk':r<.61?'ball':r<.72?'dance':r<.82?'greet':r<.90?'hop':r<.95&&letters.length?'letter':d.id===3?'nap':'sit'
-  if(d.id===3&&r>.81)d.act='nap';if(d.id===1&&r>.80&&r<.90)d.act='hop'
-  d.actTime=d.act==='walk'?4+Math.random()*3:d.act==='ball'?4:d.act==='letter'?5:d.act==='nap'?2.5+Math.random()*2:d.act==='dance'?1.8+Math.random()*1.5:1.75+Math.random()*1.2
-  d.duration=d.actTime;d.kicked=false;d.letter=null
+  // Individual personalities plus short, reciprocal social actions.
+  d.act=r<.38?'walk':r<.53?'ball':r<.64?'greet':r<.74?'tag':r<.81?'dance':r<.88?'letter':r<.94?'stretch':d.id===3?'nap':'hop'
+  if(d.id===3&&r>.78)d.act='nap';if(d.id===1&&r>.79&&r<.94)d.act=letters.length&&r<.87?'letter':'hop'
+  if(d.act==='letter'&&!letters.length)d.act='walk'
+  if(d.reaction){d.act=d.reaction;d.reaction=null}
+  d.actTime=d.act==='walk'?4+Math.random()*3:d.act==='ball'?5:d.act==='letter'?5:d.act==='tag'?4:d.act==='nap'?3+Math.random()*3:d.act==='dance'?2+Math.random()*2:d.act==='tickle'?1.7:1.9+Math.random()*1.4
+  d.duration=d.actTime;d.kicked=false;d.letter=null;d.friend=other;d.greeted=false
   const aim={x:(Math.random()*2-1)*bx(),y:minY()+Math.random()*(maxY()-minY())}
   if(d.act==='ball'){aim.x=bp.x;aim.y=bp.y+1.2}
-  if(d.act==='greet'&&other){const dx=d.x-other.x,dy=d.y-other.y,len=Math.hypot(dx,dy)||1;aim.x=other.x+dx/len*3.2;aim.y=other.y+dy/len*3.2}
+  if(['greet','tag'].includes(d.act)&&other){const dx=d.x-other.x,dy=d.y-other.y,len=Math.hypot(dx,dy)||1;aim.x=other.x+dx/len*3.45;aim.y=other.y+dy/len*3.45}
   if(d.act==='letter'){d.letter=letters[Math.floor(Math.random()*letters.length)];aim.x=d.letter.x;aim.y=d.letter.y-.7}
   d.goalX=cap(aim.x,bx());d.goalY=clipY(aim.y);d.blocked=0
  }
  function pose(d,dt){
   const rootY=d.y
-  let a=d.act,walk=Math.hypot(d.vx,d.vy)>.18,dance=a==='dance',hop=a==='hop',nap=a==='nap'||a==='sit',greet=a==='greet'&&!walk,ballPlay=a==='ball'&&!walk
+  let a=d.act,walk=Math.hypot(d.vx,d.vy)>.18,dance=a==='dance',hop=a==='hop'||a==='tickle',nap=a==='nap'||a==='sit',greet=['greet','tag','wave'].includes(a)&&!walk,ballPlay=a==='ball'&&!walk,stretch=a==='stretch'
   d.phase+=dt*(walk?7.8:dance?9.4:4.5)
   const phase=d.phase,progress=1-d.actTime/Math.max(.01,d.duration||1)
-  const bounce=d.mode==='recover'?-.32*Math.sin(Math.PI*ease(d.recover/.8)):walk?.10*Math.abs(Math.sin(phase)):dance?.16*Math.abs(Math.sin(phase)):hop?.75*Math.max(0,Math.sin(progress*Math.PI*2)):nap?-.40:0
-  const lean=d.mode==='recover'?.24*d.dir*Math.sin(Math.PI*ease(d.recover/.8)):walk?-d.dir*.09+.045*Math.sin(phase):dance?.17*Math.sin(phase*.6):nap?.19*d.dir:.04*Math.sin(clock*2+d.id)
-  const head=(nap?.16:ballPlay?-.19:0)*d.dir+.07*Math.sin(phase*.65)
+  const bounce=d.mode==='recover'?-.32*Math.sin(Math.PI*ease(d.recover/.8)):walk?.10*Math.abs(Math.sin(phase)):dance?.16*Math.abs(Math.sin(phase)):hop?.75*Math.max(0,Math.sin(progress*Math.PI*2)):nap?-.40+.045*Math.sin(phase*.4):stretch?.14*Math.sin(Math.PI*progress):0
+  const lean=d.mode==='recover'?.24*d.dir*Math.sin(Math.PI*ease(d.recover/.8)):walk?-d.dir*.09+.045*Math.sin(phase):dance?.17*Math.sin(phase*.6):nap?.19*d.dir:stretch?.12*Math.sin(phase):.04*Math.sin(clock*2+d.id)
+  const head=(nap?.16:ballPlay?-.19:stretch?-.16:0)*d.dir+.07*Math.sin(phase*.65)
   const leftLeg=walk?.48*Math.sin(phase):dance?.23*Math.sin(phase):nap?-.48:hop?-.23*Math.sin(progress*Math.PI*2):0
   const rightLeg=walk?-.48*Math.sin(phase):dance?-.23*Math.sin(phase):nap?.48:hop?.23*Math.sin(progress*Math.PI*2):0
   const arm=walk?.38*Math.sin(phase):dance?.75*Math.sin(phase):0
-  const rel=[0,head,-arm+(greet?-.85-.32*Math.sin(phase*1.6):dance?-.65:ballPlay?-.55:nap?-.24:0),arm+(greet?1.16+.38*Math.sin(phase*1.5):dance?.65:ballPlay?.65:nap?.24:0),leftLeg,rightLeg]
+  const rel=[0,head,-arm+(greet?-.85-.32*Math.sin(phase*1.6):dance?-.65:ballPlay?-.55:stretch?-1.6:nap?-.24:0),arm+(greet?1.16+.38*Math.sin(phase*1.5):dance?.65:ballPlay?.65:stretch?1.6:nap?.24:0),leftLeg,rightLeg]
   const cc=Math.cos(lean),ss=Math.sin(lean),f=d.mode==='recover'?ease(d.recover/.8):1
   for(let i=0;i<6;i++){
    const [rx,ry]=rest[i],px=d.x+rx*cc-ry*ss,py=rootY+bounce+rx*ss+ry*cc,ang=lean+rel[i],b=d.bodies[i]
@@ -95,10 +98,10 @@ export function titlePhysics(initialWidth=menuWidth,initialHeight=menuHeight){
    b.setLinearVelocity(Vec2(0,0));b.setAngularVelocity(0)
   }
   d.look+=( (nap?0:ballPlay?Math.sign(ball.getPosition().x-d.x)*.9:d.dir*.65)-d.look)*Math.min(1,dt*7)
-  d.mood=nap?'normal':(dance||hop||greet||d.kicked&&d.actTime>.2)&&Math.sin(clock*3+d.id)>.05?'happy':'normal'
+  d.mood=nap?'normal':(dance||hop||greet||stretch||d.kicked&&d.actTime>.2)&&Math.sin(clock*3+d.id)>.05?'happy':'normal'
  }
  function play(dt,gx,gy,autonomous){
-  clock+=dt;ballCooldown=Math.max(0,ballCooldown-dt)
+  clock+=dt;ballCooldown=Math.max(0,ballCooldown-dt);while(events.length&&clock-events[0].t>=.75)events.shift()
   const calm=autonomous??(Math.abs(gx)<.22&&(gy<-.65||Math.abs(gy)<.18))
   for(const d of dolls){
    const root=d.bodies[0],p=root.getPosition(),v=root.getLinearVelocity()
@@ -113,7 +116,8 @@ export function titlePhysics(initialWidth=menuWidth,initialHeight=menuHeight){
    if(!d.actTime)choose(d)
    const bp=ball.getPosition()
    if(d.act==='ball'&&!d.kicked){d.goalX=cap(bp.x,bx());d.goalY=clipY(bp.y+1.1)}
-   const moving=['walk','ball','greet','letter'].includes(d.act)&&!d.kicked
+   if(['tag','greet'].includes(d.act)&&d.friend?.mode==='stand'&&!d.greeted){const o=d.friend,dx=d.x-o.x,dy=d.y-o.y,len=Math.hypot(dx,dy)||1;d.goalX=cap(o.x+dx/len*3.45,bx());d.goalY=clipY(o.y+dy/len*3.45);if(len<3.75){d.greeted=true;d.actTime=Math.min(d.actTime,1.25);if(clock>(o.socialUntil||0)){o.reaction=d.act==='tag'?'hop':'wave';o.actTime=0;o.socialUntil=clock+3;effect('hello',(d.x+o.x)/2,(d.y+o.y)/2)}}}
+   const moving=['walk','ball','greet','tag','letter'].includes(d.act)&&!(d.act==='ball'&&d.kicked)&&!(['tag','greet'].includes(d.act)&&d.greeted)
    let dx=moving?d.goalX-d.x:0,dy=moving?d.goalY-d.y:0
    const len=Math.hypot(dx,dy),speed=d.id===3?2.25:3.35
    let vx=len>.06?dx/len*Math.min(speed,len*3):0,vy=len>.06?dy/len*Math.min(speed,len*3):0
@@ -132,7 +136,10 @@ export function titlePhysics(initialWidth=menuWidth,initialHeight=menuHeight){
    if(d.act==='walk'&&len<.45)d.actTime=Math.min(d.actTime,.28)
    if(d.act==='letter'&&d.letter&&len<.8){const letter=d.letter,b=d.bodies[d.x<letter.x?3:2];rag(d,.65);holds.set(d,{b,x:letter.x,y:letter.y,time:1+Math.random()*2});continue}
    if(ballCooldown===0&&grip?.b!==ball&&Math.hypot(bp.x-d.x,bp.y-d.y+1.1)<1.9){
-    const direction=Math.sign(bp.x-d.x)||d.dir;ball.applyLinearImpulse(Vec2(direction*ball.getMass()*5,ball.getMass()*(d.id===1?8.8:6)),bp);d.act='ball';d.kicked=true;d.actTime=.95;d.duration=.95;ballCooldown=.8
+    const other=dolls.filter(o=>o!==d&&o.mode==='stand').sort((a,b)=>Math.hypot(a.x-bp.x,a.y-bp.y)-Math.hypot(b.x-bp.x,b.y-bp.y))[0],direction=other?Math.sign(other.x-bp.x)||d.dir:Math.sign(bp.x-d.x)||d.dir
+    const vx=other?cap((other.x-bp.x)*2.6,12):direction*7,vy=other?Math.min(18,9+Math.max(0,other.y-bp.y)*1.2):d.id===1?12:9
+    ball.applyLinearImpulse(Vec2(ball.getMass()*vx,ball.getMass()*vy),bp);d.act='ball';d.kicked=true;d.actTime=1.1;d.duration=1.1;ballCooldown=1.1;effect('bounce',bp.x,bp.y)
+
    }
    pose(d,dt)
   }
@@ -158,7 +165,14 @@ export function titlePhysics(initialWidth=menuWidth,initialHeight=menuHeight){
   grip=best;if(grip)rag(grip.d);return !!grip
  }
  function drag(x,y){if(grip)grip.target=Vec2(cap(x,width/2-.2),cap(y,height/2-.2))}
- function release(){grip=null}
+ function release(gesture){
+  const g=grip;grip=null;if(!g||!gesture)return
+  const p=g.b.getWorldCenter()
+  if(gesture.tap){
+   if(g.d){g.d.reaction='tickle';g.d.readyAt=clock;g.d.calm=.6;effect('touch',p.x,p.y)}
+   else{g.b.applyLinearImpulse(Vec2(g.b.getMass()*2,g.b.getMass()*9),p);effect('bounce',p.x,p.y)}
+  }else if(gesture.vx||gesture.vy){const m=g.b.getMass();g.b.applyLinearImpulse(Vec2(m*cap(gesture.vx*.35,8),m*cap(gesture.vy*.35,8)),p);effect('toss',p.x,p.y)}
+ }
  function shake(x,y){
   for(const d of dolls)rag(d,1.1)
   for(const b of [...dolls.flatMap(d=>d.bodies),ball])b.applyLinearImpulse(Vec2(cap(x,8)*b.getMass(),cap(y,8)*b.getMass()),b.getWorldCenter())
@@ -185,5 +199,6 @@ export function titlePhysics(initialWidth=menuWidth,initialHeight=menuHeight){
   }
   play(dt,tiltX,tiltY,autonomous);letterGrab(dt);world.step(dt,12,8)
  }
- return {dolls,ball,pick,drag,release,shake,step,resize,setLetters,holds,get width(){return width},get height(){return height},get grip(){return grip}}
+ return {dolls,ball,pick,drag,release,shake,step,resize,setLetters,holds,get effects(){return events.map(e=>({...e,age:clock-e.t}))},get width(){return width},get height(){return height},get grip(){return grip}}
 }
+

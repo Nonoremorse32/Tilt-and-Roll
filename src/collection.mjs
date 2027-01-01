@@ -68,7 +68,7 @@ export function openBox(s,index=0){
  if(!Number.isInteger(index)||index<0||index>=s.boxes.length)return
  const gift=s.boxes.splice(index,1)[0]
  if(bossIds.includes(gift.boss)){
-  if(!s.owned.includes(gift.boss)){s.owned.push(gift.boss);if(s.personalInitialized){s.personalPending??=[];s.personalPending.push(gift.boss);s.personalUnlocked=true}}
+  if(!s.owned.includes(gift.boss)){s.owned.push(gift.boss);if(s.personalInitialized){s.personalPending??=[];s.personalPending.push(gift.boss);if(!s.personalUnlocked){s.personalPresentReady=true;s.mirrorPresent='wrapped'}}}
   return [gift.boss,6]
  }
  const rank=boxTier(gift),mission=gift.mission||1

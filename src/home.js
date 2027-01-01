@@ -66,6 +66,7 @@ let plan=narrowMirrors(save.floorPlan??=freshPlan()),build=false,tab=1,selected=
 let W,H,focus=v(0,-2),span=17,centerY=0,area='',dirty=true,sleeping=false,notice=0
 let undoStack=[],handles=[],objects=[],keys=new Set(),pinch=null,pointers=new Map()
 grantPersonal(save,plan)
+const personalCoach=document.createElement('button');personalCoach.id='personalCoach';personalCoach.hidden=true;personalCoach.onclick=()=>goPersonal();ui.append(personalCoach)
 const first=()=>plan.rooms.find(r=>r.z===0)||plan.rooms[0]
 function spawn(){
  for(const r of [first(),...plan.rooms])for(let j=0;j<10;j++)for(let i=0;i<10;i++){
@@ -107,7 +108,11 @@ function nap(wake){
  },950)
 }
 function instruction(){
- const el=$('#guide')
+ const el=$('#guide'),display=plan.items.some(i=>i.type==='personal_shelf'),reminder=save.personalPresentReady&&!save.personalUnlocked,learning=save.personalUnlocked&&!save.personalTutorial
+ personalCoach.hidden=build||!(reminder||learning)
+ personalCoach.textContent=reminder?'🎁 Open the mysterious present':display?'Visit your personal display':'Place your new display shelf'
+ if(build&&learning){el.textContent=display?'Shelf placed! Tap Done, then visit it.':'Drag the highlighted personal shelf from Furniture onto an open wall.';return}
+ if(reminder){el.textContent='A new plush! Remember the present from the mirror?';return}
  el.textContent=build?(selected?'Drag to move · Drop on the bar to store':tab===0?'Drag a handle · Tap walls to change them':tab===1?'Drag furniture onto the grid':tab===3?'Drag statue onto the grass grid':'Drag decor onto the grid'):isNight(save)?'Night · Tap your mirror to enter, or sleep until morning':!plan.items.some(i=>i.type==='bed')?'Build · Place your free bed to switch to night':!['bench','shelf','counter'].every(t=>plan.items.some(i=>i.type===t))?'Build · Place a rebuild station, shelf and cashier':save.held?.qty?(save.personalUnlocked&&!save.personalTutorial?'Visit your personal display shelf to keep a plush':'Tap a shelf to stock your plushies'):store.occupied()?'Finish your shift before sleeping':save.ticket||save.coins>=25?'Day · Run the shop or take a nap':save.firstNightSeen?'Stitch → Stock → Open · Mission 1 costs $25':'Stitch → Stock → Open · Rest when your shop is closed'
 }
 function toggleWall(key){
@@ -282,9 +287,10 @@ function stock(){
  if(!build)return
  $('#tabs').querySelectorAll('button').forEach((b,j)=>{if(j===4)return;b.classList.toggle('active',j===tab);b.onclick=()=>{tab=j;selected=null;stock();redraw();if(j===0||j===3){const b=bounds(plan);focus=v((b.minX+b.maxX)/2,(b.minZ+5)/2);span=Math.max(b.maxX-b.minX+2,(5-b.minZ+2)*W/Math.max(160,2*centerY-160));zoom=1;camera()}instruction()}})
  const bar=$('#stock');bar.replaceChildren()
- for(const type of groups[tab]){
+ for(const type of (tab===1&&save.personalUnlocked&&!save.personalTutorial?['personal_shelf',...groups[tab].filter(t=>t!=='personal_shelf')]:groups[tab])){
   if(!available(plan,type))continue
   const b=document.createElement('button');b.dataset.type=type
+  if(type==='personal_shelf'&&!save.personalTutorial)b.classList.add('tutorialShelf')
   b.innerHTML=preview(type)+'<span>'+catalog[type][0]+'</span>'+(available(plan,type)>1?'<small>×'+available(plan,type)+'</small>':'')
   if(type==='room'){
    b.innerHTML+='<small>'+plan.stock+' stored</small>'
@@ -444,7 +450,7 @@ function endPointer(e){
   remember();const i=d.candidate
   if(d.item)Object.assign(d.item,i)
   else{i.id=plan.uid++;const used=plan.items.filter(q=>q.type===i.type&&!q.paid).length;i.paid=(starterFurniture.includes(i.type)||i.type==='personal_shelf')&&!used?0:(furniturePrices[i.type]||0);plan.items.push(i)}
-  selected=i.id;commit()
+  selected=i.id;commit();if(i.type==='personal_shelf'&&!save.personalTutorial)hint('Display placed! Tap Done, then visit your new shelf.',4500)
  }
 }
 window.addEventListener('pointerup',endPointer)
@@ -549,26 +555,14 @@ const releaseHomeInput=()=>{keys.clear();pointers.clear();pinch=null;cancelDrag(
 window.addEventListener('resize',resize)
 const activity=furnitureActivity({scene,save,player:player.g,hint,persist,plan:()=>plan,canSleep:()=>{if(store.occupied()){hint('Close the shop and finish serving before taking a nap');return false}if(!isNight(save)&&!save.firstNightSeen&&!plan.items.some(i=>i.type==='portal')){hint('Place your free Moonveil Mirror in Build before your first nap');return false}return !sleeping},onSleep:nap})
 function goPersonal(){
+ if(store.openGift())return
  const item=plan.items.find(i=>i.type==='personal_shelf')
  if(item){walk(null,item);return}
  if(store.occupied())return hint('Close the shop, then place your free personal shelf in Build mode',5500)
  tab=1;mode(true);hint('Drag your personal display shelf from Furniture onto an open wall',6500)
 }
 function unlockPersonalFurniture(){
- grantPersonal(save,plan);undoStack=[]
- if(!plan.items.some(i=>i.type==='personal_shelf')&&!store.occupied()){
-  const origin=player.g.position
-  const accessible=(p,i,from)=>{const a=placed(p,i),[w,h]=dims(i);for(let x=-w/2+.5;x<w/2;x++)for(let z=-h/2+.5;z<h/2;z++)for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){const v={x:a.x+x+dx,z:a.z+z+dz};if(!blocked(p,v.x,v.z)&&roomAt(p,v.x,v.z)?.id===i.room&&path(p,from,v,true))return true}return false}
-  const essential=plan.items.filter(i=>['bench','shelf','counter','desk','bed','portal'].includes(i.type)&&accessible(plan,i,origin))
-  const candidates=[]
-  for(const r of plan.rooms)for(let turn=0;turn<2;turn++)for(const side of [-1,1])for(let shift=-2;shift<=2;shift++){
-   const x=r.x*N+(turn?side*4.5:shift),z=r.z*N+(turn?shift:side*4.5),q=snap(plan,'personal_shelf',x,z,turn,plan.uid)
-   if(q&&fits(plan,q))candidates.push(q)
-  }
-  candidates.sort((a,b)=>{const q=placed(plan,a),r=placed(plan,b);return Math.hypot(q.x-origin.x,q.z-origin.z)-Math.hypot(r.x-origin.x,r.z-origin.z)})
-  for(const q of candidates){const p={...plan,items:[...plan.items,q]};if(blocked(p,origin.x,origin.z)||!accessible(p,q,origin)||essential.some(i=>!accessible(p,i,origin)))continue;q.paid=0;plan.uid++;plan.items.push(q);break}
- }
- persist();redraw();stock()
+ grantPersonal(save,plan);undoStack=[];persist();stock();instruction()
 }
 const store=business({scene,ui,changed:()=>{undoStack=[]},plan:()=>plan,save,hint,project,walk,player:player.g,personalUnlocked:unlockPersonalFurniture,goPersonal,persist,refresh:i=>{
  const g=objects.find(o=>o.userData.item===i)

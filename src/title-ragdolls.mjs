@@ -6,7 +6,7 @@ import {face} from './face.mjs'
 export function mountTitleRagdolls(canvas){
  let scene;const c=canvas.getContext('2d')
  if(!c)return ()=>{}
- let alive=true,raf=0,previous=0,acc=0,time=0,scale=1,w=1,h=1,dpr=1,pointer=null,lastGravity=0,tx=0,ty=-1,lastShake=0,lastTiltChange=-10000,gravitySample=null,gravityAnchor=null
+ let alive=true,raf=0,previous=0,acc=0,time=0,scale=1,w=1,h=1,dpr=1,pointer=null,lastGravity=0,tx=0,ty=-1,lastShake=0,lastTiltChange=-10000,gravitySample=null,gravityAnchor=null,gesture=null
  function resize(){
   const r=canvas.getBoundingClientRect();w=Math.max(1,r.width);h=Math.max(1,r.height)
   dpr=Math.min(2,window.devicePixelRatio||1);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)
@@ -19,10 +19,10 @@ export function mountTitleRagdolls(canvas){
  function down(e){
   if(pointer!==null||e.button>0||document.querySelector('dialog[open]'))return
   if(!scene.pick(...point(e)))return
-  pointer=e.pointerId;canvas.setPointerCapture(pointer);canvas.classList.add('holding');e.preventDefault()
+  pointer=e.pointerId;const [x,y]=point(e);gesture={x,y,lastX:x,lastY:y,start:performance.now(),last:performance.now(),vx:0,vy:0,moved:0};canvas.setPointerCapture(pointer);canvas.classList.add('holding');e.preventDefault()
  }
- function move(e){if(e.pointerId===pointer){scene.drag(...point(e));e.preventDefault()}}
- function up(e){if(e.pointerId!==pointer)return;scene.release();pointer=null;canvas.classList.remove('holding')}
+ function move(e){if(e.pointerId===pointer){const [x,y]=point(e),now=performance.now();if(gesture){const dt=Math.max(.008,(now-gesture.last)/1000);gesture.vx=(x-gesture.lastX)/dt;gesture.vy=(y-gesture.lastY)/dt;gesture.lastX=x;gesture.lastY=y;gesture.last=now;gesture.moved=Math.max(gesture.moved,Math.hypot(x-gesture.x,y-gesture.y))}scene.drag(x,y);e.preventDefault()}}
+ function up(e){if(e.pointerId!==pointer)return;const now=performance.now(),g=gesture;scene.release(e.type==='pointerup'&&g?{tap:g.moved<.32&&now-g.start<300,vx:now-g.last<110?g.vx:0,vy:now-g.last<110?g.vy:0}:undefined);gesture=null;pointer=null;canvas.classList.remove('holding')}
  const angle=()=>screen.orientation?.angle??window.orientation??0
  function setGravity(x,yDown){
   const [x1,y1]=screenGravity(x,yDown,angle()),now=performance.now()
@@ -56,6 +56,7 @@ export function mountTitleRagdolls(canvas){
   c.translate(w/2,h/2);c.scale(scale,scale)
   if(!skin.naturalWidth)return
   const ball=scene.ball,p=ball.getPosition();c.save();c.translate(p.x,-p.y);c.rotate(-ball.getAngle());const g=c.createRadialGradient(-.22,-.26,.03,0,0,.65);g.addColorStop(0,'#fff7bb');g.addColorStop(.42,'#ffcb62');g.addColorStop(1,'#bf6382');c.fillStyle=g;c.beginPath();c.arc(0,0,.57,0,7);c.fill();c.save();c.clip();c.strokeStyle='#65c8b6';c.lineWidth=.16;c.beginPath();c.ellipse(0,0,.27,.63,.6,0,7);c.stroke();c.restore();c.strokeStyle='#965d79';c.lineWidth=.035;c.beginPath();c.arc(0,0,.57,0,7);c.stroke();c.restore()
+  for(const e of scene.effects){const q=Math.min(1,e.age/.7);c.save();c.globalAlpha=(1-q)*.7;for(let j=0;j<6;j++){const a=j*Math.PI/3+e.age;const r=.25+q*1.25;c.fillStyle=['#ffcc82','#ffc5d7','#fff5c1'][j%3];c.beginPath();c.ellipse(e.x+Math.cos(a)*r,-e.y+Math.sin(a)*r,.07+.06*(1-q),.04+.04*(1-q),a,0,7);c.fill()}c.restore()}
   for(const d of [...scene.dolls].sort((a,b)=>b.bodies[0].getPosition().y-a.bodies[0].getPosition().y)){
    if(d.mode!=='rag'){const p=d.bodies[0].getPosition();c.save();c.globalAlpha=.23;c.fillStyle='#583751';c.beginPath();c.ellipse(p.x,-p.y+2.15,.92,.20,0,0,7);c.fill();c.restore()}
    for(const i of [4,5,2,3,0,1]){
@@ -68,7 +69,7 @@ export function mountTitleRagdolls(canvas){
     if(i===1){
      const held=scene.grip?.d===d||scene.holds.has(d),fast=Math.abs(b.getAngularVelocity())>2.8
      const blink=d.act==='nap'?1:Math.max(0,1-Math.abs((time+d.id*.79)%3.2-2.9)*12,1-Math.abs((time+d.id*.52)%7.1-6.65)*16)
-     face(c,held?'happy':fast&&d.mode==='rag'?'fear':d.mood,d.id===3?Math.max(.28,blink):blink,d.mode==='rag'?tx*.7:d.look,time,0,d.act==='ball'?.25:0,{},d.id)
+     face(c,held?'happy':fast&&d.mode==='rag'?'fear':d.mood,d.id===3?Math.max(.28,blink):blink,d.mode==='rag'?tx*.7:d.look,time,0,d.act==='ball'?.25:0,{pose:d.act==='wave'||d.act==='tickle'?'wave':''},d.id)
     }
     c.restore()
    }
@@ -96,3 +97,4 @@ export function mountTitleRagdolls(canvas){
  window.addEventListener('deviceorientation',orientation,{passive:true});window.addEventListener('devicemotion',motion,{passive:true})
  resize();paint();raf=requestAnimationFrame(frame);return dispose
 }
+

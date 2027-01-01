@@ -1,4 +1,4 @@
-import {starBalance,STAR_GIFT_COST,buyStarGift} from './run-pickups.mjs'
+import {starBalance,STAR_GIFT_COSTS,buyStarGift} from './run-pickups.mjs'
 import {normalizeCampaign} from './campaign.mjs'
 import {normalizeCycle,isNight} from './day-cycle.mjs'
 import {department,rewardAvailable,furnitureBenefit,shopBenefits} from './furnishings.mjs'
@@ -46,14 +46,14 @@ function draw(){
  if(page===0){
   html='<div class="window"><div class="valance"></div><h2>Hug & Stitch</h2><small>PLUSH TOY WORKSHOP</small><div class="shelf">'+s.team.map(card).join('')+'</div></div>'
   html+='<div class="shopgrid">'+btn('tab2','<canvas width="110" height="90" data-gift="1"></canvas>Gift chest · '+s.boxes.length)+btn('tab1','<em>✂</em>Animals · '+ids.filter(complete).length+' ready')+'</div>'
-  if(s.personalUnlocked)html+=btn('findPersonal','Personal display shelf')
+  if(s.personalPresentReady&&!s.personalUnlocked)html+=btn('findPersonal','Open the mysterious present');else if(s.personalUnlocked)html+=btn('findPersonal','Personal display shelf')
   html+=btn('play',location.hash?'Mission 1 · Level '+s.level+' · '+routes[s.level-1]:isNight(s)?'Find the night mirror':'Missions · open at night')+'<p>Find 9–11 ribboned presents in the aisle. Keep them even if all three plushies fall. Mint crosses restore missing limbs. Stars buy mystery boxes at the computer; purple lightning packages give a temporary upgrade.</p>'
   if(location.hash)html=btn('home','Return to my shop')+html
   html+=btn('title','Main menu')
  }else if(page===9){
   html='<h2>Renovations</h2><p>Expand your workshop with a 10 × 10 room. Place purchased rooms in Build mode.</p><p>Stored rooms: '+(s.floorPlan?.stock||0)+'</p>'+btn('renovate','Buy expansion · $'+roomPrice,s.coins<roomPrice)
  }else if(page===10){
-  html='<h2>Mystery boxes</h2><p>Each box contains three mixed-animal parts. Spend your earned stars or cash.</p>'+btn('buy','Mystery box · $75',s.coins<75)+btn('buyStars','Mystery box · '+STAR_GIFT_COST+' ★',starBalance(s)<STAR_GIFT_COST)
+  html='<h2>Mystery boxes</h2><p>Spend stars collected during your runs. Each box contains three parts of its stated rarity.</p><div class="starBoxShop">'+STAR_GIFT_COSTS.map((cost,rank)=>btn('buyStars'+rank,'<canvas width="110" height="90" data-gift="'+rank+'"></canvas><b>'+['Regular','Rare','Legendary'][rank]+'</b><strong>'+cost+' ★</strong>',starBalance(s)<cost)).join('')+'</div>'
  }else if(page===8){
   const entries=Object.entries(furniturePrices).filter(([key])=>rewardAvailable(s,key)&&(furnitureFilter==='all'||(furnitureFilter==='owned'?ownedFurniture(s,key)>0:ownedFurniture(s,key)===0))&&(departmentTab==='All'||(departmentTab==='Jackpot'?key.startsWith('jack_'):department(key)===departmentTab))).sort((a,b)=>a[1]-b[1])
   const pages=Math.max(1,Math.ceil(entries.length/12));catalogPage=Math.max(0,Math.min(catalogPage,pages-1))
@@ -142,8 +142,7 @@ export function workshop(start,canTravel=()=>true,findMirror=null,findPersonal=n
   if(a.startsWith('furn_')){const key=a.slice(5);if(confirm('Buy '+catalog[key][0]+' for $'+furniturePrices[key]+'?')&&buyFurniture(s,key))msg='Purchased! Find it in Build mode.'}
   if(a.startsWith('upgradeMission')&&(n===1||n===2&&s.carnivalTicket))upgradeMission=n
   if(a.startsWith('perk')&&(n>=12||(upgradeMission===2?s.carnivalTicket:s.ticket))&&buyPerk(s,n,upgradeMission))msg='Permanent upgrade purchased!'
-  if(a==='buy'&&computer&&s.coins>=75){s.coins-=75;s.boxes.push({rank:rarity(s.carnivalTicket?Math.max(1,s.carnivalLevel||1):s.level,false,Math.random(),s,s.carnivalTicket?2:1),mission:s.carnivalTicket?2:1});msg='Added one mystery present.'}
-  if(a==='buyStars'&&computer){const mission=s.carnivalTicket?2:1,level=mission===2?Math.max(1,s.carnivalLevel||1):s.level;if(buyStarGift(s,{rank:rarity(level,false,Math.random(),s,mission),mission}))msg='Added one mystery box to your gift chest.'}
+  if(a.startsWith('buyStars')&&computer){const mission=s.carnivalTicket?2:1;if(buyStarGift(s,{rank:n,mission}))msg='Added a '+['regular','rare','legendary'][n]+' box to your gift chest.'}
   if(a==='open'&&!computer){unwrap(s,s.boxes.slice(),persist,draw,'Back to chest',false);return}
   if(a==='all'&&!computer){unwrapAll(s,persist,draw);return}
   if(a==='play'||a.startsWith('level')){

@@ -108,3 +108,30 @@ body:has(#till.counter[open]) #home :is(#dock,#guide,#carry,#placard,#bell,.tool
 #till .personalBox canvas,#till .pendingPlush canvas{height:56px;width:56px;object-fit:contain}
 #till .personalActions{display:grid;grid-template-columns:1fr 1fr;gap:6px}#till .personalActions .pink{grid-column:1/-1}
 #till .personalIntro{padding:10px;background:#fff0b4;border-radius:14px}
+/* Physical shelf drag and drop. Touch only captures the actual plush cards. */
+#till .personalTile{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;min-height:62px;border:2px solid #d8b8d9;border-radius:10px;background:#f9e9d9;color:#674467;padding:2px;box-shadow:0 2px #8b70aa;touch-action:none;user-select:none;cursor:grab}
+#till .personalTile canvas{width:100%;max-height:61px;object-fit:contain;pointer-events:none}
+#till .personalTile small{font:800 10px system-ui;text-align:center;margin:1px;pointer-events:none}
+#till .personalTile.vacant{background:#e7d5f3;border:1px dashed #c0a5d3;box-shadow:none;color:#936fb4}
+#till .personalTile .emptySlot{font-size:23px}
+#till .personalBox{touch-action:none;cursor:grab;min-height:58px}
+#till .personalBox canvas{pointer-events:none}
+#till .personalShelf{gap:5px;box-shadow:inset 0 -4px #765595;background:linear-gradient(#bda6e4 31%,#8868b4 32%,#bda6e4 35%,#bda6e4 64%,#8868b4 65%,#bda6e4 68%)}
+#till .personalTeam .personalTile{background:#ffeccd;border-color:#e5b486}
+#till .lifting{opacity:.38}
+#till .dropHover{outline:3px solid #f0bd55;outline-offset:-2px;background:#fff0ad}
+#till .personalGhost{position:fixed;z-index:9999;pointer-events:none;width:76px;height:76px;transform:translate(-50%,-58%) rotate(-7deg);filter:drop-shadow(0 6px 6px #542f5580);border:2px solid #ffe9b4;border-radius:17px;background:#fff3deed;display:grid;place-items:center}
+#till .personalGhost canvas{width:100%;height:100%;object-fit:contain}
+#till .pendingRow{display:flex;gap:5px;overflow-x:auto}#till .pendingRow .personalTile{width:75px;flex:none}
+#till .personalHint{font-size:12px;min-height:25px;color:#94628a}
+#till .storyPresent{position:relative;width:140px;height:160px;margin:10px auto 18px!important;background:none!important;box-shadow:none!important;border:none!important;display:block;color:#7e4169}
+#till .storyPresent i{position:absolute;top:28px;left:10px;width:120px;height:95px;background:linear-gradient(145deg,#c89cfa,#8f61c3);border:3px solid #744b9c;border-radius:9px;box-shadow:inset 0 -9px #77469c55,0 8px #ac8bbb55}
+#till .storyPresent i:before{content:'';position:absolute;inset:0 47px;background:#ffdf8c}
+#till .storyPresent i:after{content:'';position:absolute;left:-8px;right:-8px;top:-9px;height:25px;background:linear-gradient(90deg,#b58beb 42%,#ffe1a0 42%,#ffe1a0 58%,#b58beb 58%);border:3px solid #744b9c;border-radius:7px}
+#till .storyPresent span:before,#till .storyPresent span:after{content:'';position:absolute;top:4px;left:35px;width:31px;height:23px;border:7px solid #ffdf8c;border-radius:50%;transform:rotate(24deg)}
+#till .storyPresent span:after{left:72px;transform:rotate(-24deg)}
+#till .storyPresent b{position:absolute;bottom:0;left:0;right:0;color:#7e4169}
+#till .storyPresent.opening{animation:giftOpen .55s ease-in both}
+@keyframes giftOpen{30%{transform:rotate(-8deg) scale(1.1)}60%{transform:rotate(8deg) scale(1.15);opacity:1}100%{transform:scale(1.6);opacity:0}}
+#till .storyShelf{width:180px;margin:12px auto;border:6px solid #9678ca;border-radius:12px;background:#e1c5f4;color:#805ca7;font-weight:900;box-shadow:0 5px #685391}
+#till .storyShelf div{padding:8px 0;border-top:5px solid #ffdf9a}

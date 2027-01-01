@@ -22,7 +22,7 @@ window.hugStory=(()=>{
     ['A glowing stitch','My sister’s bunny felt warm. A thread of light stretched from the gold stitches on his bear arm to the mirror. I recognized every stitch.','“Wait… what is happening?”','physical81',3,9,'night'],
     ['Meet Mr. Floppy','A lively pink bunny knocked on the glass. Same bow, same fabric, even the crooked stitches on his bear arm. He looked exactly like the toy I was holding.','“HEY! I’m Mr. Floppy!”|“Mr. Floppy? You… you can talk?”','floppy82',0,10,'night'],
     ['Two sides of the glass','Mr. Floppy said he and his friends were trapped inside the strange toy shop. I could not cross the mirror, but I could guide them from my side.','“Touch the glass. You can see through our eyes!”','floppy82',1,10,'night'],
-    ['A real little gift','I touched the mirror. For a moment I saw Mr. Floppy’s world, and a wrapped gift slipped through into mine. It was real.','“Bring things back for your shop! But please help us find the exit.”','physical81',4,10,'night'],
+    ['A real little gift','I touched the mirror. For a moment I saw Mr. Floppy’s world, and a wrapped gift slipped through into mine. It was real. I decided to leave it wrapped until I made my first new plush.','“Save this one for your new friends. Please help us find the exit.”','physical81',4,10,'night'],
     ['A way forward','I told Mr. Floppy about my sister. He didn’t remember seeing her, but said there were more doors deeper inside. Then he said something that made my heart skip.','“We’ll find her. Pinky promise?”|“...Pinky promise.”','floppy82',2,11,'night']
   ]
   const forgotten=[
@@ -63,7 +63,7 @@ window.hugStory=(()=>{
   function completeFirstNight(s){
     if(s.firstNightSeen)return false
     s.firstNightSeen=true
-    ;(s.boxes??=[]).push({rank:0})
+    if(!s.personalUnlocked)s.mirrorPresent??='wrapped'
     return true
   }
   const tutorialActive=s=>s.snugglesDone===false||s.snugglesDone!==true&&!s.ticket
@@ -316,7 +316,7 @@ window.openingDay = function({save,plan,commit,remember,walk,project,placed,laun
     const p=plan(), find=t=>p.items.find(i=>i.type===t), stocked=save.rack.some(a=>a.length), enough=save.ticket||save.coins>=25
     const key=k=>'#till [data-key="'+k+'"]'
     if(till.open){
-      if(till.matches('.orders'))return clear()
+      if(till.matches('.orders,.personalUnlock,.personalPlace,.personal_shelf'))return clear()
       if(till.matches('.bench')){
         if($('.sew'))return say('Stitching','One last stitch. Hold still, little toes!')
         const make=$(key('make'))
@@ -605,4 +605,5 @@ window.previewHugStory=function(kind,onDone=()=>{}){
     return true
   }
 }
+
 

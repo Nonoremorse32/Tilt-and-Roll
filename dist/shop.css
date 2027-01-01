@@ -133,3 +133,7 @@
 #nearUse{position:absolute;z-index:8;bottom:calc(102px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:10px 17px;max-width:70%;border:2px solid #fbe4b0;border-radius:18px;background:#a76486;color:#fff9e9;box-shadow:0 4px 0 #65455b;font:800 14px system-ui;white-space:nowrap}
 #nearUse[hidden],#home.editing #nearUse{display:none!important}
 
+:is(#shop,#computer) .starBoxShop{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+:is(#shop,#computer) .starBoxShop button{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;padding:8px 2px}
+:is(#shop,#computer) .starBoxShop canvas{width:100%;height:auto;max-width:110px}
+:is(#shop,#computer) .starBoxShop strong{display:block;background:#fff3c5;color:#744868;padding:4px 8px;border-radius:12px;margin-top:5px}

@@ -74,7 +74,7 @@ window.frontDoor=(()=>{
   main.inert=true
   const title=document.createElement('div')
   title.id='boutique'
-  title.innerHTML=`<canvas id="titlePlush" aria-label="Full-screen ragdoll playground. Drag Biscuit, Mr. Floppy and Mochi or tilt to tumble them."></canvas><div class="plushHint">Tilt, toss, and play!</div><div class="ticket freePlay">
+  title.innerHTML=`<canvas id="titlePlush" aria-label="Full-screen ragdoll playground. Drag Biscuit, Mr. Floppy and Mochi or tilt to tumble them."></canvas><div class="plushHint">Tap to tickle · drag to toss!</div><div class="ticket freePlay">
     <div class="logo"><div>TILT &amp; ROLL</div><h1>Hug <em>&amp;</em> Stitch</h1></div>
     <div class="choices">
       <button id="begin"><svg viewBox="0 0 24 24"><path d="M6 4Q6 2 8 3L21 11Q22 12 21 13L8 21Q6 22 6 20Z"/></svg>New Game</button>
@@ -83,7 +83,7 @@ window.frontDoor=(()=>{
     </div>
     <div class="controlsRow"><button id="controlPrefs">Controls</button></div><div class="saveInfo"></div>
    </div><dialog class="snugBrief"><i class="snout"></i><h2>Start over?</h2><p>A new game will replace your saved shop and mission progress on this device.</p><button class="keep">Keep my shop</button><button class="replace">Start new game</button></dialog>`
-  title.insertAdjacentHTML('beforeend','<span style="position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:102;color:#fff;background:#522740;padding:5px 9px;border-radius:8px;font:700 13px system-ui;pointer-events:none">v91</span>')
+  title.insertAdjacentHTML('beforeend','<span style="position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:102;color:#fff;background:#522740;padding:5px 9px;border-radius:8px;font:700 13px system-ui;pointer-events:none">v92</span>')
   document.body.append(title)
   const $=q=>title.querySelector(q)
   const stopPlush=window.mountTitleRagdolls?.($('#titlePlush'))||(()=>{})
@@ -98,7 +98,7 @@ window.frontDoor=(()=>{
   $('#resume').disabled=!saved
   $('#prefs').onclick=()=>window.plushAudio.settings()
   const controls=$('#controlPrefs')
-  const updateControls=()=>{controls.textContent='Controls: '+(window.hugMotion.choice==='tilt'?'Tilt':window.hugMotion.choice==='touch'?'Touch':'Choose');$('.plushHint').textContent=window.hugMotion.choice==='tilt'?'Drag, tilt or shake to play!':'Tilt, toss, and play!'}
+  const updateControls=()=>{controls.textContent='Controls: '+(window.hugMotion.choice==='tilt'?'Tilt':window.hugMotion.choice==='touch'?'Touch':'Choose');$('.plushHint').textContent=window.hugMotion.choice==='tilt'?'Tap, drag, tilt or shake!':'Tap to tickle · drag to toss!'}
   controls.onclick=()=>window.hugMotion.show({onDone:updateControls})
   updateControls()
   if(!window.hugMotion.choice)window.hugMotion.show({onDone:updateControls})

@@ -16,8 +16,12 @@ export function grantPersonal(s,p){
  return true
 }
 export function unlockPersonal(s,id){
- initPersonal(s);if(starters.includes(id)||s.personalUnlocked)return false
- s.personalUnlocked=true;return true
+ initPersonal(s);if(starters.includes(id)||s.personalUnlocked||s.personalPresentReady)return false
+ s.personalPresentReady=true;s.mirrorPresent='wrapped';return true
+}
+export function openPersonalPresent(s){
+ if(s.personalUnlocked||!s.personalPresentReady)return false
+ s.personalUnlocked=true;s.personalPresentReady=false;s.mirrorPresent='opened';return true
 }
 export function shelfSlots(s,item){
  initPersonal(s)
@@ -46,3 +50,18 @@ export function placePending(s,item,slot,index=0){
  row[slot]=id;s.personalPending.splice(index,1);return true
 }
 export function reorderParty(s,a,b){if(![a,b].every(i=>Number.isInteger(i)&&i>=0&&i<3))return false;[s.team[a],s.team[b]]=[s.team[b],s.team[a]];return true}
+
+// One transaction per drop; invalid drops leave both locations unchanged.
+export function personalDrop(s,item,from,to){
+ if(!from||!to||from.kind===to.kind&&from.index===to.index)return false
+ const row=shelfSlots(s,item);if(!row)return false
+ const indexOk=i=>Number.isInteger(i)&&i>=0&&i<DISPLAY_SIZE
+ if(from.kind==='box'&&to.kind==='shelf')return putPersonal(s,item,to.index)
+ if(from.kind==='shelf'&&to.kind==='box')return indexOk(from.index)&&takePersonal(s,item,from.index)
+ if(from.kind==='shelf'&&to.kind==='party')return indexOk(from.index)&&swapPersonal(s,item,from.index,to.index)
+ if(from.kind==='party'&&to.kind==='shelf')return indexOk(to.index)&&swapPersonal(s,item,to.index,from.index)
+ if(from.kind==='party'&&to.kind==='party')return reorderParty(s,from.index,to.index)
+ if(from.kind==='pending'&&to.kind==='shelf')return placePending(s,item,to.index,from.index)
+ if(from.kind==='shelf'&&to.kind==='shelf'&&indexOk(from.index)&&indexOk(to.index)&&valid(row[from.index])){[row[from.index],row[to.index]]=[row[to.index],row[from.index]];return true}
+ return false
+}
