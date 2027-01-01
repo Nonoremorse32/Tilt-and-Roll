@@ -1,5 +1,5 @@
 import {slotFor} from './course.mjs'
-export const cast=[['Biscuit','Bear','Always hopeful'],['Pip','Bunny','Loves pain. Hates repairs.'],['Rex','Dino','Picks fights with saws'],['Mochi','Sloth','Could sleep through anything'],['Skipper','Penguin','Loves getting hurt']]
+export const cast=[['Biscuit','Bear','Always hopeful'],['Mr. Floppy','Bunny','Loves pain. Hates repairs.'],['Rex','Dino','Picks fights with saws'],['Mochi','Sloth','Could sleep through anything'],['Skipper','Penguin','Loves getting hurt']]
 export const fabrics=[['Bear','#bf773d',1,.24],['Bunny','#ff89bb',.68,.78],['Dino','#48c784',1.23,.17],['Sloth','#b39b83',1.15,.07],['Penguin','#374568',.83,.46],['Tiger','#ff872d',1.12,.34],['Zebra','#fff4de',.94,.39],['Giraffe','#ffce56',1.31,.19],['Snow leopard','#99e3ff',.82,.55],['Gorilla','#9164d5',1.65,.09],['Frog','#b3e644',.61,.87],['Star bunny','#fb4f90',.72,.74],['Panda','#403d58',1.38,.14]]
 import {species} from './collection.mjs'
 for(const [name,animal,color,power] of species){cast.push([name,animal,power]);fabrics.push([animal,color,1,.24])}
@@ -253,5 +253,5 @@ export function pip(c,t,love,sulk,hasBow){
 }
 
 
-// Front-facing rig slot 2 appears on the viewer's left: Pip's anatomical right arm.
+// Front-facing rig slot 2 appears on the viewer's left: Mr. Floppy's anatomical right arm.
 export const startingPieceType=(id,slot)=>id===1&&slot===2?0:id

@@ -1,48 +1,48 @@
 /* Hug & Stitch • The pinky promise and the first night */
 window.hugStory=(()=>{
-  // Art uses distinct panels across four 3×3 contact sheets. Each tuple: title, narration, dialogue, sheet, tile, seconds, mood.
+  // Art uses distinct panels across 3×3 contact sheets. Each tuple: title, narration, dialogue, sheet, tile, seconds, mood.
   const intro=[
-    ['Our favorite shop','Whenever we had a few dollars, my little sister dragged me to our favorite toy shop. Today she had picked a lavender bunny with a little yellow star.','“She’s coming home with us!”','promise55',0,8,'warm'],
-    ['Oh, no!','On her way out, she tripped on the doorstep. She was fine, but the bunny’s arm caught and tore right off.','“I broke her!”|“It’s okay. Let me help.”','repair80',0,9,'warm'],
-    ['A little bit of courage','We hurried back to the workbench. The old arm was too badly torn to stitch back on, so I found a spare teddy bear arm and stitched it on as carefully as I could.','“It’s not perfect… but it’ll hold.”','repair80',1,11,'warm'],
-    ['Better than new','My sister hugged her bunny tight. She loved the funny new arm more than the original.','“Now she’s extra special!”','repair80',2,8,'warm'],
-    ['A familiar mirror','Before we left, we played beside the moon-crowned mirror. I caught her making faces at her own reflection.','“Look! There are TWO of us!”','moonveil80',0,8,'warm'],
+    ['Our favorite shop','Whenever we had a few dollars, my little sister dragged me to our favorite toy shop. Today she had picked a pink bunny with a red polka-dot bow.','“His name is Mr. Floppy!”','promise55',0,8,'warm'],
+    ['Oh, no!','On her way out, she tripped on the doorstep. She was fine, but the bunny’s arm caught and tore right off.','“I broke him!”|“It’s okay. Let me help.”','repair81',0,9,'warm'],
+    ['A little bit of courage','We hurried back to the workbench. The old arm was too badly torn to stitch back on, so I found a spare teddy bear arm and stitched it on as carefully as I could.','“It’s not perfect… but it’ll hold.”','repair81',1,11,'warm'],
+    ['Better than new','My sister hugged her bunny tight. She loved the funny new arm more than the original.','“Now he’s extra special!”','repair81',2,8,'warm'],
+    ['A familiar mirror','Before we left, we played beside the moon-crowned mirror. I caught her making faces at her own reflection.','“Look! There are TWO of us!”','physical81',0,8,'warm'],
     ['A pinky promise','Outside, she made me promise that someday we would open a toy shop together. One where every broken toy could find a home.','“Pinky promise?”|“Always.”','promise55',2,8,'warm'],
-    ['The day she disappeared','Not long after that, we went out together again. For one terrible moment I lost sight of her. She never came home. The search went on for weeks.','“Please… somebody must have seen her.”','moonveil80',1,10,'sad'],
-    ['All that was left','Someone found her bunny, torn and dirty. I recognized the arm I had sewn on. There was no sign of my sister. I kept it, and kept hoping.','“I’m not giving up on you.”','promise55',3,10,'sad'],
+    ['The day she disappeared','Not long after that, we went out together again. For one terrible moment I lost sight of her. She never came home. The search went on for weeks.','“Please… somebody must have seen her.”','physical81',1,10,'sad'],
+    ['All that was left','Someone found her bunny, torn and dirty. I recognized the arm I had sewn on. There was no sign of my sister. I kept it, and kept hoping.','“I’m not giving up on you.”','physical81',6,10,'sad'],
     ['Ten years later','Our old toy shop had closed. One morning I walked past and saw the sale sign. I thought about the promise we had made.','“Maybe I can still keep it.”','promise55',4,8,'warm'],
     ['The keys','I used my savings to buy the little shop. The old owner left the shelves, the workbench and that familiar mirror behind.','“It’s yours now. Take good care of it.”','promise55',5,8,'warm'],
     ['Opening day','I moved into the back room and got to work. The shop had been empty a very long time.','“ACHOO! …That’s a lot of dust.”','promise55',6,7,'warm'],
-    ['A place for you','When the dust settled, I unpacked my sister’s bunny. I put her beside the old mirror, just like the day we made our promise.','“There. Now you’re home, too.”','moonveil80',2,8,'warm'],
-    ['Mr. Snuggles','A bear mascot appeared behind the counter, as if he had been there all along. He introduced himself as Mr. Snuggles and offered to help me open.','“I didn’t know anyone else was here.”|“Oh, I’ve been waiting a very long time!”','promise55',7,10,'mascot']
+    ['A place for you','When the dust settled, I unpacked my sister’s bunny. I put him beside the old mirror, just like the day we made our promise.','“There. Now you’re home, too.”','physical81',2,8,'warm'],
+    ['Mr. Snuggles','A bear mascot appeared behind the counter, as if he had been there all along. He introduced himself as Mr. Snuggles and offered to help me open.','“I didn’t know anyone else was here.”|“Welcome! Let’s get this little shop ready to open.”','promise55',7,10,'warm']
   ]
   const night=[
     ['A strange light','After my first shift, I lay down for a nap. I woke to a faint light coming from the shop.','“Did I leave something on?”','moonveil80',3,8,'night'],
     ['Not my reflection','The old mirror was glowing. Instead of my reflection, I saw another toy shop on the other side.','“This wasn’t here before…”','moonveil80',4,8,'night'],
-    ['The little star','My sister’s bunny felt warm. A thread of light stretched from her yellow star to the mirror. I recognized the stitches I had made years ago.','“Wait… what is happening?”','moonveil80',5,9,'night'],
-    ['Meet Pip','A lively pink bunny knocked on the glass. She looked different from the toy in my hands, but she had the exact same little bear arm.','“HEY! I’m Pip!”|“You can talk? And that arm…”','moonveil80',6,10,'night'],
-    ['Two sides of the glass','Pip said she and her friends were trapped inside the strange toy shop. I could not cross the mirror, but I could guide them from my side.','“Touch the glass. You can see through our eyes!”','moonveil80',7,10,'night'],
-    ['A real little gift','I touched the mirror. For a moment I saw Pip’s world, and a wrapped gift slipped through into mine. It was real.','“Bring things back for your shop! But please help us find the exit.”','moonveil80',8,10,'night'],
-    ['A way forward','I told Pip about my sister. She didn’t remember seeing her, but said there were more doors deeper inside. Maybe one of them held an answer.','“The first route needs a $25 ticket. The mirror only opens at night.”|“We’ll find a way, Pip.”','memories80',0,11,'night']
+    ['A glowing stitch','My sister’s bunny felt warm. A thread of light stretched from the gold stitches on his bear arm to the mirror. I recognized every stitch.','“Wait… what is happening?”','physical81',3,9,'night'],
+    ['Meet Mr. Floppy','A lively pink bunny knocked on the glass. Same bow, same fabric, even the crooked stitches on his bear arm. He looked exactly like the toy I was holding.','“HEY! I’m Mr. Floppy!”|“Mr. Floppy? You… you can talk?”','moonveil80',6,10,'night'],
+    ['Two sides of the glass','Mr. Floppy said he and his friends were trapped inside the strange toy shop. I could not cross the mirror, but I could guide them from my side.','“Touch the glass. You can see through our eyes!”','moonveil80',7,10,'night'],
+    ['A real little gift','I touched the mirror. For a moment I saw Mr. Floppy’s world, and a wrapped gift slipped through into mine. It was real.','“Bring things back for your shop! But please help us find the exit.”','physical81',4,10,'night'],
+    ['A way forward','I told Mr. Floppy about my sister. He didn’t remember seeing her, but said there were more doors deeper inside. Then he said something that made my heart skip.','“We’ll find her. Pinky promise?”|“...Pinky promise.”','memories80',0,11,'night']
   ]
   const forgotten=[
-    ['The last hug','As Pip escaped the manager, the paintbrush fell. Beneath the wreckage lay a carnival ticket and something that looked like an old photograph.','“You weren’t supposed to find those.”','carnival80',0,9,'night'],
-    ['Two sisters','Pip brought the photograph to the mirror. It was a picture of us, taken years before the shop closed. How could it be here?','“That’s me… and my sister.”','memories80',1,10,'sad'],
-    ['A familiar face','I showed Mr. Snuggles the picture. For a moment his cheerful expression disappeared.','“Where did you get that?”|“You’ve seen her before, haven’t you?”','memories80',2,10,'mascot'],
-    ['The next door','The ticket had the same date as the day my sister disappeared. Sugarplum Carnival. I knew exactly where we needed to look next.','“Pip, I think this belonged to us.”','carnival80',1,9,'night']
+    ['The last hug','As Mr. Floppy escaped the manager, the paintbrush fell. Beneath the wreckage lay a carnival ticket and something that looked like an old photograph.','“You weren’t supposed to find those.”','carnival80',0,9,'night'],
+    ['Two sisters','Mr. Floppy brought the photograph to the mirror. It was a picture of us, taken years before the shop closed. How could it be here?','“That’s me… and my sister.”','memories80',1,10,'sad'],
+    ['A familiar face','I showed Mr. Snuggles the picture. He studied it carefully, then offered to look through the old shop records for me.','“I’m sorry, dear. Let’s see if the old records can help.”|“Thank you.”','physical81',7,10,'warm'],
+    ['The next door','The ticket had the same date as the day my sister disappeared. Sugarplum Carnival. I knew exactly where we needed to look next.','“Mr. Floppy, I think this belonged to us.”','carnival80',1,9,'night']
   ]
   const carnival=[
     ['One more game','The ticket brought back a memory I had tried to bury. That last afternoon, my sister begged me to stay for one more carnival game.','“I’m going to win you the biggest prize!”','memories80',3,9,'warm'],
     ['The lights went out','We were holding hands when the lights suddenly died. When they came back, her fingers had slipped out of mine. I called her name until my voice gave out.','“Where are you?!”','memories80',4,11,'sad'],
-    ['An old ticket','Now, ten years later, I held that ticket to the mirror. The lights of Sugarplum Carnival flickered back to life on the other side.','“Pip, do you see it?”|“Yeah. Something’s moving.”','carnival80',3,9,'night'],
-    ['No more prizes','A ticket booth stood empty. Somewhere a machine began to laugh, though nobody was playing. Pip took a breath and stepped forward.','“Come on, partner. Let’s find out what happened.”','carnival80',5,9,'night']
+    ['An old ticket','Now, ten years later, I held that ticket to the mirror. The lights of Sugarplum Carnival flickered back to life on the other side.','“Mr. Floppy, do you see it?”|“Yeah. Something’s moving.”','carnival80',3,9,'night'],
+    ['No more prizes','A ticket booth stood empty. Somewhere a machine began to laugh, though nobody was playing. Mr. Floppy took a breath and stepped forward.','“Come on, partner. Let’s find out what happened.”','carnival80',5,9,'night']
   ]
   const prize=[
-    ['Jackpot','Jackpot Jack fell silent. For the first time the carnival was quiet. Pip spotted a hidden space behind his prize counter.','“We did it! Wait… what’s back there?”','carnival80',6,9,'night'],
-    ['The missing','The wall was covered in photographs of missing children. A picture of a plush was pinned beside each one. I could not understand why.','“Pip… why is there a bunny beside that child?”','memories80',5,11,'sad'],
-    ['A thread between worlds','One photograph had been torn away. In its place was a little yellow star, just like the one on my sister’s bunny. Pip went very quiet.','“I’ve seen that star before.”','memories80',6,10,'night'],
-    ['Waiting','Back at the shop, I laid the photographs in front of Mr. Snuggles. He looked away instead of answering my questions.','“Some things are better left forgotten.”|“Not this.”','memories80',7,10,'mascot'],
-    ['Not the end','That night a new doorway appeared in the mirror. A little laugh drifted from the darkness. It sounded just like someone I remembered.','“I’m coming. I promise.”','memories80',8,11,'night']
+    ['Jackpot','Jackpot Jack fell silent. For the first time the carnival was quiet. Mr. Floppy spotted a hidden space behind his prize counter.','“We did it! Wait… what’s back there?”','carnival80',6,9,'night'],
+    ['The missing','The wall was covered in photographs of missing children. A picture of a plush was pinned beside each one. I could not understand why.','“Mr. Floppy… why is there a bunny beside that child?”','memories80',5,11,'sad'],
+    ['A thread between worlds','Behind one photograph was another: my sister at the carnival, holding Mr. Floppy. I had never seen this photo before. On the back, someone had left a message.','“She promised we could go home.”|“Who promised?”','physical81',8,10,'night'],
+    ['Waiting','Back at the shop, I laid the photographs face down. Mr. Snuggles glanced at them and offered to put them somewhere safe. I hadn’t mentioned where we had found them.','“Behind the prize counter, were they?”|“...How did you know?”','memories80',7,10,'warm'],
+    ['Not the end','That night a new doorway appeared in the mirror. A little laugh drifted from the darkness. Then a whisper, almost too quiet to hear.','“She promised we could go home.”|“I’m coming. I promise.”','physical81',5,11,'night']
   ]
   const layout=[
     {type:'bench',room:0,x:-3.5,z:-3},
@@ -80,7 +80,7 @@ window.openingDay = function({save,plan,commit,remember,walk,project,placed,laun
   }
   const data=window.hugStory
   let markerItem=null,reading=false,marked,active=data.tutorialActive(save)
-  const portrait='<i class="snout" aria-hidden="true"></i>',pipPortrait='<i class="snout pipPortrait" aria-hidden="true"></i>'
+  const portrait='<i class="snout" aria-hidden="true"></i>',floppyPortrait='<i class="snout floppyPortrait" aria-hidden="true"></i>'
   const booth=make('dialog','storybook')
   const photos=Object.fromEntries([...new Set([data.intro,data.night,data.forgotten,data.carnival,data.prize].flat().map(p=>p[3]))].map(sheet=>{const photo=new Image();photo.src=sheet+'.webp';return [sheet,photo]}))
   function story(kind='intro',replay=false){
@@ -105,8 +105,8 @@ window.openingDay = function({save,plan,commit,remember,walk,project,placed,laun
       'Mr. Snuggles':[[.7,'bear']],
       'A strange light':[[.75,'storyWind']],
       'Not my reflection':[[.4,'portal']],
-      'The little star':[[.8,'storyGlass']],
-      'Meet Pip':[[.6,'storyKnock'],[1.1,'storyKnock']],
+      'A glowing stitch':[[.8,'storyGlass']],
+      'Meet Mr. Floppy':[[.6,'storyKnock'],[1.1,'storyKnock']],
       'A real little gift':[[1.25,'gift']],
       'The last hug':[[.65,'storyTrip']],
       'The lights went out':[[.6,'storyClick'],[1.1,'storyWind']],
@@ -116,7 +116,7 @@ window.openingDay = function({save,plan,commit,remember,walk,project,placed,laun
       'The missing':[[.9,'storyWind']],
       'Not the end':[[.55,'portal']]
     }
-    const stitchInset='<div class="stitchInset" aria-hidden="true"><svg viewBox="0 0 160 92"><path d="M0 20Q30 9 66 23L72 80Q36 99 0 85Z" fill="#bc93cc" stroke="#8d649d" stroke-width="2"/><path d="M66 23Q100 12 128 30Q151 51 142 72Q126 90 72 80Z" fill="#b98655" stroke="#986740" stroke-width="2"/><path d="M125 30Q150 35 151 54Q153 78 132 82L121 74Q136 54 125 30" fill="#f4dfb5"/><path class="stitchSeam" d="M65 24l7 6-7 6 8 6-6 6 8 6-6 6 8 6-6 6" fill="none" stroke="#ffdc77" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><g class="stitchNeedle"><path d="M69 43Q89 8 111 22" fill="none" stroke="#fce58d" stroke-width="2"/><path d="M69 43l25-26" stroke="#e7e2dc" stroke-width="3.5" stroke-linecap="round"/><ellipse cx="92" cy="18" rx="2" ry="3.6" fill="none" stroke="#746e78" transform="rotate(40 92 18)"/></g></svg></div>'
+    const stitchInset='<div class="stitchInset" aria-hidden="true"><svg viewBox="0 0 160 92"><path d="M0 20Q30 9 66 23L72 80Q36 99 0 85Z" fill="#f49fc2" stroke="#b46b91" stroke-width="2"/><path d="M66 23Q100 12 128 30Q151 51 142 72Q126 90 72 80Z" fill="#b98655" stroke="#986740" stroke-width="2"/><path d="M125 30Q150 35 151 54Q153 78 132 82L121 74Q136 54 125 30" fill="#f4dfb5"/><path class="stitchSeam" d="M65 24l7 6-7 6 8 6-6 6 8 6-6 6 8 6-6 6" fill="none" stroke="#ffdc77" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><g class="stitchNeedle"><path d="M69 43Q89 8 111 22" fill="none" stroke="#fce58d" stroke-width="2"/><path d="M69 43l25-26" stroke="#e7e2dc" stroke-width="3.5" stroke-linecap="round"/><ellipse cx="92" cy="18" rx="2" ry="3.6" fill="none" stroke="#746e78" transform="rotate(40 92 18)"/></g></svg></div>'
 
     booth.classList.toggle('nightChapter',night)
     booth.innerHTML='<div class="bookbar"><strong>'+({night:'The first night',forgotten:'The Forgotten Name',carnival:'One More Game',prize:'The Prize Nobody Claimed'}[kind]||'Hug & Stitch')+'</strong><button class="skipstory">Skip scene</button></div><div class="spread"><div class="print"></div><section aria-live="polite"></section></div><div class="bookbar"><button class="back">Back</button><button class="pause">Pause</button><button class="next">Next ›</button></div><div class="threadline"><i></i></div>'
@@ -126,7 +126,7 @@ window.openingDay = function({save,plan,commit,remember,walk,project,placed,laun
       index=Math.max(0,n);elapsed=0;cueIndex=0
       if(!replay){(save.storyCursor??={})[kind]=index;persist()}
       const [title,line,reply,sheet,tile,_seconds,mood]=pages[index]
-      booth.dataset.scene=index;booth.dataset.mood=mood;booth.dataset.action=title==='A little bit of courage'?'stitch':title==='Oh, no!'?'trip':title==='The lights went out'?'blackout':title==='Meet Pip'?'knock':title==='A real little gift'?'gift':'';currentCues=foley[title]||[]
+      booth.dataset.scene=index;booth.dataset.mood=mood;booth.dataset.action=title==='A little bit of courage'?'stitch':title==='Oh, no!'?'trip':title==='The lights went out'?'blackout':title==='Meet Mr. Floppy'?'knock':title==='A real little gift'?'gift':'';currentCues=foley[title]||[]
       if(n>0)sound.fx(night&&index===3?'portal':'paper')
       art.innerHTML='<div class="memory" data-panel="'+sheet+'-'+tile+'" style="background-image:url('+sheet+'.webp);background-position:'+tile%3*50+'% '+Math.floor(tile/3)*50+'%"></div>'+Array.from({length:night?5:8},(_,j)=>'<i style="--j:'+j+';left:'+((j*43+6)%90)+'%">'+(night?'✦':mood==='sad'?'❀':['✦','♥','♥','❀','❀','✦','✧','★'][j])+'</i>').join('')+(booth.dataset.action==='stitch'?stitchInset:'')
       words.innerHTML='<small>'+(night?'THROUGH THE MOONVEIL':'A LITTLE DREAM')+' &nbsp; · &nbsp; '+stamp(index+1)+' / '+stamp(pages.length)+'</small><h2>'+title+'</h2><div>'+line+'</div>'+reply.split('|').map(x=>'<aside>'+x+'</aside>').join('')
@@ -209,7 +209,7 @@ window.openingDay = function({save,plan,commit,remember,walk,project,placed,laun
         const status=!save.ticket?'$25':locked?'Locked':medals[save.records[j]]+' ›'
         return '<button class="route '+(locked?'sealed':'')+'" data-stage="'+j+'" '+(locked&&save.ticket?'disabled':'')+'><span>0'+(j+1)+'</span><b>'+route+'</b><em>'+status+'</em></button>'
       }).join('')
-      brief.innerHTML=pipPortrait+'<small>MISSION 1 &nbsp; • &nbsp; $'+save.coins+' in your purse</small><h2>Through the Moonveil</h2><p>'+(save.ticket?'“Ready? My ears are practically a parachute!”':'Pip: “The first $25 ticket opens all five stages. Help us find the way out!”')+'</p>'+rows+'<p class="routeNote" aria-live="polite">'+(!save.ticket?(save.coins<25?'Earn $'+(25-save.coins)+' more at the register.':'Tap Hug & Stitch to buy your ticket.'):count<5?'Finish '+routes[count-1]+' to unlock '+routes[count]+'.':'All five stages unlocked!')+'</p><button class="later">Stay in shop</button>'
+      brief.innerHTML=floppyPortrait+'<small>MISSION 1 &nbsp; • &nbsp; $'+save.coins+' in your purse</small><h2>Through the Moonveil</h2><p>'+(save.ticket?'“Ready? My ears are practically a parachute!”':'Mr. Floppy: “The first $25 ticket opens all five stages. Help us find the way out!”')+'</p>'+rows+'<p class="routeNote" aria-live="polite">'+(!save.ticket?(save.coins<25?'Earn $'+(25-save.coins)+' more at the register.':'Tap Hug & Stitch to buy your ticket.'):count<5?'Finish '+routes[count-1]+' to unlock '+routes[count]+'.':'All five stages unlocked!')+'</p><button class="later">Stay in shop</button>'
       brief.querySelectorAll('[data-stage]').forEach(button=>button.onclick=()=>{
         const j=Number(button.dataset.stage)
         if(save.ticket&&j>=count)return
@@ -218,7 +218,7 @@ window.openingDay = function({save,plan,commit,remember,walk,project,placed,laun
           return
         }
         const buy=!save.ticket
-        brief.innerHTML=pipPortrait+'<small>PIP &nbsp; • &nbsp; STAGE 0'+(j+1)+'</small><h2>'+routes[j]+'</h2><p>'+(j===0?'“Let’s get to the end of the toy shop. Try not to lose all my friends!”':tips[j])+'</p>'+(j===0?'<section><b>01 &nbsp; Pick a power-up</b>Choose a card. Guide one of your three pals to the end of the toy shop.<b>02 &nbsp; Reach the finish line</b>Tilt left or right, or drag to steer. Tap Jump to clear trouble. Keep a bolt in reserve!<b>03 &nbsp; Bring home presents</b>Hits cost body parts. Grab matching limbs to patch up and collect gifts for the shop.</section>':'')+'<button class="go">'+(buy?'Spend $25 & enter':'Enter stage '+(j+1))+' ›</button><button class="later">Back to mirror</button>'
+        brief.innerHTML=floppyPortrait+'<small>MR. FLOPPY &nbsp; • &nbsp; STAGE 0'+(j+1)+'</small><h2>'+routes[j]+'</h2><p>'+(j===0?'“Let’s get to the end of the toy shop. Try not to lose all my friends!”':tips[j])+'</p>'+(j===0?'<section><b>01 &nbsp; Pick a power-up</b>Choose a card. Guide one of your three pals to the end of the toy shop.<b>02 &nbsp; Reach the finish line</b>Tilt left or right, or drag to steer. Tap Jump to clear trouble. Keep a bolt in reserve!<b>03 &nbsp; Bring home presents</b>Hits cost body parts. Grab matching limbs to patch up and collect gifts for the shop.</section>':'')+'<button class="go">'+(buy?'Spend $25 & enter':'Enter stage '+(j+1))+' ›</button><button class="later">Back to mirror</button>'
         brief.querySelector('.later').onclick=map
         brief.querySelector('.go').onclick=e=>{
           if(e.currentTarget.disabled)return
@@ -284,11 +284,11 @@ window.openingDay = function({save,plan,commit,remember,walk,project,placed,laun
     if(coach.parentNode!==parent)parent.prepend(coach)
     coach.hidden=false
     document.body.classList.add('snugOn')
-    const speaker=save.phase==='night'&&save.firstNightSeen?'Pip':'Mr. Snuggles'
+    const speaker=save.phase==='night'&&save.firstNightSeen?'Mr. Floppy':'Mr. Snuggles'
     const msg=speaker+title+line+quick
     if(last!==msg||!coach.querySelector('.dismiss')){
       last=msg
-      coach.innerHTML=(speaker==='Pip'?pipPortrait:portrait)+'<div><strong>'+speaker+' &nbsp; · &nbsp; '+title+'</strong>'+line+(quick?'<button class="setup">Set it up for me</button>':'')+'</div><button aria-label="End tutorial" class="dismiss">×</button>'
+      coach.innerHTML=(speaker==='Mr. Floppy'?floppyPortrait:portrait)+'<div><strong>'+speaker+' &nbsp; · &nbsp; '+title+'</strong>'+line+(quick?'<button class="setup">Set it up for me</button>':'')+'</div><button aria-label="End tutorial" class="dismiss">×</button>'
       coach.querySelector('.dismiss').onclick=finish
       if(quick)coach.querySelector('.setup').onclick=furnish
     }
@@ -322,7 +322,7 @@ window.openingDay = function({save,plan,commit,remember,walk,project,placed,laun
         const make=$(key('make'))
         if(make?.disabled){
           if(save.held?.qty)return say('Stock first','Take your box to the plush shelf before sewing another animal.',key('close'))
-          return say('Choose a plush','Choose Biscuit, Pip or Mochi with enough parts. You start with three sets of each.')
+          return say('Choose a plush','Choose Biscuit, Mr. Floppy or Mochi with enough parts. You start with three sets of each.')
         }
         return say('Sew','Choose a plush. Use + to choose how many to sew, then tap Sew to fill your box.',key('make'))
       }
@@ -534,8 +534,8 @@ window.previewHugStory=function(kind,onDone=()=>{}){
       'Mr. Snuggles':[[.7,'bear']],
       'A strange light':[[.75,'storyWind']],
       'Not my reflection':[[.4,'portal']],
-      'The little star':[[.8,'storyGlass']],
-      'Meet Pip':[[.6,'storyKnock'],[1.1,'storyKnock']],
+      'A glowing stitch':[[.8,'storyGlass']],
+      'Meet Mr. Floppy':[[.6,'storyKnock'],[1.1,'storyKnock']],
       'A real little gift':[[1.25,'gift']],
       'The last hug':[[.65,'storyTrip']],
       'The lights went out':[[.6,'storyClick'],[1.1,'storyWind']],
@@ -545,7 +545,7 @@ window.previewHugStory=function(kind,onDone=()=>{}){
       'The missing':[[.9,'storyWind']],
       'Not the end':[[.55,'portal']]
     }
-    const stitchInset='<div class="stitchInset" aria-hidden="true"><svg viewBox="0 0 160 92"><path d="M0 20Q30 9 66 23L72 80Q36 99 0 85Z" fill="#bc93cc" stroke="#8d649d" stroke-width="2"/><path d="M66 23Q100 12 128 30Q151 51 142 72Q126 90 72 80Z" fill="#b98655" stroke="#986740" stroke-width="2"/><path d="M125 30Q150 35 151 54Q153 78 132 82L121 74Q136 54 125 30" fill="#f4dfb5"/><path class="stitchSeam" d="M65 24l7 6-7 6 8 6-6 6 8 6-6 6 8 6-6 6" fill="none" stroke="#ffdc77" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><g class="stitchNeedle"><path d="M69 43Q89 8 111 22" fill="none" stroke="#fce58d" stroke-width="2"/><path d="M69 43l25-26" stroke="#e7e2dc" stroke-width="3.5" stroke-linecap="round"/><ellipse cx="92" cy="18" rx="2" ry="3.6" fill="none" stroke="#746e78" transform="rotate(40 92 18)"/></g></svg></div>'
+    const stitchInset='<div class="stitchInset" aria-hidden="true"><svg viewBox="0 0 160 92"><path d="M0 20Q30 9 66 23L72 80Q36 99 0 85Z" fill="#f49fc2" stroke="#b46b91" stroke-width="2"/><path d="M66 23Q100 12 128 30Q151 51 142 72Q126 90 72 80Z" fill="#b98655" stroke="#986740" stroke-width="2"/><path d="M125 30Q150 35 151 54Q153 78 132 82L121 74Q136 54 125 30" fill="#f4dfb5"/><path class="stitchSeam" d="M65 24l7 6-7 6 8 6-6 6 8 6-6 6 8 6-6 6" fill="none" stroke="#ffdc77" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><g class="stitchNeedle"><path d="M69 43Q89 8 111 22" fill="none" stroke="#fce58d" stroke-width="2"/><path d="M69 43l25-26" stroke="#e7e2dc" stroke-width="3.5" stroke-linecap="round"/><ellipse cx="92" cy="18" rx="2" ry="3.6" fill="none" stroke="#746e78" transform="rotate(40 92 18)"/></g></svg></div>'
 
     booth.classList.toggle('nightChapter',night)
     booth.innerHTML='<div class="bookbar"><strong>'+({night:'The first night',forgotten:'The Forgotten Name',carnival:'One More Game',prize:'The Prize Nobody Claimed'}[kind]||'Hug & Stitch')+'</strong><button class="skipstory">Skip scene</button></div><div class="spread"><div class="print"></div><section aria-live="polite"></section></div><div class="bookbar"><button class="back">Back</button><button class="pause">Pause</button><button class="next">Next ›</button></div><div class="threadline"><i></i></div>'
@@ -555,7 +555,7 @@ window.previewHugStory=function(kind,onDone=()=>{}){
       index=Math.max(0,n);elapsed=0;cueIndex=0
       if(!replay){(save.storyCursor??={})[kind]=index;persist()}
       const [title,line,reply,sheet,tile,_seconds,mood]=pages[index]
-      booth.dataset.scene=index;booth.dataset.mood=mood;booth.dataset.action=title==='A little bit of courage'?'stitch':title==='Oh, no!'?'trip':title==='The lights went out'?'blackout':title==='Meet Pip'?'knock':title==='A real little gift'?'gift':'';currentCues=foley[title]||[]
+      booth.dataset.scene=index;booth.dataset.mood=mood;booth.dataset.action=title==='A little bit of courage'?'stitch':title==='Oh, no!'?'trip':title==='The lights went out'?'blackout':title==='Meet Mr. Floppy'?'knock':title==='A real little gift'?'gift':'';currentCues=foley[title]||[]
       if(n>0)sound.fx(night&&index===3?'portal':'paper')
       art.innerHTML='<div class="memory" data-panel="'+sheet+'-'+tile+'" style="background-image:url('+sheet+'.webp);background-position:'+tile%3*50+'% '+Math.floor(tile/3)*50+'%"></div>'+Array.from({length:night?5:8},(_,j)=>'<i style="--j:'+j+';left:'+((j*43+6)%90)+'%">'+(night?'✦':mood==='sad'?'❀':['✦','♥','♥','❀','❀','✦','✧','★'][j])+'</i>').join('')+(booth.dataset.action==='stitch'?stitchInset:'')
       words.innerHTML='<small>'+(night?'THROUGH THE MOONVEIL':'A LITTLE DREAM')+' &nbsp; · &nbsp; '+stamp(index+1)+' / '+stamp(pages.length)+'</small><h2>'+title+'</h2><div>'+line+'</div>'+reply.split('|').map(x=>'<aside>'+x+'</aside>').join('')

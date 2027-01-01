@@ -128,7 +128,7 @@
 .storybook.nightChapter .print{border-color:#b5a6df;box-shadow:0 4px #554777,0 6px 24px #8b61bb66}
 .storybook.nightChapter .threadline{background:#515079}
 .storybook.nightChapter .threadline i{background:#b2a3fc}
-.snout.pipPortrait{background-image:url(moonveil80.webp);background-position:0 100%;background-size:300% 300%;border:2px solid #f2c7ed}
+.snout.floppyPortrait{background-image:url(moonveil80.webp);background-position:0 100%;background-size:300% 300%;border:2px solid #f2c7ed}
 .storybook{overflow:auto}
 @media(max-height:780px) and (orientation:portrait){.storybook .print{width:min(100%,35dvh)}.storybook section{min-height:0;font-size:13px;padding:9px 11px}.storybook .bookbar button{padding:8px 10px}.storybook aside{margin-top:5px;padding:5px 8px}}
 @media(max-height:650px) and (orientation:portrait){.storybook .print{width:min(100%,29dvh)}.storybook .threadline{margin-top:6px}}
