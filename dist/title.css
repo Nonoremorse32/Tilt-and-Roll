@@ -130,3 +130,5 @@
 #boutique .freePlay .logo{background:linear-gradient(155deg,#c46b81,#9b405b 70%);box-shadow:0 5px #713340,0 10px 22px #76254144,inset 0 2px #f9b8b5}
 #boutique .freePlay .choices button{transition:transform .13s,filter .13s;box-shadow:0 5px #783d56,0 7px 12px #7c435f25}
 #boutique .freePlay .choices button:active{transform:translateY(3px) scale(.985);filter:brightness(1.08)}
+
+#titleToys{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;gap:7px;z-index:5;pointer-events:auto}#titleToys button{width:39px;height:39px;border-radius:50%;background:#fff2dfd9;border:2px solid #e5b7cc;box-shadow:0 3px 0 #a16c91;color:#54405d;font-size:20px;padding:0;display:grid;place-items:center;touch-action:manipulation}#titleToys button:active{transform:translateY(2px);box-shadow:none}

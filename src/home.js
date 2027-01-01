@@ -4,7 +4,7 @@ import {carnivalLevels} from './carnival.mjs'
 import {isNight,sleepCycle} from './day-cycle.mjs'
 import {additions,department,lightTypes} from './furnishings.mjs'
 import {furnitureActivity,showDisplay} from './furniture-activity.mjs'
-import {business,dressShelf,dressPersonal} from './business.mjs'
+import {business,dressShelf,dressPersonal,liveShelf} from './business.mjs'
 import * as T from 'three'
 import {workshop,save,persist,paused,travel,ticket,openComputer} from './shop.mjs'
 import {group,clear,garden,building,furniture,keeper,ball,box,drum,ring,flower,pack} from './dollhouse.mjs'
@@ -601,14 +601,15 @@ function frame(t){
  }else if(build&&!drag)marker.visible=false
  if(isNight(save)){
   const m=objects.find(o=>o.userData.mirrorGlow),cue=!build&&!sleeping&&!store.modal.open?hauntCue(save,hauntClock):null
-  if(m){m.userData.mirrorGlow.intensity=3.5+.55*Math.sin(t*.003)-(cue?.strength||0)*2.2;if(m.userData.echo)m.userData.echo.opacity=cue&&['echo','linger'].includes(cue.kind)?cue.strength*(cue.kind==='linger'?.50:.29):0}
+  if(m){m.userData.mirrorGlow.intensity=3.5+.55*Math.sin(t*.003)-(cue?.strength||0)*2.2;if(m.userData.echo)m.userData.echo.opacity=cue&&['echo','linger','mascot'].includes(cue.kind)?cue.strength*(cue.kind==='mascot'?.74:cue.kind==='linger'?.50:.29):0}
   if(cue&&m&&cue.key!==hauntKey){hauntKey=cue.key;window.plushAudio.fx(cue.kind==='knock'?'storyKnock':'moonUnease')}
  }
- if(!build){for(const [j,o] of ambient.entries()){o.visible=renderDpr>1.02||j===0} }
+ if(!build){for(const o of objects)liveShelf(o,t*.001);for(const [j,o] of ambient.entries()){o.visible=renderDpr>1.02||j===0} }
  if(!build){for(const [j,o] of ambient.entries()){o.position.y=1.3+.4*Math.sin(t*.002+j);o.position.x=first().x*N+3.5*Math.sin(t*.0007+j*2);o.position.z=5.6+.6*Math.cos(t*.001+j);o.rotation.y=t*.003+j;o.scale.y=.65+.35*Math.sin(t*.018+j)}}
  window.shiftLife.tiles(marker,build);renderer.render(scene,cam);guide?.position?.();dirty=false
 }
 requestAnimationFrame(frame)
+
 
 
 

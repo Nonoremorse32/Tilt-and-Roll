@@ -6,7 +6,8 @@ import {face} from './face.mjs'
 export function mountTitleRagdolls(canvas){
  let scene;const c=canvas.getContext('2d')
  if(!c)return ()=>{}
- let alive=true,raf=0,previous=0,acc=0,time=0,scale=1,w=1,h=1,dpr=1,pointer=null,lastGravity=0,tx=0,ty=-1,lastShake=0,lastTiltChange=-10000,gravitySample=null,gravityAnchor=null,gesture=null
+ let alive=true,raf=0,previous=0,acc=0,time=0,scale=1,w=1,h=1,dpr=1,pointer=null,lastGravity=0,tx=0,ty=-1,lastShake=0,lastTiltChange=-10000,gravitySample=null,gravityAnchor=null,gesture=null,lastPlay=performance.now(),wasQuiet=false
+ function wake(){lastPlay=performance.now();scene?.setQuiet(false);wasQuiet=false}
  function resize(){
   const r=canvas.getBoundingClientRect();w=Math.max(1,r.width);h=Math.max(1,r.height)
   dpr=Math.min(2,window.devicePixelRatio||1);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)
@@ -18,7 +19,7 @@ export function mountTitleRagdolls(canvas){
  function point(e){const r=canvas.getBoundingClientRect();return [(e.clientX-r.left-w/2)/scale,-(e.clientY-r.top-h/2)/scale]}
  function down(e){
   if(pointer!==null||e.button>0||document.querySelector('dialog[open]'))return
-  if(!scene.pick(...point(e)))return
+  wake();if(!scene.pick(...point(e))){const k=scene.pokeToy(...point(e));if(k)window.plushAudio?.fx(k==='duck'?'toyDuck':'card');return}
   pointer=e.pointerId;const [x,y]=point(e);gesture={x,y,lastX:x,lastY:y,start:performance.now(),last:performance.now(),vx:0,vy:0,moved:0};canvas.setPointerCapture(pointer);canvas.classList.add('holding');e.preventDefault()
  }
  function move(e){if(e.pointerId===pointer){const [x,y]=point(e),now=performance.now();if(gesture){const dt=Math.max(.008,(now-gesture.last)/1000);gesture.vx=(x-gesture.lastX)/dt;gesture.vy=(y-gesture.lastY)/dt;gesture.lastX=x;gesture.lastY=y;gesture.last=now;gesture.moved=Math.max(gesture.moved,Math.hypot(x-gesture.x,y-gesture.y))}scene.drag(x,y);e.preventDefault()}}
@@ -27,7 +28,7 @@ export function mountTitleRagdolls(canvas){
  function setGravity(x,yDown){
   const [x1,y1]=screenGravity(x,yDown,angle()),now=performance.now()
   if(!gravitySample){gravitySample=[x1,y1];gravityAnchor=[x1,y1]}
-  else{const delta=Math.hypot(x1-gravitySample[0],y1-gravitySample[1]),drift=Math.hypot(x1-gravityAnchor[0],y1-gravityAnchor[1]);if(delta>.055||drift>.15){lastTiltChange=now;gravityAnchor=[x1,y1]}gravitySample=[x1,y1]}
+  else{const delta=Math.hypot(x1-gravitySample[0],y1-gravitySample[1]),drift=Math.hypot(x1-gravityAnchor[0],y1-gravityAnchor[1]);if(delta>.055||drift>.15){lastTiltChange=now;wake();gravityAnchor=[x1,y1]}gravitySample=[x1,y1]}
   tx=x1;ty=y1
  }
  function orientation(e){
@@ -47,7 +48,7 @@ export function mountTitleRagdolls(canvas){
   if(!a||![a.x,a.y,a.z].every(Number.isFinite))return
   const now=performance.now()
   if(Math.hypot(a.x,a.y,a.z)>10&&now-lastShake>130){
-   lastShake=now;lastTiltChange=now;const [x,y]=screenGravity((ios?1:-1)*a.x,(ios?-1:1)*a.y,angle())
+   lastShake=now;lastTiltChange=now;wake();const [x,y]=screenGravity((ios?1:-1)*a.x,(ios?-1:1)*a.y,angle())
    scene.shake(x*.3,y*.3+Math.min(3,Math.abs(a.z)*.085))
   }
  }
@@ -56,6 +57,7 @@ export function mountTitleRagdolls(canvas){
   c.translate(w/2,h/2);c.scale(scale,scale)
   if(!skin.naturalWidth)return
   const ball=scene.ball,p=ball.getPosition();c.save();c.translate(p.x,-p.y);c.rotate(-ball.getAngle());const g=c.createRadialGradient(-.22,-.26,.03,0,0,.65);g.addColorStop(0,'#fff7bb');g.addColorStop(.42,'#ffcb62');g.addColorStop(1,'#bf6382');c.fillStyle=g;c.beginPath();c.arc(0,0,.57,0,7);c.fill();c.save();c.clip();c.strokeStyle='#65c8b6';c.lineWidth=.16;c.beginPath();c.ellipse(0,0,.27,.63,.6,0,7);c.stroke();c.restore();c.strokeStyle='#965d79';c.lineWidth=.035;c.beginPath();c.arc(0,0,.57,0,7);c.stroke();c.restore()
+  for(const t of scene.toys){c.save();c.translate(t.x,-t.y);c.globalAlpha=Math.min(1,t.life);if(t.kind==='bubble'){const g=c.createRadialGradient(-.24,-.27,.02,0,0,.57);g.addColorStop(0,'#ffffffbb');g.addColorStop(.5,'#c4f4ff48');g.addColorStop(1,'#e3aaffcc');c.fillStyle=g;c.strokeStyle='#eafcff';c.lineWidth=.035;c.beginPath();c.arc(0,0,.59,0,7);c.fill();c.stroke()}else if(t.kind==='duck'){c.fillStyle='#f8ce58';c.beginPath();c.ellipse(0,.12,.55,.35,0,0,7);c.arc(.23,-.28,.27,0,7);c.fill();c.fillStyle='#ef8d50';c.beginPath();c.ellipse(.52,-.22,.18,.085,0,0,7);c.fill();c.fillStyle='#63424c';c.beginPath();c.arc(.29,-.33,.046,0,7);c.fill()}else{c.scale(t.dir,1);c.fillStyle='#ad9bcc';c.beginPath();c.ellipse(0,.08,.50,.31,0,0,7);c.arc(.31,-.19,.26,0,7);c.fill();c.fillStyle='#f3b5c9';c.beginPath();c.arc(.14,-.32,.16,0,7);c.fill();c.strokeStyle='#ad9bcc';c.lineWidth=.045;c.beginPath();c.moveTo(-.37,.09);c.quadraticCurveTo(-.85,-.43,-.93,.02);c.stroke();c.fillStyle='#493345';c.beginPath();c.arc(.4,-.22,.045,0,7);c.fill()}c.restore()}
   for(const e of scene.effects){const q=Math.min(1,e.age/.7);c.save();c.globalAlpha=(1-q)*.7;for(let j=0;j<6;j++){const a=j*Math.PI/3+e.age;const r=.25+q*1.25;c.fillStyle=['#ffcc82','#ffc5d7','#fff5c1'][j%3];c.beginPath();c.ellipse(e.x+Math.cos(a)*r,-e.y+Math.sin(a)*r,.07+.06*(1-q),.04+.04*(1-q),a,0,7);c.fill()}c.restore()}
   for(const d of [...scene.dolls].sort((a,b)=>b.bodies[0].getPosition().y-a.bodies[0].getPosition().y)){
    if(d.mode!=='rag'){const p=d.bodies[0].getPosition();c.save();c.globalAlpha=.23;c.fillStyle='#583751';c.beginPath();c.ellipse(p.x,-p.y+2.15,.92,.20,0,0,7);c.fill();c.restore()}
@@ -82,12 +84,14 @@ export function mountTitleRagdolls(canvas){
   const dt=Math.min(.05,Math.max(0,(now-(previous||now))/1000));previous=now
   if(document.hidden||document.querySelector('dialog[open]')){acc=0;return}
   if(window.hugMotion?.choice!=='tilt'){tx=0;ty=-1;lastTiltChange=-10000}
-  const autonomous=now-lastTiltChange>850;time+=dt;acc+=dt
+  const quiet=now-lastPlay>38000;if(quiet!==wasQuiet){wasQuiet=quiet;scene.setQuiet(quiet)}const autonomous=now-lastTiltChange>850;time+=dt;acc+=dt
   const tick=scene.dolls.every(d=>d.mode==='stand')&&autonomous&&!scene.grip?1/60:1/120;while(acc>=tick){scene.step(tick,tx,ty,autonomous);acc-=tick}
   paint()
  }
+ const toys=document.createElement('div');toys.id='titleToys';toys.innerHTML='<button aria-label="Blow a bubble" data-toy="bubble">🫧</button><button aria-label="Squeaky duck" data-toy="duck">🐤</button><button aria-label="Wind-up mouse" data-toy="mouse">🐭</button>';canvas.parentElement.append(toys)
+ toys.addEventListener('click',e=>{const k=e.target.closest('[data-toy]')?.dataset.toy;if(!k)return;wake();scene.spawnToy(k,(Math.random()-.5)*scene.width*.65,-scene.height*.24);window.plushAudio?.fx(k==='duck'?'toyDuck':'card')})
  function dispose(){
-  if(!alive)return;alive=false;cancelAnimationFrame(raf);observer.disconnect();scene.release()
+  if(!alive)return;alive=false;toys.remove();cancelAnimationFrame(raf);observer.disconnect();scene.release()
   window.removeEventListener('deviceorientation',orientation);window.removeEventListener('devicemotion',motion)
   canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move)
   for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.removeEventListener(type,up)
@@ -97,4 +101,5 @@ export function mountTitleRagdolls(canvas){
  window.addEventListener('deviceorientation',orientation,{passive:true});window.addEventListener('devicemotion',motion,{passive:true})
  resize();paint();raf=requestAnimationFrame(frame);return dispose
 }
+
 

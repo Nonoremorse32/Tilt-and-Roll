@@ -1,3 +1,4 @@
+import {shopPlush,animateShopPlush} from './shop-plush.mjs'
 import {initPersonal,unlockPersonal,openPersonalPresent,shelfSlots,personalDrop} from './personal-shelf.mjs'
 import {isNight} from './day-cycle.mjs'
 import {dailyOrder,customerRequest,takeStock,cashTender,rewardOrder,salePrice,customerBudget,affordableStock,wishOrder} from './shop-orders.mjs'
@@ -17,6 +18,7 @@ const name=id=>cast[id][0]
 const button=(key,title,off=false,cls='')=>'<button class="'+cls+'" data-key="'+key+'" '+(off?'disabled':'')+'>'+title+'</button>'
 const sprites=new Map(),panel=new T.PlaneGeometry(1,1)
 function toy(g,id,x,y,z,size){
+ if(typeof id==="number"){const m=shopPlush(id);m.position.set(x,y,z);m.scale.setScalar(size*(id===1?1.17:1.42));m.rotation.x=-.13;g.add(m);return m}
  if(!sprites.has(id)){
   const canvas=document.createElement('canvas');canvas.width=240;canvas.height=272
   if(typeof id==='number')portrait(canvas,id)
@@ -34,12 +36,13 @@ function toy(g,id,x,y,z,size){
  m.position.set(x,y,z);m.rotation.x=-.49;g.add(m);return m
 }
 export function dressPersonal(g,slots=[]){
- g.getObjectByName('personalGoods')?.removeFromParent()
+ const old=g.getObjectByName('personalGoods');if(old){clear(old);old.removeFromParent()}
  const goods=group(g);goods.name='personalGoods'
  slots.forEach((id,i)=>{if(id==null)return;const m=toy(goods,id,(i%5-2)*.94,.59+(2-Math.floor(i/5))*.91,.40,.83);m.rotation.x=-.19})
 }
+export function liveShelf(g,t){const goods=g.getObjectByName('personalGoods');if(goods)for(const p of goods.children)animateShopPlush(p,t)}
 export function dressShelf(g,list=[]){
- g.getObjectByName('goods')?.removeFromParent()
+ const old=g.getObjectByName('goods');if(old){clear(old);old.removeFromParent()}
  const goods=group(g);goods.name='goods'
  list.forEach((row,k)=>row.forEach((id,j)=>{
   const m=toy(goods,id,(j-1)*.79,.605+k*.79,.49,.82)
@@ -370,6 +373,12 @@ export function business({scene,ui,plan,save,hint,refresh,project,walk,changed,p
   if(c.state==='browse'&&c.comfort>.025)c.head.rotation.z=.14*Math.sin(t*2.5)
   if(c.delight>0){c.delight-=dt;c.head.rotation.z=.12*Math.sin(t*6);c.hold.position.y=.12+.12*Math.sin(t*5);c.arms[0].rotation.x=c.arms[1].rotation.x=-1.35}else c.hold.position.y=0
   window.shiftLife.shopper(c,t,moving)
+  if(!moving&&c.items.length&&!c.paid){
+   if(c.n===0){c.arms[0].rotation.x=c.arms[1].rotation.x=-1.52;c.hold.position.y=.13+.06*Math.sin(t*4);c.hold.rotation.z=.13*Math.sin(t*3);c.head.rotation.z=.15*Math.sin(t*2)}
+   else if(c.n===2){c.hold.rotation.y=.38*Math.sin(t*2);c.head.rotation.x=.13+.08*Math.sin(t*2)}
+  }
+  if(!moving&&c.state==='waiting'&&c.n===4){c.arms[1].rotation.x=-1.1+.36*Math.sin(t*3);c.head.rotation.x=.16+.12*Math.sin(t*3)}
+  if(moving)c.hold.rotation.y=0
   if(c.delay>0){c.delay-=dt;return}
   if(to){
    const dx=to.x-p.x,dz=to.z-p.z,f=Math.min(1,dt*[4.1,2.35,2.9,4.45,3.55][c.n]/Math.max(.001,Math.hypot(dx,dz)))
@@ -424,6 +433,7 @@ export function business({scene,ui,plan,save,hint,refresh,project,walk,changed,p
   if(!open&&shift&&!customers.length&&!modal.open)receipt()
  }}
 }
+
 
 
 

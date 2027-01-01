@@ -1,3 +1,4 @@
+import {makeSecret,secretLane,stepSecret,drawSecret} from './polish-run.mjs'
 import {bankStars,starBalance,addRunPickups,tempEffects} from './run-pickups.mjs'
 import {carnivalWorld} from './carnival-world.mjs'
 import {carnivalLayout,carnivalMotion,carnivalOverlay,carnivalPath,visibleScenery,carnivalLevels,carnivalForce} from './carnival.mjs'
@@ -40,6 +41,8 @@ import {lastStitch,collision} from './last.mjs'
 let survival,advance,bank=0
 function focus(){return puppet.solo?puppet.bodies[1].getWorldCenter():puppet.bodies[0].getPosition()}
 let powers=Array(20).fill(0),memories=[],stage=1,guard,shield=0,slow=0,nextSew=20,spares=[],returns=[],notice='',until=0
+let nearAt=-10,nearFear=0,debris=[],victoryAt=0;
+function chunks(x,d,kind){for(let k=0;k<12;k++)debris.push({x,d,t:clock,vx:(Math.random()-.5)*8,vy:Math.random()*5+1,kind,k});if(debris.length>60)debris.splice(0,debris.length-60)}
 let graceUntil=0, pickupBursts=[], frameDpr=1.75,lastPaint=0,slowDraw=0,fastDraw=0,lowGraphics=false,propHits=0,previousProp=-10
 function collectBurst(x,y,kind){pickupBursts.push({x,y,kind,t:clock});if(pickupBursts.length>24)pickupBursts.shift()}
 function pulse(ms){try{navigator.vibrate?.(ms)}catch{}}
@@ -239,6 +242,7 @@ function readyPlush(){
 window.addEventListener('hashchange',()=>location.reload())
 function select(fresh){
  clearTimeout(advance)
+ $('winPlush').hidden=true;victoryAt=0
  run=false;drag=null
  $('restart').hidden=$('intro').hidden=$('end').hidden=$('reset').hidden=true
  $('end').classList.remove('album','victory')
@@ -249,7 +253,7 @@ function select(fresh){
    const level=carnival?carnivalLevel:practice||save.level
    const spec=carnival?carnivalLayout(h/unit,Math.random,width,level):layout(h/unit,undefined,level)
    const {zones,stars,carts,blades,items,finish,bands,gifts}=spec
-   map={...attempts(blades,items,finish,[],[],[...save.team]),zones,carts,stars,bands,level,earned:[],wallet:practice?emptyCollection():save,mission:carnival?2:1};if(carnival)Object.assign(map,{scenery:spec.scenery,islands:spec.islands,features:spec.features,overhead:[],spills:[],pops:new Set(),dents:new Map()});else arrange(map,h/unit);if(gifts)map.gifts=gifts.map(g=>({...g,rank:rarity(level,false,Math.random(),map.wallet,map.mission)}));else hideGifts(map,level);addRunPickups(map);if(level<5)map.challenge=makeChallenge(map)
+   map={...attempts(blades,items,finish,[],[],[...save.team]),zones,carts,stars,bands,level,earned:[],wallet:practice?emptyCollection():save,mission:carnival?2:1};if(carnival)Object.assign(map,{scenery:spec.scenery,islands:spec.islands,features:spec.features,overhead:[],spills:[],pops:new Set(),dents:new Map()});else arrange(map,h/unit);if(gifts)map.gifts=gifts.map(g=>({...g,rank:rarity(level,false,Math.random(),map.wallet,map.mission)}));else hideGifts(map,level);addRunPickups(map);if(level<5){map.challenge=makeChallenge(map);map.secretRoute=makeSecret(map)}
   }else map=course(width,h/unit)
   cy=h*(map.level===5?.435:.30)
   window.plushAudio.stage(map.level,carnival)
@@ -267,7 +271,7 @@ function select(fresh){
 function finish(won){
  if(done)return
  done=true
- if(won)capture('FINISH LINE');else{capture(character(id)[6]);memories.push(photos.death())}
+ if(won){capture('FINISH LINE');victoryAt=performance.now();$('winPlush').hidden=false;}else{capture(character(id)[6]);memories.push(photos.death())}
  $('jump').hidden=true;$('reset').hidden=true;$('restart').hidden=true
  const more=!won&&map.available().length
  window.plushAudio.result(won,more)
@@ -344,7 +348,7 @@ function reset(){
  $('incoming').hidden=$('stitch').hidden=true
  move=moves(Math.min(6,2+powers[0]+permanent(0)+(id===26?2:id===29?1:0)),jumpCooldown());charges();move.handling=linked(powers,6,13)?1:powers[6]*.25+(id===21?.4:0)+.15*permanent(3)
  if(permanent(7))revive=true;
- guard=protection(powers);slow=shield=until=graceUntil=0;pickupBursts=[];propHits=0;previousProp=-10;nextSew=20;returns=[];spares=Array.from({length:Math.min(9,powers[1]+permanent(5))},(_,i)=>[1,3,0,1][i%4])
+ guard=protection(powers);slow=shield=until=graceUntil=0;pickupBursts=[];debris=[];nearAt=-10;nearFear=0;if(map.secretRoute)map.secretRoute.entered=false;propHits=0;previousProp=-10;nextSew=20;returns=[];spares=Array.from({length:Math.min(9,powers[1]+permanent(5))},(_,i)=>[1,3,0,1][i%4])
  puppet=rig(width);air=landing=endTime=clock=dist=acc=offset=0;speed=1;
  done=false;falling=[];sulk=0;patterns.clear();$('bar').style.width='0%'
  lost=found=0;hits=wind=a=b=roll=pitch=0;landingAt=-5;trick=false;style='';patched.clear()
@@ -485,6 +489,7 @@ function drawPiece(i,u){
  if(air&&id>=13)mood=[17,20,22,26].includes(id)?'fear':'happy'
  if(puppet.over)mood=character(id)[4]
  if(map.chase?.ending)mood=id===1?'happy':map.chase.ending>4?'ouch':puppet.loose.size?'fear':'happy'
+ if(clock<nearFear&&!puppet.over&&id!==1)mood='fear'
  if(id===2&&mood==='fear')mood='ouch'
  if(puppet.solo&&!puppet.over)mood=id===1?'happy':'fear'
  const sleepy=id===3&&!puppet.solo,joy=(id===4||id===1)&&mood==='happy'
@@ -591,7 +596,7 @@ function step(dt){
  if(carnival){
   const prop=puppet.takeSceneryImpact()
   if(prop&&!puppet.over&&clock-lastCart>.40){
-   lastCart=clock;propHits=clock-previousProp<2?propHits+1:1;previousProp=clock;window.plushAudio.fx('crash');if(prop.breakable||['balloons','popcorn'].includes(prop.kind)){map.brokenProps.set(prop.id,clock);if(earnStars(2,'prop:'+prop.id)){refund();pop('+2 stars & jump refill!')};try{navigator.vibrate?.(25)}catch{}}
+   lastCart=clock;propHits=clock-previousProp<2?propHits+1:1;previousProp=clock;window.plushAudio.fx('crash');if(prop.breakable||['balloons','popcorn'].includes(prop.kind)){map.brokenProps.set(prop.id,clock);chunks(prop.x*width,prop.d,prop.kind);if(earnStars(2,'prop:'+prop.id)){refund();pop('+2 stars & jump refill!')};try{navigator.vibrate?.(25)}catch{}}
    const body=puppet.bodies[puppet.solo?1:0],dx=focus().x-prop.x*width
    const side=Math.abs(dx)>.12?Math.sign(dx):Math.abs(roll)>.14?Math.sign(roll):prop.x>0?-1:1
    body.applyLinearImpulse({x:side*body.getMass()*3.6,y:-body.getMass()*1.1},body.getWorldCenter());if(propHits>=3){const path=carnivalPath(dist,width,map.level),toward=Math.sign(path.center-focus().x)||-side;body.applyLinearImpulse({x:toward*body.getMass()*5.0,y:0},body.getWorldCenter());propHits=0;graceUntil=Math.max(graceUntil,clock+.35)}
@@ -629,7 +634,7 @@ function step(dt){
   }else if(id!==22&&bump(cart,puppet,width,dist,air,clock)){
    window.plushAudio.fx('crash');lastCart=clock
    if(boss)boss.gap=Math.max(0,boss.gap-.23)
-   else{cart.source.broken=true;scatter(map,cart,clock)}
+   else{cart.source.broken=true;scatter(map,cart,clock);chunks(cart.x*width,cart.d,cart.kind)}
    if(cart.kind==='cart'){
     const sign=map.overhead.find(a=>a.kind==='sign'&&Math.abs(a.d-cart.d)<12)
     if(sign)sign.tilt=cart.side*.2
@@ -637,7 +642,11 @@ function step(dt){
   }
  }
  if(shopping&&!puppet.over){
-  const p=focus()
+  const p=focus(),route=map.secretRoute,path=carnival?(d,w)=>carnivalPath(d,w,map.level):null
+  const secret=stepSecret(route,dist-p.y,p.x,width,path)
+  if(secret==='enter'){pop('A hidden passage!');window.plushAudio.fx('gift')}
+  else if(secret==='stars'){earnStars(6,'secret-route');pop('Secret stash · +6 stars!');collectBurst(p.x,-p.y,'star')}
+  else if(secret==='gift'){const gift={rank:1,mission:map.mission};map.wallet.boxes.push(gift);map.earned.push(gift);found++;if(!practice)persist();window.plushAudio.fx('giftRare');collectBurst(p.x,-p.y,'gift');pop('Secret rare present!')}
   for(const g of map.gifts)if(!g.taken&&puppet.bodies.some((body,i)=>body.isActive()&&!puppet.loose.has(i)&&Math.hypot(g.x*width-body.getWorldCenter().x,g.d-dist+body.getWorldCenter().y)<(id===13?3.9:2.55)*(linked(powers,4,17)?2:1)*(1+.15*permanent(10))*(clock<tempMagnet?1.8:1))){
    window.plushAudio.fx(g.rank===2?'giftLegendary':g.rank===1?'giftRare':'gift');g.taken=true;collectBurst(g.x*width,g.d-dist,'gift');pulse(12)
    if(id===27&&g.rank<2){const chance=legendaryChance(map.level,false,map.wallet,map.mission);if(Math.random()<chance/Math.max(Number.EPSILON,1-chance))g.rank=2}
@@ -711,6 +720,7 @@ function step(dt){
  if(!saw.passed&&saw.y>3.65){
    saw.passed=true
    if(!hit&&(saw.close||saw.flew)){window.plushAudio.fx('pass');if(!boss&&clock>=until){pop(saw.flew?'Nice jump!':'Close call!');collectBurst(focus().x,-focus().y,'near')}}
+   if(!boss&&!hit&&saw.close&&!saw.flew&&clock-nearAt>7){nearAt=clock;nearFear=clock+.28;slow=Math.max(slow,clock+.13);window.plushAudio.fx('heartbeat')}
    if(!hit&&powers[7]&&saw.close&&!saw.flew){slow=clock+.72;pop('Nap time!')}
    if(!hit)move.pass(clock,saw,puppet.bodies[0].getPosition().x)
  }
@@ -875,6 +885,7 @@ function paint(){
  if(!map.chase?.ending){
  fx.draw(c,w,cy,unit,false);
  c.save();c.translate(w/2,cy);c.scale(unit,unit);loot.draw(c,clock);c.restore()
+ if(shopping&&map.secretRoute&&!map.secretRoute.taken){const route=map.secretRoute,path=carnival?(d,w)=>carnivalPath(d,w,map.level):null;drawSecret(c,route,w,h,cy,dist,unit,width,path,carnival);if(route.entered){const d=route.d+10,y=cy+(d-dist)*unit;if(y>-2*unit&&y<h+2*unit)present(c,w/2+secretLane(route,d,width,path)*unit,y,unit*.9,route.reward==='gift'?1:0,clock)}}
  if(shopping)for(const g of map.gifts){
   const y=cy+(g.d-dist)*unit
   if(!g.taken&&y>-2*unit&&y<h+2*unit){const x=w/2+g.x*width*unit;if(g.cache){c.save();c.strokeStyle='#ffe7a0';c.lineWidth=2;c.beginPath();c.arc(x,y,unit*(1.6+.18*Math.sin(clock*5)),0,Math.PI*2);c.stroke();c.restore()}present(c,x,y,unit*1.25,g.rank,clock)}
@@ -942,6 +953,8 @@ function paint(){
  for(let i of order)drawPiece(i,u);
  c.restore()
  if(clock<until&&!puppet.over&&!['brush','sweep','stomp'].includes(map.chase?.attack?.kind)){c.save();c.fillStyle='#fff2ae';c.font='900 19px system-ui';c.textAlign='center';c.shadowBlur=4;c.shadowColor='#321633';c.fillText(notice,w/2,cy+3.9*unit);c.restore()}
+ debris=debris.filter(d=>clock-d.t<1.15)
+ for(const d of debris){const t=clock-d.t,x=w/2+(d.x+d.vx*t)*unit,y=cy+(d.d-dist-d.vy*t+4*t*t)*unit;c.save();c.translate(x,y);c.rotate(t*(d.k-5));c.globalAlpha=1-t/1.15;c.fillStyle=['#fff5d8','#ffb9cf','#81d0c3','#f1bf55'][d.k%4];c.beginPath();c.ellipse(0,0,unit*.11,unit*(d.k%3===0?.07:.14),0,0,7);c.fill();if(d.k%3===0){c.fillStyle='#83566c';c.fillRect(-1,-1,2,2)}c.restore()}
  pickupBursts=pickupBursts.filter(p=>clock-p.t<.7)
  for(const p of pickupBursts){const u=(clock-p.t)/.7;c.save();c.globalAlpha=1-u;const x=w/2+p.x*unit,y=cy+p.y*unit;
   for(let j=0;j<6;j++){const a=j*Math.PI/3;c.fillStyle=j%2?'#fff1be':'#ffd37b';c.beginPath();c.arc(x+Math.cos(a)*(7+32*u),y+Math.sin(a)*(7+32*u),2.5*(1-u)+1,0,7);c.fill()}
@@ -975,9 +988,19 @@ workshop((test=0)=>{
  if(parts.length)select(true)
 })
 if(/^#trial[1-5]$/.test(location.hash))practice=+location.hash.at(-1)
+function celebration(now){
+ const v=$('winPlush'),g=v.getContext('2d'),t=(now-victoryAt)/1000;if(t>10)return
+ g.clearRect(0,0,v.width,v.height);if(!skin.naturalWidth||!puppet)return
+ g.save();g.translate(v.width/2,v.height*.63);g.scale(16,16)
+ const hop=id===3?.12*Math.sin(t*3):.40*Math.abs(Math.sin(t*(id===1?8:5)));g.translate(0,-hop);g.rotate(id===1?.20*Math.sin(t*8):.08*Math.sin(t*5))
+ const pos=[[0,0],[0,-.38],[-.7,-.27],[.7,-.27],[-.4,.75],[.4,.75]]
+ for(const i of [4,5,2,3,0,1]){if(puppet.loose.has(i)||!puppet.bodies[i].isActive()||puppet.solo&&i!==1)continue;g.save();g.translate(...pos[i]);if(i===2||i===3)g.rotate((i===2?-1:1)*(.45+.38*Math.sin(t*6)));if(i===1)g.rotate(.12*Math.sin(t*4));plushPart(g,i,puppet.types[i]);if(i===1)face(g,'happy',id===3?.45:0,0,t,0,0,{},id);g.restore()}
+ g.restore()
+}
 function frame(now){
  requestAnimationFrame(frame);let dt=Math.min(.085,Math.max(0,(now-last)/1000));last=now;if(document.hidden){acc=0;return;}
  if(!parts.length||paused()||document.querySelector('dialog[open]')||askingMotion){acc=0;return;}
+ if(done&&victoryAt&&!$('end').hidden)celebration(now)
  if(run&&!done){
  if(!puppet.over&&mode!=='touch'&&now-stamp>2200){touchMode();if(!drag)a=b=0}
  acc=Math.min(.085,acc+dt*(puppet.over&&endTime<.38?.32:clock<slow?.44:1));while(!done&&acc>=1/120){step(1/120);acc-=1/120}
@@ -987,6 +1010,7 @@ function frame(now){
  }
 }
 requestAnimationFrame(frame)
+
 
 
 
