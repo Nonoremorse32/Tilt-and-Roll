@@ -2,7 +2,7 @@
 window.frontDoor=(()=>{
  const key='hug.workshop.1'
  const testRevision=new URL(document.currentScript?.src||location.href).searchParams.get('v')||'3'
- const testLevels=[{name:'Mission 3 · Level 1',subtitle:'Little Sprouts — The First Bell',path:'daycare.html'}]
+ const testLevels=[{name:'Mission 3 · Level 1',subtitle:'Little Sprouts — The First Bell',path:'daycare.html?level=1'},{name:'Mission 3 · Level 2',subtitle:'Snack Time — Snack Attack',path:'daycare.html?level=2'},{name:'Mission 3 · Level 3',subtitle:'Arts & Crafts — A Mess to Make',path:'daycare.html?level=3'},{name:'Mission 3 · Level 4',subtitle:'Nap Time — Hush, Little Ones',path:'daycare.html?level=4'}]
  let live,last,customers=()=>[],shortcut,warned=false
  function read(){
   try{
@@ -97,7 +97,7 @@ window.frontDoor=(()=>{
    button.type='button';button.className='testLevel'
    const label=document.createElement('strong'),sub=document.createElement('small')
    label.textContent=level.name;sub.textContent=level.subtitle;button.append(label,sub)
-   button.onclick=()=>location.href=level.path+'?v='+encodeURIComponent(testRevision)
+   button.onclick=()=>{const url=new URL(level.path,location.href);url.searchParams.set('v',testRevision);location.href=url.href}
    list.querySelector('.testEntries').append(button)
   }
   form.onsubmit=e=>{

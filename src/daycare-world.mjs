@@ -57,7 +57,7 @@ export function createCourse(seed=1731){
 }
 // The authored 28 room layouts stay intact. Interleave nursery stretches, rather
 // than copy the slides, tunnels, pits or trampolines to fill a longer course.
-export const RUN_CHUNKS=54,RUN_LENGTH=RUN_CHUNKS*CHUNK
+export const RUN_CHUNKS=39,RUN_LENGTH=RUN_CHUNKS*CHUNK
 const originalSlots=Array.from({length:28},(_,i)=>Math.round(i*(RUN_CHUNKS-1)/27))
 export function runZoneAt(d){const k=clamp(Math.floor(d/CHUNK),0,RUN_CHUNKS-1);let n=0;while(n<27&&originalSlots[n+1]<=k)n++;return zoneAt(n*CHUNK)}
 export function createRunCourse(seed=1731){
@@ -73,10 +73,62 @@ export function createRunCourse(seed=1731){
    else{add('stomper',k%3===0?0:side*2.1,10,1.50,{hazard:true});add('crawler',-side*2.6,21,1.28,{soft:true});add('stomper',k%3===0?-side*3.0:0,31,1.50,{hazard:true})}
    prize('star',-side*4.4,6);prize('star',side*4.9,25)
    if(k%5===1||k%5===3)prize('gift',side*5.2,17)
-   if([7,17,28,38,48].includes(k))prize('rattle',-side*4.5,4)
-   if([19,36].includes(k))prize('heart',side*5.3,25)
+   if(k%7===3||k%9===4)prize('rattle',-side*4.5,4)
+   if(k%11===4)prize('heart',side*5.3,25)
   }
   out.push({k,d,zone,things,pickups,expanded:true,firstZone:k===0||runZoneAt(d-1)!==zone,final:k===RUN_CHUNKS-1,extra:i<0})
+ }
+ return out
+}
+export const daycareLevels=[
+ {title:'The First Bell',area:'Little Sprouts',rooms, chunks:39, gold:95,silver:115,tip:'Ride the slides and tunnels. Dodge crawling babies and stomping slippers. Rattles distract them briefly.'},
+ {title:'Snack Attack',area:'Snack Time',rooms:['Breakfast Club','Bottle Bar','Crumb Kingdom','Lunch Line','Clean-Up Crew'],chunks:40,gold:95,silver:115,tip:'Jump over spilled milk, dodge rolling bottles and flying snacks, and avoid the hungry babies.'},
+ {title:'A Mess to Make',area:'Arts & Crafts',rooms:['Crayon Corner','Finger Paint','Glitter Garden','Stamp Studio','Paper Parade'],chunks:38,gold:95,silver:115,tip:'Wet paint slides you sideways. Dodge rolling crayons and the giant stamp presses. Look for safe gaps.'},
+ {title:'Hush, Little Ones',area:'Nap Time',rooms:['Pillow Fort','Dreamy Cribs','Moonlight Hall','Sleepy Sheep','Lights Out'],chunks:41,gold:95,silver:115,tip:'Watch the snoring gusts, avoid ringing alarm clocks and sneak past the sleepy babies. Bounce on pillows to cross danger.'}
+]
+export function createLevelCourse(level=1,seed=1731){
+ if(level===1)return createRunCourse(seed).map(c=>({...c,level:1,banner:c.firstZone||c.k%3===1}))
+ const profile=daycareLevels[level-1],random=rng(seed+level*1017),out=[]
+ for(let k=0;k<profile.chunks;k++){
+  const d=k*CHUNK,zone=Math.min(4,Math.floor(k/profile.chunks*5)),side=k%2?1:-1,things=[],pickups=[]
+  const add=(kind,x,z,r,extra={})=>things.push({id:'m3-'+level+'-'+k+'-'+things.length,kind,x,d:d+z,r,phase:random()*6.28,...extra})
+  const prize=(kind,x,z,extra={})=>pickups.push({id:'m3-'+level+'-p-'+k+'-'+pickups.length,kind,x,d:d+z,...extra})
+  const finale=k===profile.chunks-1
+  if(!finale){
+   if(k===0){add(level===2?'milk':level===3?'paint':'snore',side*3.7,18,3.0,{effect:true,depth:4,dir:side});prize('star',0,7);prize('gift',-side*4,29)}
+   else if(level===2){
+    if(k%3===0)add('milk',side*3.7,12,2.7,{effect:true,depth:4.1,dir:side})
+    else add('bottle',0,10,1.25,{hazard:true})
+    if(k%4===0)add('crawler',-side*3.0,22,1.52,{soft:true})
+    else if(k%4===1)add('stomper',side*2.7,24,1.50,{hazard:true})
+    else add('snack',0,24,1.15,{hazard:true})
+    if(k%5===1)add('bottle',-side*3,32,1.0,{hazard:true})
+   }else if(level===3){
+    if(k%3!==0)add('paint',side*3.8,12,3.0,{effect:true,depth:4.5,dir:-side})
+    else add('crayon',0,10,1.05,{hazard:true})
+    if(k%4===0)add('stamp',-side*2.7,24,1.5,{hazard:true})
+    else if(k%4===1)add('crayon',0,25,1.05,{hazard:true})
+    else if(k%4===2)add('sweeper',side*3.6,25,1.0,{hazard:true})
+    else add('stomper',0,26,1.5,{hazard:true})
+    if(k%5===3)add('stamp',side*4.3,32,1.4,{hazard:true})
+   }else{
+    if(k%3===0)add('snore',0,13,5.3,{effect:true,depth:4.5,dir:side})
+    else if(k%3===1){add('pillow',side*3.5,12,1.9,{surface:true,depth:1.8});prize('star',side*3.5,17,{high:true})}
+    else add('clock',0,10,1.15,{hazard:true})
+    if(k%4===0)add('stomper',side*2.4,26,1.5,{hazard:true})
+    else if(k%4===1)add('clock',0,28,1.15,{hazard:true})
+    else if(k%4===2)add('crawler',-side*3.3,26,1.52,{soft:true})
+    else {add('stamp',-side*2.0,26,1.40,{hazard:true,night:true})}
+    if(k%5===3)add('clock',-side*3.0,33,1.0,{hazard:true})
+   }
+   prize('star',side*4.8,4);prize('star',-side*4.5,30)
+   if(k%3===1)prize('gift',-side*5.5,17)
+   if(k%9===4)prize('heart',side*5.7,20)
+   if(k%10===5)prize('rattle',-side*5.2,6)
+   if(k===8||k===19||k===29)prize('clue',side*5.6,5,{clue:level===2?'The lunch boxes still have names on them.':level===3?'Every painted handprint is the same size.':'A little voice whispers from an empty crib.'})
+  }else{prize('star',0,6);prize('gift',0,24)}
+  const firstZone=k===0||Math.floor((k-1)/profile.chunks*5)!==zone
+  out.push({k,d,zone,things,pickups,expanded:true,level,firstZone,final:finale,banner:firstZone||k%3===1,extra:true})
  }
  return out
 }
@@ -85,11 +137,11 @@ export function stompState(o,t,d){
  // Readable distance-driven windup, even at full tilt speed. The foot stamps
  // exactly on its marked footprint; the player can go around either side.
  const lift=ahead>28||ahead<-4?0:ahead>7?clamp((28-ahead)/9,0,1)*1.55:ahead>1?clamp((ahead-1)/6,0,1)*1.55:0
- return {...q,lift,warning:ahead<28&&ahead>1,active:ahead<=1.5&&ahead>=-3.6}
+ return {...q,impactX:q.x+(o.kind==='stomper'?.72:0),lift,warning:ahead<28&&ahead>1,active:ahead<=1.5&&ahead>=-3.6}
 }
 export function positionOf(o,t){let x=o.x,y=0,angle=0
  if(o.kind==='crossing'){const q=t*.81+o.phase;x=6.8*Math.sin(q);angle=Math.cos(q)>0?Math.PI:0}
- if(o.kind==='roller'){const q=t*1.45+o.phase;x=6.15*Math.sin(q);angle=q*2}
+ if(['roller','bottle','snack','crayon','clock'].includes(o.kind)){const q=t*(o.kind==='clock'?1.72:1.45)+o.phase;x=6.15*Math.sin(q);angle=q*2}
  if(o.kind==='sweeper'){angle=t*1.92+o.phase}
  if(o.kind==='crawler'){const q=t*.88+o.phase;x+=3.8*Math.sin(q);angle=Math.cos(q)>0?Math.PI/2:-Math.PI/2}
  if(o.kind==='stomper'){x+=1.1*Math.sin(t*.75+o.phase);angle=0}
@@ -265,36 +317,46 @@ function tower(p,o){
  p.userData.blocks=blocks
 }
 function babyFace(p,skin,hair,bib){
- ball(p,skin,0,0,0,.61,.61,.54)
+ ball(p,skin,0,0,0,.69,.65,.59);ball(p,skin,0,-.27,.34,.46,.30,.27)
  for(const side of [-1,1]){
-  ball(p,skin,side*.57,-.01,0,.15,.22,.17);ball(p,0xe89d97,side*.39,-.17,.43,.12,.07,.045)
-  ball(p,0x544258,side*.23,.07,.482,.085,.12,.055);ball(p,0xfff4dd,side*.23-.025,.11,.53,.028,.033,.018)
+  ball(p,skin,side*.65,-.05,0,.15,.22,.18);ball(p,0xc98e79,side*.72,-.05,.055,.063,.12,.055)
+  ball(p,0xeaa09a,side*.40,-.16,.49,.145,.095,.055)
+  ball(p,0xfff1dd,side*.24,.07,.535,.149,.178,.067);ball(p,0x785348,side*.24,.07,.583,.107,.137,.047);ball(p,0x493a4c,side*.24,.07,.615,.075,.100,.025)
+  ball(p,0xfff4dd,side*.24-.031,.12,.640,.033,.044,.017);ball(p,0xfff4dd,side*.24+.027,.03,.638,.014,.018,.012)
+  ball(p,hair,side*.24,.29,.49,.135,.035,.043,side*.12)
  }
- ball(p,skin,0,-.08,.54,.10,.09,.08);ball(p,0xc98483,0,-.27,.48,.11,.055,.038)
- ball(p,hair,-.12,.53,.04,.29,.14,.23);ball(p,hair,.13,.55,.02,.19,.13,.20)
- ball(p,bib,0,-.26,.53,.14,.10,.045)
+ ball(p,skin,0,-.072,.60,.12,.09,.11)
+ ball(p,0xb36e70,0,-.25,.565,.145,.070,.036);ball(p,0xf4b6a2,0,-.28,.588,.104,.038,.025)
+ // Curled tufts, rather than a flat hair cap.
+ for(let j=0;j<5;j++){let x=(j-2)*.15;const h=ball(p,hair,x,.54+.065*Math.cos(j),.045,.20,.15+.04*(j%2),.25, -.15+j*.12);h.rotation.y=j*.16}
+ const curl=mesh(p,'torus',hair,.11,.65,.15,.16,.17,.15);curl.rotation.z=.35
+ // Molded pacifier and a real ring.
+ ball(p,bib,0,-.24,.621,.18,.11,.047);ball(p,0xffe3b4,0,-.24,.66,.07,.07,.044);const ring=mesh(p,'torus',0xffdfab,0,-.33,.66,.085,.09,.075);ring.rotation.x=.30
 }
 function babyModel(p,o,crawl=false){
  const skin=[0xe5ad87,0xf3c49d,0xbd825f,0xd39a7a,0xf6caad][Math.floor(o.phase*10)%5],col=colors[Math.floor(o.phase*10+2)%5],hair=[0x714c41,0x956547,0xbd8c61][Math.floor(o.phase*9)%3]
  const model=group(p),body=group(model,0,crawl?.65:1.60,crawl?-.26:0)
  ball(body,col,0,0,0,crawl?.85:.63,crawl?.56:.85,crawl?1.02:.53)
- ball(body,0xffedd1,0,.07,.43,.38,.44,.13)
+ ball(body,0xffedd1,0,.07,.43,.39,.45,.15)
+ for(let j=0;j<6;j++){const a=j*Math.PI/5;ball(body,0xe1bb9d,Math.cos(a)*.30,.04-Math.sin(a)*.31,.566,.026,.026,.017)}
+ ball(body,0xecac94,-.08,.10,.574,.07,.08,.03);ball(body,0xecac94,.08,.10,.574,.07,.08,.03);ball(body,0xecac94,0,.05,.59,.095,.10,.025)
+ for(const side of [-1,1])ball(body,0xffdeaf,side*.22,.58,.20,.26,.12,.27,side*.2)
  ball(body,0xffc984,0,.08,.55,.10,.10,.045)
  const head=group(model,0,crawl?1.22:2.65,crawl?.64:.04);babyFace(head,skin,hair,col)
  const limbs=[]
  for(const side of [-1,1]){
   const arm=group(model,side*.66,crawl?.71:1.89,crawl?.46:0)
-  ball(arm,col,0,-.16,0,.22,.36,.23,side*.20);ball(arm,skin,0,-.48,.09,.19,.23,.20)
+  ball(arm,col,0,-.16,0,.24,.38,.26,side*.20);round(arm,0xffdfad,0,-.32,0,.36,.12,.37);ball(arm,skin,0,-.48,.09,.20,.25,.21);ball(arm,skin,-side*.12,-.44,.20,.10,.14,.11)
   const leg=group(model,side*.36,crawl?.41:.77,crawl?-.63:0)
   ball(leg,col,0,-.17,0,.28,.38,.32)
   ball(leg,0xffe4ba,0,-.46,.18,crawl?.30:.48,.23,crawl?.38:.73)
-  for(const a of [0,1])box(leg,col,0,-.40,.05+a*.18,.58,.10,.095)
+  round(leg,col,0,-.37,.23,.62,.13,.50);ball(leg,0xffc58a,0,-.29,.47,.15,.09,.08);for(const j of [-1,0,1])ball(leg,0xe2bb96,j*.14,-.44,.65,.032,.036,.02)
   limbs.push({arm,leg,side})
  }
  p.userData.baby={model,body,head,limbs}
  for(const q of [body,head,...limbs.flatMap(l=>[l.arm,l.leg])])batch(q)
  if(!crawl){
-  const mark=group(p,0,.18,.24),rim=mesh(mark,'torus',0xe38c9d,0,.03,0,1.60,1.60,1.60);rim.rotation.x=Math.PI/2;rim.scale.z=.35
+  const mark=group(p,.72,.18,.24),rim=mesh(mark,'torus',0xe38c9d,0,.03,0,1.60,1.60,1.60);rim.rotation.x=Math.PI/2;rim.scale.z=.35
   for(const side of [-1,1]){const foot=ball(mark,0xeaa2a8,side*.38,.025,.10,.31,.022,.58);foot.rotation.y=side*.12}
   p.userData.mark=mark
  }
@@ -304,12 +366,35 @@ function animateBaby(o,p,t,d,distracted){
  p.position.x=q.x;p.rotation.y=crawl?q.angle:0
  const tempo=t*(crawl?6:3)+o.phase
  b.head.rotation.z=.08*Math.sin(tempo);b.body.rotation.z=.07*Math.cos(tempo)
- for(const l of b.limbs){const f=Math.sin(tempo+l.side*Math.PI/2);l.arm.rotation.x=crawl?f*.65:-.22+f*.26;l.leg.rotation.x=crawl?-f*.58:(l.side===1?-.19-lift*.35:.05);if(!crawl)l.leg.position.y=.77+(l.side===1?lift:lift*.12)}
+ for(const l of b.limbs){const f=Math.sin(tempo+l.side*Math.PI/2);l.arm.rotation.x=crawl?f*.65:-.22+f*.26;l.leg.rotation.x=crawl?-f*.58:(l.side===1?-lift*.30:.05);if(!crawl)l.leg.position.y=.77+(l.side===1?lift:lift*.12)}
  if(!crawl){b.model.position.y=.10*Math.abs(Math.sin(tempo))+.09*lift;p.userData.mark.visible=!distracted&&(st.warning||st.active);p.userData.mark.scale.setScalar(st.active?1.17:1+.08*Math.sin(t*12));}
  if(distracted){b.head.rotation.y=.7*Math.sin(t*3);b.limbs.forEach(l=>l.arm.rotation.z=l.side*.6)}
 }
+function draftThing(p,o){
+ const kind=o.kind
+ if(kind==='milk'||kind==='paint'){
+  const col=kind==='milk'?0xfdf2cf:colors[Math.floor(o.phase*10)%5]
+  const m=round(p,col,0,.18,0,o.r*1.94,.14,o.depth*1.8);m.material=new T.MeshStandardMaterial({color:col,roughness:.25})
+  for(let j=0;j<9;j++){const a=j*2.4+o.phase;ball(p,col,Math.sin(a)*o.r*.82,.23,Math.cos(a)*o.depth*.79,.55,.055,.62)}
+  const cup=group(p,o.r*.75,.25,-o.depth*.72);cup.rotation.z=1.08;round(cup,kind==='milk'?0xa8cde1:0xe7b5c2,0,.45,0,.70,.90,.70);cyl(cup,0xf7e4c6,0,.91,0,.40,.12,.40)
+  for(let i=0;i<3;i++)round(p,0xfff2dc,(i-1)*.48,.27,-.5,.15,.035,.72,0)
+ }else if(kind==='snore'){
+  for(let i=0;i<7;i++){const b=ball(p,0xb5b0dd,(i-3)*1.28,.25,Math.sin(i)*o.depth*.60,.64,.13,.67);b.material=new T.MeshBasicMaterial({color:0xe4d4f0,transparent:true,opacity:.55,depthWrite:false});}
+  const puffs=[];for(let i=0;i<6;i++){const a=group(p,-o.dir*5,.52+i%2*.28,(i-3)*1.2);cloud(a,0,0,0,.65,0xc8c5e6);puffs.push(a)}p.userData.puffs=puffs
+ }else if(kind==='stamp'){
+  const stem=group(p,0,1.5,0);round(stem,o.night?0xb5aacd:0xd38c9d,0,0,0,2.7,.63,2.7);round(stem,0xffddb0,0,.35,0,2.1,.25,2.1);cyl(stem,0xeabca7,0,1.15,0,.35,1.7,.35);ball(stem,0xffcd78,0,2.08,0,.65,.42,.65);p.userData.stamp=stem
+  const mark=mesh(p,'torus',0xe59aa2,0,.22,0,1.55,1.55,1.55);mark.rotation.x=Math.PI/2;p.userData.mark=mark
+ }else{
+  const a=group(p,0,1.05,0);p.userData.roller=a
+  if(kind==='bottle'){const body=group(a);body.rotation.z=Math.PI/2;round(body,0xf5ead5,0,0,0,1.12,2.82,1.12);round(body,0x9acdc3,0,1.38,0,1.19,.24,1.19);ball(body,0xe8b490,0,1.72,0,.30,.36,.30);for(let j=0;j<4;j++)round(body,0xcf9dac,.53,-.55+j*.34,.0,.08,.055,.29)}
+  if(kind==='snack'){ball(a,0xd89558,0,0,0,1.08,.55,1.08);ball(a,0xf3c98a,0,.36,0,1.05,.28,1.04);for(let j=0;j<8;j++)ball(a,0x93624d,Math.sin(j*2.4)*.7,.55,Math.cos(j*2.4)*.7,.14,.07,.14)}
+  if(kind==='crayon'){const b=group(a);b.rotation.z=Math.PI/2;cyl(b,colors[Math.floor(o.phase*10)%5],0,0,0,.65,3.2,.65);cyl(b,0xffe7bf,0,0,0,.67,2.25,.67);for(const y of [-.94,.94])cyl(b,0x9e83b6,0,y,0,.677,.14,.677);mesh(b,'cone',0xc1809c,0,1.93,0,.65,.76,.65)}
+  if(kind==='clock'){round(a,0xc0a2d3,0,0,0,2.03,2.03,.78);ball(a,0xffead1,0,0,.47,.83,.83,.16);round(a,0x756784,0,.24,.64,.12,.57,.08);const h=round(a,0x756784,.23,-.12,.65,.50,.10,.08);h.rotation.z=-.40;for(const side of [-1,1]){ball(a,0xf3b5ac,side*.66,1,.0,.40,.25,.38);round(a,0xa99bc5,side*.57,-1,0,.42,.21,.40)}}
+  contactShadow(p,0,0,3.2,3.2)
+ }
+}
 function buildThing(g,o){const p=group(g,o.x,0,o.d)
- if(o.kind==='crawler'||o.kind==='stomper')contactShadow(p,0,0,3.7,3.7);else if(o.kind==='slide'||o.kind==='tunnel')contactShadow(p,0,0,7.0,o.depth*2.1);else if(o.kind==='duck'||o.kind==='tower'||o.kind==='bumper')contactShadow(p,0,0,o.r*3.5,o.r*3.2)
+ if(o.kind==='crawler'||o.kind==='stomper')contactShadow(p,0,0,6.8,5.8);else if(o.kind==='slide'||o.kind==='tunnel')contactShadow(p,0,0,7.0,o.depth*2.1);else if(o.kind==='duck'||o.kind==='tower'||o.kind==='bumper')contactShadow(p,0,0,o.r*3.5,o.r*3.2)
  if(o.ride){
   // Flat embroidered approach arrows lead onto the actual center of the ride.
   for(let j=0;j<3;j++)for(const side of [-1,1]){const a=round(p,0xffedb6,side*.50,.17,-o.depth-1.0-j*1.05,.17,.06,1.02);a.rotation.y=side*.72}
@@ -317,11 +402,12 @@ function buildThing(g,o){const p=group(g,o.x,0,o.d)
  if(o.kind==='slide'){slideModel(p,o);batch(p)}
  else if(o.kind==='tunnel'){tunnelModel(p,o);batch(p)}
  else if(o.kind==='pit')ballPit(p,o)
- else if(o.kind==='bumper')bumper(p,o)
+ else if(o.kind==='bumper'||o.kind==='pillow'){bumper(p,o);if(o.kind==='pillow'){p.userData.bounceBall.scale.y=.65;round(p,0xc3afd9,0,.46,0,3.15,.56,2.65);for(const side of [-1,1])ball(p,0xffddaa,side*1.15,.76,0,.16,.11,.16)}}
  else if(o.kind==='crossing')trainConvoy(p)
  else if(o.kind==='duck')duck(p,o.hazard?0xf6a2af:0xffce77)
  else if(o.kind==='tower')tower(p,o)
- else if(o.kind==='crawler'||o.kind==='stomper')babyModel(p,o,o.kind==='crawler')
+ else if(o.kind==='crawler'||o.kind==='stomper'){babyModel(p,o,o.kind==='crawler');p.userData.baby.model.scale.setScalar(2)}
+ else if(['milk','paint','snore','stamp','bottle','snack','crayon','clock'].includes(o.kind))draftThing(p,o)
  else if(o.kind==='roller'){const b=group(p,0,1.08,0);ball(b,0xf7b4b0,0,0,0,1.08,1.08,1.08);for(let j=0;j<3;j++){const q=mesh(b,'torus',colors[(j+1)%5],0,0,0,1.02,1.02,1.02);q.rotation.y=j*Math.PI/3}p.userData.roller=b;contactShadow(p,0,0,2.8,2.8)}
  else if(o.kind==='sweeper'){round(p,0xc2a4ca,0,.21,0,1.65,.42,1.65);cyl(p,0xffdd9e,0,.65,0,.40,.85,.40);const a=group(p,0,.85,0);round(a,0xf09ca9,0,0,0,5.5,.62,.62);for(const x of [-2.6,2.6])ball(a,0xffc777,x,0,0,.55,.43,.43);for(const x of [-1.5,0,1.5])round(a,0xffe4b5,x,0,0,.25,.65,.65);p.userData.arm=a}
  return p
@@ -355,10 +441,12 @@ export function animateThing(o,p,t,playerX,d,hitAt,bounceAt,distracted=false){
   });inst.instanceMatrix.needsUpdate=true}
   return
  }
- if(o.kind==='roller'){const q=positionOf(o,t);p.position.x=q.x;p.userData.roller.rotation.z=-q.angle;return}
+ if(o.kind==='stamp'){const st=stompState(o,t,d);p.userData.stamp.position.y=.42+st.lift*1.65;p.userData.mark.visible=st.warning||st.active;return}
+ if(o.kind==='snore'){for(let i=0;i<p.userData.puffs.length;i++){const a=p.userData.puffs[i],f=(t*.9+i/6)%1;a.position.x=o.dir*(-5+10*f);a.position.y=.35+.65*Math.sin(f*Math.PI);a.scale.setScalar(.6+f*.7)}return}
+ if(['roller','bottle','snack','crayon','clock'].includes(o.kind)){const q=positionOf(o,t);p.position.x=q.x;p.userData.roller.rotation.z=-q.angle;return}
  if(o.kind==='sweeper'){p.userData.arm.rotation.y=positionOf(o,t).angle;return}
  if(o.kind==='crossing'){const q=positionOf(o,t),v=p.userData.vehicle;v.position.x=q.x;v.rotation.y=q.angle;return}
- if(o.kind==='bumper'){const u=bounceAt===undefined?10:t-bounceAt;p.userData.bounceBall.scale.set(1+.16*Math.exp(-u*5),1-.30*Math.exp(-u*5)*Math.cos(u*18),1+.16*Math.exp(-u*5));return}
+ if(o.kind==='bumper'||o.kind==='pillow'){const u=bounceAt===undefined?10:t-bounceAt;p.userData.bounceBall.scale.set(1+.16*Math.exp(-u*5),1-.30*Math.exp(-u*5)*Math.cos(u*18),1+.16*Math.exp(-u*5));return}
  if(o.kind==='tower'&&hitAt!==undefined){let u=Math.min(1.4,t-hitAt);for(let i=0;i<p.userData.blocks.length;i++){const a=p.userData.blocks[i];a.b.position.set(a.x+(i%2?1:-1)*u*(1.1+i*.4),Math.max(0,a.y-(2.8+i*.30)*u*u),a.z+u*(.5+i*.45));a.b.rotation.set(u*(i+1)*.8,(i%2?1:-1)*.13+u*.6,u*(i%2?1:-1)*1.8)}return}
  if(o.kind==='duck'){const q=positionOf(o,t);p.position.set(q.x,q.y,o.d);p.rotation.y=q.angle;p.rotation.z=.10*Math.sin(t*9+o.phase);p.userData.key.rotation.z=t*3;if(hitAt!==undefined){const u=Math.min(1,t-hitAt);p.position.x=q.x+Math.sign(q.x||1)*u*3;p.rotation.z=u*2}}
 }
@@ -466,14 +554,14 @@ function worldWalls(g,k,zone){
   else for(const z of [8,25]){const art=group(g,side*12.29,2.38,z);art.rotation.y=-side*Math.PI/2;round(art,0xffe9c5,0,0,0,3.0,1.7,.13);cloud(art,-.55,.10,.14,.85);cloud(art,.65,-.12,.14,.65,colors[zone]);ball(art,0xffcf70,.8,.46,.17,.28,.28,.05)}
  }
 }
-function entryArch(g,zone,k){
- const p=group(g,0,0,1.0),col=colors[zone]
+function entryArch(g,zone,k,level=1){
+ const p=group(g,0,2.8,1.0),col=colors[zone]
  for(const side of [-1,1]){
-  round(p,0xd9a693,side*10.8,1.95,0,4.3,3.9,.78);round(p,col,side*8.8,2.08,0,.85,4.16,1.0);ball(p,0xffde93,side*8.8,4.31,0,.52,.52,.52)
+  round(p,0xd9a693,side*10.8,.85,0,4.3,7.3,.78);round(p,col,side*8.8,.68,0,.85,6.96,1.0);ball(p,0xffde93,side*8.8,4.31,0,.52,.52,.52)
  }
  round(p,col,0,4.48,0,18.3,.78,.82);round(p,0xffd6a1,0,4.97,0,18.5,.23,.94)
  cloud(p,-4.5,5.0,0,1.1);cloud(p,4.5,5.0,0,1.1)
- sign(p,k===0?'LITTLE SPROUTS':rooms[zone].toUpperCase(),0,4.48,.48,9.2,1.18)
+ sign(p,k===0?daycareLevels[level-1].area.toUpperCase():daycareLevels[level-1].rooms[zone].toUpperCase(),0,4.48,.48,9.2,1.18)
 }
 function miniPal(g,x,z,col,kind=0){
  const p=group(g,x,0,z),cream=0xffe4c5,eye=0x59435d
@@ -510,13 +598,13 @@ export function animateActor(a,t){
  a.p.position.y=(a.kind==='hop'?.28:.10)*Math.max(0,Math.sin(q*1.7));a.p.rotation.z=.12*Math.sin(q);a.p.position.z=a.z+.24*Math.sin(q*.7)
 }
 const babyBanners=['TUMMY TIME','LITTLE STEPS','NAP CLUB','BOTTLE BREAK','PLAY NICE','TINY TOES','SWEET DREAMS','MILK & COOKIES']
-function nurseryBanner(g,k,zone){
- const p=group(g,0,0,18),col=colors[(k+zone)%5]
- for(const side of [-1,1]){round(p,0xc89e83,side*12.0,2.65,0,.30,5.3,.32);ball(p,col,side*12,5.35,0,.31,.31,.31)}
+function nurseryBanner(g,k,zone,level=1){
+ const p=group(g,0,2.9,18),col=colors[(k+zone)%5]
+ for(const side of [-1,1]){round(p,0xc89e83,side*12.0,1.2,0,.30,8.2,.32);ball(p,col,side*12,5.35,0,.31,.31,.31)}
  const curve=[];for(let j=0;j<=16;j++){const x=-12+j*1.5;curve.push([x,4.95+.055*Math.abs(x),0])}
  tube(p,curve,.055,0xe1b88a)
  for(let j=0;j<13;j++){const x=(j-6)*1.76,y=4.95+.055*Math.abs(x);const f=group(p,x,y-.42,0);f.rotation.z=.035*(j-6);round(f,colors[(j+zone)%5],0,0,0,1.47,.86,.13);const a=mesh(f,'cone',colors[(j+zone)%5],0,-.62,0,.77,.62,.09,Math.PI);ball(f,0xffecd1,0,.08,.09,.18,.17,.035)}
- round(p,col,0,4.20,.14,9.1,1.42,.22);sign(p,babyBanners[Math.floor(k/3)%babyBanners.length],0,4.22,.29,8.45,1.10,0,'#fff1d2')
+ round(p,col,0,4.20,.14,9.1,1.42,.22);sign(p,(level===1?babyBanners:level===2?['MILK & COOKIES','SNACK TIME','YUMMY TUMMY','LUNCH CLUB']:level===3?['LITTLE ARTISTS','MAKE A MESS','COLOR PLAY','GLITTER CLUB']:['NAP TIME','HUSH NOW','DREAM LAND','SWEET DREAMS'])[Math.floor(k/3)%(level===1?babyBanners.length:4)],0,4.22,.29,8.45,1.10,0,'#fff1d2')
 }
 function nurseryScene(g,decor,k,zone,side,actors){
  const x=side*10.25,seed=k+(side===1?1:0),col=colors[(seed+zone)%5],z=side===1?10.5:25
@@ -539,6 +627,26 @@ function nurseryScene(g,decor,k,zone,side,actors){
   const p=miniPal(g,x,z+.25,colors[(seed+3)%5]);p.position.y=1.27;p.scale.setScalar(.66);actors.push({p,z:z+.25,phase:seed,kind:'sleep',baseY:1.27})
  }
 }
+function themedSide(g,decor,k,zone,side,level,actors){
+ const x=side*10.1,col=colors[(k+zone+(side===1?1:3))%5]
+ for(const z of [6,18,30]){
+  const p=group(decor,x,0,z);p.rotation.y=-side*.12
+  contactShadow(decor,x,z,4.0,5.0)
+  if(level===2){
+   // Curved cafeteria counters, tiny chairs, trays, food and milk cartons.
+   round(p,0xe4ae94,0,.75,0,3.0,1.5,4.5);round(p,0xffdfab,0,1.56,0,3.35,.24,4.8)
+   for(let j=0;j<3;j++){round(p,col,0,1.72,(j-1)*1.42,1.86,.12,1.05);ball(p,0xffe4bd,-.45,1.83,(j-1)*1.42,.41,.08,.40);ball(p,0xd59b67,-.45,1.94,(j-1)*1.42,.28,.12,.28);round(p,0x9accc8,.53,2.02,(j-1)*1.42,.46,.62,.46);cyl(p,0xffebc4,.53,2.36,(j-1)*1.42,.24,.09,.24)}
+   const a=miniPal(g,x-side*1.0,z+2.4,col,1);a.scale.setScalar(.83);a.rotation.y=side*1.2;actors.push({p:a,z:z+2.4,phase:k+z,kind:'dance'})
+  }else if(level===3){
+   craftBench(decor,x,z,side,k);for(let j=0;j<5;j++){const a=group(p,(j%2-.5)*1.4,1.05,(j-2)*.70);cyl(a,colors[(j+k)%5],0,0,0,.31,.53,.31);cyl(a,0xffe2b4,0,.29,0,.33,.09,.33);const brush=round(a,0xb77d60,0,.58,0,.07,.65,.07);brush.rotation.z=.5;ball(a,colors[(j+k+2)%5],-.14,.91,0,.12,.18,.10)}
+   easel(decor,x-side*.20,z+2.0,side,k);const a=miniPal(g,x-side*.7,z-2.3,col,1);a.scale.setScalar(.75);a.rotation.y=side*1.1;actors.push({p:a,z:z-2.3,phase:k+z,kind:'hop'})
+  }else{
+   napBed(decor,x,z,side,k);round(p,col,0,.47,0,2.5,.21,3.5).material=rugMaterial(col);ball(p,0xffdba5,0,.74,-.84,.70,.24,.44)
+   const a=miniPal(g,x,z+.36,col,1);a.scale.setScalar(.75);a.rotation.x=-Math.PI/2;a.position.y=.65;actors.push({p:a,z:z+.36,phase:k+z,kind:'sleep',baseY:.65})
+   cyl(p,0xa49ac1,side*1.45,.9,1.86,.11,1.8,.11);mesh(p,'cone',0xffd7a0,side*1.45,1.98,1.86,.54,.60,.54);ball(p,0xffe5ac,side*1.45,1.71,1.86,.25,.19,.25)
+  }
+ }
+}
 export function buildChunk(scene,data){
  const {k,d,zone}=data,g=group(scene,0,0,d),decor=group(g),moving=[],items=[],mobiles=[],actors=[]
  box(decor,[0xdab48e,0xe5c5a0,0xc4d7cc,0xe4bf93,0xd0b6ce][zone],0,-.15,18,27,.30,36)
@@ -557,7 +665,12 @@ export function buildChunk(scene,data){
   for(const j of [-1,1])ball(cushion,0xd59e9d,j*.45,.61,.0,.09,.06,.09)
  }
  if(k%2===0){mobiles.push(mobile(g,-10.4,5,zone));mobiles.push(mobile(g,10.4,30,zone))}
- if(zone===0){
+ if(data.level>1){
+  const palette=data.level===2?[0xf2ca9f,0xe9b7a0,0xf4d5a1,0xbcd4c3,0xc6d9d2]:data.level===3?[0xc8b5dc,0xa4cec5,0xf1c590,0xdca8ba,0xb2c8e5]:[0x8d9ac1,0xa4a1cc,0x9e95ba,0xb7a6cb,0x857ea9]
+  roundMat(decor,0,18,13.6,35.8,palette[zone])
+  for(let j=0;j<6;j++){const x=Math.sin(j*2+k)*5.0,z=3+j*6; if(data.level===2){ball(decor,0xffe7b7,x,.15,z,.27,.024,.27);round(decor,0xffdfaa,x+.45,.16,z,.24,.035,.24)}else if(data.level===3){for(let i=0;i<4;i++)ball(decor,colors[(i+j)%5],x+Math.sin(i*2)*.37,.15,z+Math.cos(i*2)*.39,.27,.022,.26)}else {ball(decor,0xf6dca5,x,.16,z,.32,.023,.32);ball(decor,palette[zone],x+.14,.17,z-.10,.28,.023,.28)}}
+  for(const side of [-1,1])themedSide(g,decor,k,zone,side,data.level,actors)
+ }else if(zone===0){
   roundMat(decor,0,18,13.6,35.8,0x8bc6b3)
   for(let j=0;j<5;j++){flower(decor,Math.sin(j*1.6+k)*4,3+j*7,colors[(j+k)%5],1.0);for(const side of [-1,1]){const x=side*(5.9+.3*Math.sin(j+k));ball(decor,0xe5d8aa,x,.145,5+j*6,.40,.026,.32);for(let m=0;m<3;m++)ball(decor,0xe5d8aa,x+(m-1)*.24,.146,4.65+j*6,.10,.024,.12)}}
   if(!data.extra)for(const side of [-1,1]){
@@ -582,14 +695,14 @@ export function buildChunk(scene,data){
   for(let j=0;j<6;j++){const x=Math.sin(j*2+k)*5;ball(decor,0xffdf9d,x,.15,3+j*6,.40,.028,.40);ball(decor,0xa99fc8,x+.14,.18,3+j*6-.12,.35,.028,.35)}
  }
  if(k===0){box(decor,0xe8c5a4,0,-.12,-10,27,.25,20);roundMat(decor,0,-10,13.6,20,0x8bc6b3);for(const side of [-1,1])box(decor,walls[zone],side*12.65,1.85,-10,.50,3.7,20)}
- if(data.expanded?data.firstZone:k===0||zoneAt(d-1)!==zone)entryArch(decor,zone,k)
- if(data.expanded&&k%3===1&&!data.firstZone)nurseryBanner(decor,k,zone)
+ if(data.expanded?data.firstZone:k===0||zoneAt(d-1)!==zone)entryArch(decor,zone,k,data.level||1)
+ if(data.expanded&&k%3===1&&!data.firstZone)nurseryBanner(decor,k,zone,data.level||1)
  if(data.expanded?data.final:k===27){
   for(const side of [-1,1]){round(decor,0xcda4c3,side*9.1,2.1,35,9.8,4.2,.8);round(decor,0xf7c89f,side*4.2,2.25,35,.72,4.5,1.03)}
   round(decor,0xcf9cae,0,4.45,35,9.2,.7,.76);sign(decor,'PICK-UP • EXIT',0,4.45,35.45,8,.83)
   box(decor,0xe8c4aa,0,-.12,44,27,.25,18);roundMat(decor,0,44,13.6,18,0xc2b2d5)
  }
- for(const side of [-1,1]){sideLife(g,decor,k,zone,side,actors);if(data.expanded&&data.extra)nurseryScene(g,decor,k,zone,side,actors)}
+ for(const side of [-1,1]){if(!data.level||data.level===1){sideLife(g,decor,k,zone,side,actors);if(data.expanded&&data.extra)nurseryScene(g,decor,k,zone,side,actors)}}
 
  // Padded stitch strip clearly separates the playable lane from the little dioramas.
  for(const side of [-1,1]){round(decor,0xffe0af,side*7.65,.12,18,.38,.18,35.7);for(let j=0;j<12;j++)round(decor,colors[(j+zone)%5],side*7.65,.22,1.5+j*3,.30,.06,1.15)}
