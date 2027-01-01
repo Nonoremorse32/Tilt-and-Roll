@@ -83,7 +83,12 @@ window.frontDoor=(()=>{
     </div>
     <div class="controlsRow"><button id="controlPrefs">Controls</button></div><div class="saveInfo"></div>
    </div><dialog class="snugBrief"><i class="snout"></i><h2>Start over?</h2><p>A new game will replace your saved shop and mission progress on this device.</p><button class="keep">Keep my shop</button><button class="replace">Start new game</button></dialog>`
-  title.insertAdjacentHTML('beforeend','<span style="position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:102;color:#fff;background:#522740;padding:5px 9px;border-radius:8px;font:700 13px system-ui;pointer-events:none">v93</span>')
+  title.insertAdjacentHTML('beforeend','<button id="hiddenTests" aria-label="Test levels" style="position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:102;color:#fff;background:#522740;padding:5px 9px;border-radius:8px;font:700 13px system-ui;border:0;min-height:30px;box-shadow:none;pointer-events:auto">v94</button>')
+  const access=document.createElement('dialog');access.className='snugBrief';access.innerHTML='<h2>Test levels</h2><p>Enter the test password.</p><form><input type="password" autocomplete="off" placeholder="Password" aria-label="Test password" required style="width:100%;box-sizing:border-box;padding:13px;border:2px solid #d5a9c4;border-radius:12px;font-size:17px"><p role="status" style="color:#b34570"></p><button type="submit">Continue</button><button type="button" class="cancelTest">Cancel</button></form><div class="testList" hidden><button type="button" class="daycareTest">11 · Little Sprouts Daycare</button><button type="button" class="cancelTest">Back</button></div>';title.append(access)
+  access.querySelector('form').onsubmit=e=>{e.preventDefault();if(access.querySelector('input').value!=='Rather'){access.querySelector('[role=status]').textContent='Incorrect password';return}try{sessionStorage.setItem('hug.test.access','yes')}catch{}access.querySelector('form').hidden=true;access.querySelector('.testList').hidden=false}
+  access.querySelectorAll('.cancelTest').forEach(b=>b.onclick=()=>access.close())
+  access.querySelector('.daycareTest').onclick=()=>location.href='daycare.html?v=1'
+  title.querySelector('#hiddenTests').onclick=()=>{access.querySelector('input').value='';access.querySelector('[role=status]').textContent='';access.querySelector('form').hidden=false;access.querySelector('.testList').hidden=true;access.showModal()}
   document.body.append(title)
   const $=q=>title.querySelector(q)
   const stopPlush=window.mountTitleRagdolls?.($('#titlePlush'))||(()=>{})
@@ -119,6 +124,7 @@ window.frontDoor=(()=>{
  }
  return {start,menu,track,position,bind,write}
 })()
+
 
 
 
