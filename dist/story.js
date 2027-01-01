@@ -20,26 +20,26 @@ window.hugStory=(()=>{
     ['A strange light','After my first shift, I lay down for a nap. I woke to a faint light coming from the shop.','“Did I leave something on?”','moonveil80',3,8,'night'],
     ['Not my reflection','The old mirror was glowing. Instead of my reflection, I saw another toy shop on the other side.','“This wasn’t here before…”','moonveil80',4,8,'night'],
     ['A glowing stitch','My sister’s bunny felt warm. A thread of light stretched from the gold stitches on his bear arm to the mirror. I recognized every stitch.','“Wait… what is happening?”','physical81',3,9,'night'],
-    ['Meet Mr. Floppy','A lively pink bunny knocked on the glass. Same bow, same fabric, even the crooked stitches on his bear arm. He looked exactly like the toy I was holding.','“HEY! I’m Mr. Floppy!”|“Mr. Floppy? You… you can talk?”','moonveil80',6,10,'night'],
-    ['Two sides of the glass','Mr. Floppy said he and his friends were trapped inside the strange toy shop. I could not cross the mirror, but I could guide them from my side.','“Touch the glass. You can see through our eyes!”','moonveil80',7,10,'night'],
+    ['Meet Mr. Floppy','A lively pink bunny knocked on the glass. Same bow, same fabric, even the crooked stitches on his bear arm. He looked exactly like the toy I was holding.','“HEY! I’m Mr. Floppy!”|“Mr. Floppy? You… you can talk?”','floppy82',0,10,'night'],
+    ['Two sides of the glass','Mr. Floppy said he and his friends were trapped inside the strange toy shop. I could not cross the mirror, but I could guide them from my side.','“Touch the glass. You can see through our eyes!”','floppy82',1,10,'night'],
     ['A real little gift','I touched the mirror. For a moment I saw Mr. Floppy’s world, and a wrapped gift slipped through into mine. It was real.','“Bring things back for your shop! But please help us find the exit.”','physical81',4,10,'night'],
-    ['A way forward','I told Mr. Floppy about my sister. He didn’t remember seeing her, but said there were more doors deeper inside. Then he said something that made my heart skip.','“We’ll find her. Pinky promise?”|“...Pinky promise.”','memories80',0,11,'night']
+    ['A way forward','I told Mr. Floppy about my sister. He didn’t remember seeing her, but said there were more doors deeper inside. Then he said something that made my heart skip.','“We’ll find her. Pinky promise?”|“...Pinky promise.”','floppy82',2,11,'night']
   ]
   const forgotten=[
-    ['The last hug','As Mr. Floppy escaped the manager, the paintbrush fell. Beneath the wreckage lay a carnival ticket and something that looked like an old photograph.','“You weren’t supposed to find those.”','carnival80',0,9,'night'],
-    ['Two sisters','Mr. Floppy brought the photograph to the mirror. It was a picture of us, taken years before the shop closed. How could it be here?','“That’s me… and my sister.”','memories80',1,10,'sad'],
+    ['The last hug','As Mr. Floppy escaped the manager, the paintbrush fell. Beneath the wreckage lay a carnival ticket and something that looked like an old photograph.','“You weren’t supposed to find those.”','floppy82',3,9,'night'],
+    ['Two sisters','Mr. Floppy brought the photograph to the mirror. It was a picture of us, taken years before the shop closed. How could it be here?','“That’s me… and my sister.”','floppy82',4,10,'sad'],
     ['A familiar face','I showed Mr. Snuggles the picture. He studied it carefully, then offered to look through the old shop records for me.','“I’m sorry, dear. Let’s see if the old records can help.”|“Thank you.”','physical81',7,10,'warm'],
-    ['The next door','The ticket had the same date as the day my sister disappeared. Sugarplum Carnival. I knew exactly where we needed to look next.','“Mr. Floppy, I think this belonged to us.”','carnival80',1,9,'night']
+    ['The next door','The ticket had the same date as the day my sister disappeared. Sugarplum Carnival. I knew exactly where we needed to look next.','“Mr. Floppy, I think this belonged to us.”','floppy82',5,9,'night']
   ]
   const carnival=[
     ['One more game','The ticket brought back a memory I had tried to bury. That last afternoon, my sister begged me to stay for one more carnival game.','“I’m going to win you the biggest prize!”','memories80',3,9,'warm'],
     ['The lights went out','We were holding hands when the lights suddenly died. When they came back, her fingers had slipped out of mine. I called her name until my voice gave out.','“Where are you?!”','memories80',4,11,'sad'],
     ['An old ticket','Now, ten years later, I held that ticket to the mirror. The lights of Sugarplum Carnival flickered back to life on the other side.','“Mr. Floppy, do you see it?”|“Yeah. Something’s moving.”','carnival80',3,9,'night'],
-    ['No more prizes','A ticket booth stood empty. Somewhere a machine began to laugh, though nobody was playing. Mr. Floppy took a breath and stepped forward.','“Come on, partner. Let’s find out what happened.”','carnival80',5,9,'night']
+    ['No more prizes','A ticket booth stood empty. Somewhere a machine began to laugh, though nobody was playing. Mr. Floppy took a breath and stepped forward.','“Come on, partner. Let’s find out what happened.”','floppy82',6,9,'night']
   ]
   const prize=[
-    ['Jackpot','Jackpot Jack fell silent. For the first time the carnival was quiet. Mr. Floppy spotted a hidden space behind his prize counter.','“We did it! Wait… what’s back there?”','carnival80',6,9,'night'],
-    ['The missing','The wall was covered in photographs of missing children. A picture of a plush was pinned beside each one. I could not understand why.','“Mr. Floppy… why is there a bunny beside that child?”','memories80',5,11,'sad'],
+    ['Jackpot','Jackpot Jack fell silent. For the first time the carnival was quiet. Mr. Floppy spotted a hidden space behind his prize counter.','“We did it! Wait… what’s back there?”','floppy82',7,9,'night'],
+    ['The missing','The wall was covered in photographs of missing children. A picture of a plush was pinned beside each one. I could not understand why.','“Mr. Floppy… why is there a bunny beside that child?”','floppy82',8,11,'sad'],
     ['A thread between worlds','Behind one photograph was another: my sister at the carnival, holding Mr. Floppy. I had never seen this photo before. On the back, someone had left a message.','“She promised we could go home.”|“Who promised?”','physical81',8,10,'night'],
     ['Waiting','Back at the shop, I laid the photographs face down. Mr. Snuggles glanced at them and offered to put them somewhere safe. I hadn’t mentioned where we had found them.','“Behind the prize counter, were they?”|“...How did you know?”','memories80',7,10,'warm'],
     ['Not the end','That night a new doorway appeared in the mirror. A little laugh drifted from the darkness. Then a whisper, almost too quiet to hear.','“She promised we could go home.”|“I’m coming. I promise.”','physical81',5,11,'night']

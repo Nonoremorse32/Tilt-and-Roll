@@ -696,7 +696,7 @@ import {packing,sew,transfer} from './packing.mjs'
  const chapters=[story.intro,story.night,story.forgotten,story.carnival,story.prize], panels=new Set();
  assert.deepEqual(chapters.map(ch=>ch.length),[13,7,4,4,5]);
  for(const chapter of chapters)for(const [title,line,reply,sheet,tile,seconds] of chapter){
-  assert(title&&line&&reply);assert(['promise55','repair81','physical81','moonveil80','carnival80','memories80'].includes(sheet));assert(Number.isInteger(tile)&&tile>=0&&tile<=8);assert(seconds>=6);
+  assert(title&&line&&reply);assert(['promise55','repair81','physical81','floppy82','moonveil80','carnival80','memories80'].includes(sheet));assert(Number.isInteger(tile)&&tile>=0&&tile<=8);assert(seconds>=6);
   assert(statSync(new URL('../dist/'+sheet+'.webp',import.meta.url)).size>1000,'Missing cutscene art '+sheet);
   const panel=sheet+':'+tile;assert(!panels.has(panel),'Repeated cutscene panel: '+title+' '+panel);panels.add(panel)
  }
@@ -906,7 +906,7 @@ console.log('Four unique full-length carnival courses, progressive threats, them
 console.log('Mission-specific upgrades, functional decor and replay challenges passed')
 
 // Player-facing menus must not expose development galleries or level test routes.
-{const {readFileSync}=await import('node:fs');const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');const title=read('../dist/title.js'),shop=read('./shop.mjs'),game=read('./game.js'),html=read('../dist/index.html');assert(!/rewardtests|cuttests/.test(title));assert(!/Test Levels|Victory scrapbook|carnivalTest|tab5|tab6/.test(shop));assert(!/\$\('switch'\)/.test(game));assert(!/id="switch"/.test(html));assert(title.includes('v81'));console.log('Player menus contain no development controls')}
+{const {readFileSync}=await import('node:fs');const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');const title=read('../dist/title.js'),shop=read('./shop.mjs'),game=read('./game.js'),html=read('../dist/index.html');assert(!/rewardtests|cuttests/.test(title));assert(!/Test Levels|Victory scrapbook|carnivalTest|tab5|tab6/.test(shop));assert(!/\$\('switch'\)/.test(game));assert(!/id="switch"/.test(html));assert(title.includes('v82'));console.log('Player menus contain no development controls')}
 
 {const {campaignAllowed,normalizeCampaign}=await import('./campaign.mjs');const s=prizes.starterShop();s.phase='night';s.ticket=true;s.records=[1,1,1,1,1];assert(campaignAllowed(s,'#mission'));assert(!campaignAllowed(s,'#carnival-run1'));s.carnivalTicket=true;assert(campaignAllowed(s,'#carnival-run1'));assert(!campaignAllowed(s,'#carnival-run5'));s.carnivalRecords=[1,1,1,1];s.carnivalTimes=[165,165,165,165];assert(campaignAllowed(s,'#carnival-run5'));const progress={...s,records:s.carnivalRecords,times:s.carnivalTimes};assert.equal(prizes.finishLevel(progress,5,120,2),2);assert.equal(s.carnivalRecords[4],2);assert.equal(s.carnivalTimes[4],120);assert(prizes.bossGift(s,29));assert(!prizes.bossGift(s,29));const legacy={carnivalRecords:[1,1,1,1,null]};normalizeCampaign(legacy);assert(legacy.carnivalTicket);assert.equal(legacy.carnivalRecords[4],0);s.phase='day';assert(!campaignAllowed(s,'#carnival-run5'))}
 {const {capacity}=await import('./packing.mjs');const s=prizes.starterShop();s.parts[16].fill(10);assert.equal(capacity(s,29),0);assert(!sew(s,29,1));s.held={id:0,qty:99};assert.equal(capacity(s,0),0);assert.equal(prizes.legendaryChance(5,true,{missionLuck:[0,5]},2),.36)}
@@ -922,3 +922,38 @@ console.log('Legacy carnival boss records, ticket routing, collectible protectio
 
 
 {const {startingPieceType,cast}=await import('./plush.mjs');assert.equal(cast[1][0],'Mr. Floppy');assert.deepEqual(Array.from({length:6},(_,i)=>startingPieceType(1,i)),[1,1,0,1,1,1]);assert.deepEqual(Array.from({length:6},(_,i)=>startingPieceType(3,i)),[3,3,3,3,3,3]);console.log('Mr. Floppy starts with one whole brown bear arm; other plushies unchanged')}
+
+// Exercise the real level-start and explicit tilt-button handlers in an iOS-like
+// environment. Starting / restarting a level is not consent to motion access.
+{
+ const {readFileSync}=await import('node:fs'),{runInNewContext}=await import('node:vm');
+ const game=readFileSync(new URL('./game.js',import.meta.url),'utf8');
+ const controls=game.slice(game.indexOf('function touchMode(){'),game.indexOf('let listening=false'));
+ const button=game.match(/\$\('reset'\)\.onclick=[^\n]+/)[0];
+ for(const response of ['granted','denied']){
+  const result=await runInNewContext(`(async()=>{
+   let requests=0,listening=false,run=false,mode='',zero=null,stamp=0,a=0,b=0,id=0;
+   const buttons={},$=key=>buttons[key]??=( {} ), label={},map={begin:()=>true,used:[0]},links=[],powers=[],cast=[['Biscuit']],shopping=true,listen=()=>{},performance={now:()=>0};
+   const window={DeviceOrientationEvent:{requestPermission:async()=>{requests++;return '${response}'}}};
+   ${controls}
+   ${button}
+   start();const first=[requests,mode,$('reset').textContent];
+   run=false;start();const second=[requests,mode];
+   await $('reset').onclick();const manual=[requests,motionGranted,mode];
+   run=false;start();return [first,second,manual,[requests,mode]];
+  })()`);
+  assert.deepEqual(JSON.parse(JSON.stringify(result)),[[0,'touch','Enable tilt'],[0,'touch'],[1,response==='granted',response==='granted'?'waiting':'touch'],[1,response==='granted'?'waiting':'touch']]);
+ }
+ // A browser that already delivers motion data can use tilt without a prompt.
+ const sample=game.slice(game.indexOf('function sample('),game.indexOf('function listen('));
+ const passive=runInNewContext(`(()=>{
+ let motionGranted=false,mode='touch',run=true,done=false,drag=null,zero=null,sensor='',stamp=0,readings=0;
+ const puppet={over:false},document={hidden:false,querySelector:()=>null},screen={orientation:{angle:0}},window={},performance={now:()=>100},label={},button={},$=()=>button,axes=()=>[5,10],input=()=>readings++;
+ ${sample}
+ sample('orientation',0,0,1);
+ return [motionGranted,mode,button.textContent,readings];
+ })()`);
+ assert.deepEqual(JSON.parse(JSON.stringify(passive)),[true,'tilt','Recenter',1]);
+ assert.equal((game.match(/\.requestPermission\(/g)||[]).length,1);
+ console.log('Motion permission only on explicit Enable tilt; denied and granted states never reprompt on level start/retry');
+}

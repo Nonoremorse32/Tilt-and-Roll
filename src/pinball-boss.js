@@ -10,7 +10,7 @@ const practice=!location.hash.includes('-run')
 const audio=window.plushAudio
 document.querySelector('main').style.display='none'
 const root=document.createElement('div');root.id='jackpot';document.body.append(root)
-root.innerHTML=`<header class="pbtop"><button id="pbmenu" aria-label="Menu">☰</button><div><small>M2 · BOSS · v81</small><strong>Jackpot Jack</strong></div><button id="pbrestart" aria-label="Restart battle">↻</button></header>
+root.innerHTML=`<header class="pbtop"><button id="pbmenu" aria-label="Menu">☰</button><div><small>M2 · BOSS · v82</small><strong>Jackpot Jack</strong></div><button id="pbrestart" aria-label="Restart battle">↻</button></header>
 <div class="pbstatus"><div class="pbhealth"><span id="pbphase">Phase 1 / 3</span><div><i id="pbhealth"></i></div></div><div class="pbscore"><b id="pbscore">0</b><small id="pblives">● ● ●</small></div></div>
 <div class="pbfield"><canvas id="pbcanvas" width="720" height="1320" aria-label="Circus showdown: launch your plushies at Jackpot Jack"></canvas><div id="pbannouncement" aria-live="polite"></div><div id="pbready"></div></div>
 <div class="pbcontrols"><button id="pbleft" aria-label="Left flipper"><span>↖</span> LEFT</button><button id="pbright" aria-label="Right flipper">RIGHT <span>↗</span></button></div>`

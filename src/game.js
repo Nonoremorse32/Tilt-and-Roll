@@ -95,30 +95,29 @@ function listen(){
  sample('gravity',-sign*m.x/n,sign*m.y/n,sign*m.z/n);
  });
 }
-function touchMode(){mode='touch';label.textContent='Drag to steer · Optional tilt controls';$('reset').textContent='Enable tilt'}
+function touchMode(){mode='touch';label.textContent='Drag to steer · Tap Enable tilt to use phone motion';$('reset').textContent='Enable tilt'}
 const permissionAPI=()=>[window.DeviceOrientationEvent,window.DeviceMotionEvent].find(api=>typeof api?.requestPermission==='function')
-let askingMotion=false,motionGranted=false,motionAsked=false
-async function enableTilt(manual=false){
+let askingMotion=false,motionGranted=false
+// Only the explicit Enable tilt button may request the phone's motion permission.
+async function enableTilt(){
  if(askingMotion)return
  askingMotion=true
  try{
   const api=permissionAPI()
   if(api&&!motionGranted){
-   if(!manual&&(motionAsked||navigator.userActivation?.isActive===false)){touchMode();return}
-   motionAsked=true
    motionGranted=(await api.requestPermission())==='granted'
    if(!motionGranted){touchMode();return}
   }
   mode='waiting';zero=null;stamp=performance.now();a=b=0;label.textContent='Checking motion…';$('reset').textContent='Enable tilt'
  }catch{touchMode()}finally{askingMotion=false}
 }
-async function start(auto=false){
+function start(){
  if(!run&&!map.begin(id))return
  $('intro').hidden=true
  $('start').disabled=true;
  $('restart').hidden=false
  if(!listening){listen();listening=true}
- $('intro').hidden=true;$('jump').hidden=false;$('reset').hidden=false;run=true;mode='waiting';label.textContent='Checking motion…';zero=null;stamp=performance.now();$('reset').textContent='Enable tilt';if(permissionAPI()&&!motionGranted){if(!auto)void enableTilt();else touchMode();}
+ $('intro').hidden=true;$('jump').hidden=false;$('reset').hidden=false;run=true;mode='waiting';label.textContent='Checking motion…';zero=null;stamp=performance.now();$('reset').textContent='Enable tilt';if(permissionAPI()&&!motionGranted)touchMode();
  const combo=links.find(([a,b])=>linked(powers,a,b))
  $('incoming').textContent=combo?'✦ '+combo[2]:cast[id][0]+'  ·  '+map.used.length+' / 3'
  $('incoming').hidden=false; $('stats').hidden=!shopping
@@ -161,7 +160,7 @@ function jump(){
 $('jump').onpointerdown=e=>{if(e.button===0){e.preventDefault();jump()}};
 $('jump').onclick=e=>{if(e.detail===0)jump()};
 
-$('reset').onclick=()=>{if(mode==='touch'||mode==='waiting')return enableTilt(true);zero=null;a=b=0;label.textContent='Centered · Tilt active'};
+$('reset').onclick=()=>{if(mode==='touch'||mode==='waiting')return enableTilt();zero=null;a=b=0;label.textContent='Centered · Tilt active'};
 window.addEventListener('orientationchange',()=>{zero=null;a=b=0});
 function touchSteer(e){const rect=deck.getBoundingClientRect();a=clamp((e.clientX-rect.left-rect.width/2)/(rect.width*.33));b=clamp((drag[1]-e.clientY)/95)}
 function stopDrag(){drag=null;a=b=0}
@@ -251,7 +250,7 @@ function select(fresh){
   $('stats').hidden=true
   draft(powers,()=>{window.plushAudio.fx('card');prepare();start()});paint()
  }else{
-  readyPlush();start(true)
+  readyPlush();start()
  }
 }
 function finish(won){
