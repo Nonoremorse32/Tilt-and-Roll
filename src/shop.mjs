@@ -1,6 +1,6 @@
 import {carnivalLevels} from './carnival.mjs'
 import {normalizeCycle,isNight} from './day-cycle.mjs'
-import {department,rewardAvailable} from './furnishings.mjs'
+import {department,rewardAvailable,furnitureBenefit,shopBenefits} from './furnishings.mjs'
 import {catalog,furniturePrices,buyFurniture,appeal,freshPlan,price as roomPrice} from './plan.mjs'
 import {browse} from './scrapbook.mjs'
 import {routes,tips,unlocked} from './store.mjs'
@@ -25,7 +25,7 @@ export function ticket(){
 const names=['Shop','Animals','Gifts','Team','Medals','Test','Scrapbook','Upgrades','Furniture']
 const D=document.createElement('dialog')
 D.id='shop';document.body.append(D)
-let page=0,msg='',mode=0,detail=null,computer=false
+let page=0,msg='',mode=0,detail=null,computer=false,upgradeMission=1
 let productPreview=()=>'',departmentTab='All',catalogPage=0
 const departments=['All','Shop','Home','Decor','Fun']
 export function openComputer(preview){if(preview)productPreview=preview;computer=true;page=8;detail=null;departmentTab='All';catalogPage=0;msg='';draw();if(!D.open)D.showModal()}
@@ -51,12 +51,12 @@ function draw(){
  }else if(page===8){
   const entries=Object.entries(furniturePrices).filter(([key])=>rewardAvailable(s,key)&&(departmentTab==='All'||department(key)===departmentTab)).sort((a,b)=>a[1]-b[1])
   const pages=Math.ceil(entries.length/12);catalogPage=Math.min(catalogPage,pages-1)
-  html='<div class="catalogTabs">'+departments.map((v,j)=>btn('dept'+j,v,v===departmentTab)).join('')+'</div><div class="catalogPager">'+btn('catalogPrev','‹',catalogPage===0)+'<b>'+entries.length+' items · '+(catalogPage+1)+'/'+pages+'</b>'+btn('catalogNext','›',catalogPage>=pages-1)+'</div><div class="furnitureCatalog">'
-  for(const [key,cost] of entries.slice(catalogPage*12,catalogPage*12+12))html+=btn('furn_'+key,productPreview(key)+'<b>'+catalog[key][0]+'</b><strong>$'+cost+'</strong>',s.coins<cost)
+  const benefits=shopBenefits(s.floorPlan);html='<p>Placed perks: Comfort '+Math.round(benefits.comfort*100)+'% · Family '+Math.round(benefits.family*100)+'% · Collectors '+Math.round(benefits.collector*100)+'% · Light '+Math.round(benefits.light*100)+'% · Carnival set '+Math.round(benefits.theme*100)+'%</p><div class="catalogTabs">'+departments.map((v,j)=>btn('dept'+j,v,v===departmentTab)).join('')+'</div><div class="catalogPager">'+btn('catalogPrev','‹',catalogPage===0)+'<b>'+entries.length+' items · '+(catalogPage+1)+'/'+pages+'</b>'+btn('catalogNext','›',catalogPage>=pages-1)+'</div><div class="furnitureCatalog">'
+  for(const [key,cost] of entries.slice(catalogPage*12,catalogPage*12+12))html+=btn('furn_'+key,productPreview(key)+'<b>'+catalog[key][0]+'</b><strong>$'+cost+'</strong>'+(furnitureBenefit(key)?'<small>'+furnitureBenefit(key)+'</small>':''),s.coins<cost)
   html+='</div><div class="catalogPager">'+btn('catalogPrev','‹',catalogPage===0)+'<b>'+(catalogPage+1)+'/'+pages+'</b>'+btn('catalogNext','›',catalogPage>=pages-1)+'</div>'
  }else if(page===7){
-  html='<h2>Permanent upgrades</h2><p>Mission 1 · All five levels share upgrades. Future missions unlock separately.</p>'
-  for(let i=0;i<upgradeCatalog.length;i++){if([0,4,8,12,16].includes(i))html+='<h3>'+({0:'Movement',4:'Survival',8:'Loot',12:'Workshop',16:'Business'}[i])+'</h3>';const n=perk(s,i),max=i===7?1:5;html+='<p><b>'+upgradeCatalog[i][0]+'</b> · '+n+'/'+max+'<br>'+upgradeCatalog[i][1]+'</p>'+btn('perk'+i,i===19?'Coming with display shelves':n===max?'Fully upgraded':'Upgrade · $'+perkCost(s,i),i===19||n===max||s.coins<perkCost(s,i)||(i<12&&!s.ticket))}
+  html='<h2>Permanent upgrades</h2><div class="catalogTabs">'+btn('upgradeMission1','Mission 1',upgradeMission===1)+btn('upgradeMission2','Mission 2',upgradeMission===2||!s.carnivalTicket)+'</div><p>Movement, survival and loot are specific to each mission. Workshop and business upgrades are shared.</p>'+(!s.carnivalTicket?'<p>Buy the Sugarplum Carnival ticket to unlock its upgrades.</p>':'')
+  for(let i=0;i<upgradeCatalog.length;i++){if([0,4,8,12,16].includes(i))html+='<h3>'+({0:'Movement',4:'Survival',8:'Loot',12:'Workshop',16:'Business'}[i])+'</h3>';const n=perk(s,i,upgradeMission),max=i===7?1:5;html+='<p><b>'+upgradeCatalog[i][0]+'</b> · '+n+'/'+max+'<br>'+upgradeCatalog[i][1]+'</p>'+btn('perk'+i,n===max?'Fully upgraded':'Upgrade · $'+perkCost(s,i,upgradeMission),n===max||s.coins<perkCost(s,i,upgradeMission)||(i<12&&!(upgradeMission===2?s.carnivalTicket:s.ticket)))}
  }else if(page===6){
   html='<h2>Victory scrapbook</h2><div class="scraps"></div><p>Photos last until reset or refresh. The world medal matches the lowest medal across all five levels. Replays use your best medals for earlier levels.</p>'
  }else if(page===1){
@@ -148,7 +148,8 @@ export function workshop(start,canTravel=()=>true,findMirror=null){
   }
   if(a==='renovate'&&computer&&s.coins>=roomPrice){s.coins-=roomPrice;const p=s.floorPlan??=freshPlan();p.stock++;msg='Room purchased! Place it in Build mode.'}
   if(a.startsWith('furn_')){const key=a.slice(5);if(confirm('Buy '+catalog[key][0]+' for $'+furniturePrices[key]+'?')&&buyFurniture(s,key))msg='Purchased! Find it in Build mode.'}
-  if(a.startsWith('perk')&&(n>=12||s.ticket)&&buyPerk(s,n))msg='Permanent upgrade purchased!'
+  if(a.startsWith('upgradeMission')&&(n===1||n===2&&s.carnivalTicket))upgradeMission=n
+  if(a.startsWith('perk')&&(n>=12||(upgradeMission===2?s.carnivalTicket:s.ticket))&&buyPerk(s,n,upgradeMission))msg='Permanent upgrade purchased!'
   if(a==='keep'&&assemble(s,detail))msg='Unlocked! Choose this plush in Team.'
   if(a==='buy'&&s.coins>=75){s.coins-=75;s.boxes.push({rank:rarity(s.level,false,Math.random(),s)});msg='Added one mystery present.'}
   if(a==='open'){unwrap(s,s.boxes.slice(),persist,draw,'Back to chest',false);return}

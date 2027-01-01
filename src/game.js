@@ -11,6 +11,7 @@ import {janitor,sweepArt} from './cleaner.mjs'
 let cleaner
 import {model} from './models.mjs'
 import {workshop,save,travel,persist,paused} from './shop.mjs'
+import {makeChallenge,challengeComplete,challengeStatus} from './run-challenges.mjs'
 import {rarity,bossGift,finishLevel,bonus,medals,tiers,present,hideGifts,odds,perk} from './collection.mjs'
 let revive=false,flame=0,regen=30
 function speedFactor(){const x=dragFactor(clock-lastCart);return id===17||id===28?(1+x)/2:x}
@@ -137,7 +138,7 @@ function charges(){
  }
  $('jump').classList.toggle('many',move.energy.ready.length>3)
 }
-const permanent=i=>shopping&&!practice?perk(save,i):0
+const permanent=i=>shopping&&!practice?perk(save,i,carnival?2:1):0
 let jumpSpan=duration
 function jumpCooldown(){return ((powers[3]?8.5:10)-(id===14?2:0))*(linked(powers,0,3)?.5:1)*(1-.08*permanent(1))}
 function meter(){
@@ -240,13 +241,14 @@ function select(fresh){
    const level=carnival?carnivalLevel:practice||save.level
    const spec=carnival?carnivalLayout(h/unit,Math.random,width,level):layout(h/unit,undefined,level)
    const {zones,stars,carts,blades,items,finish,bands,gifts}=spec
-   map={...attempts(blades,items,finish,[],[],[...save.team]),zones,carts,stars,bands,level,earned:[],wallet:practice?emptyCollection():save};if(carnival)Object.assign(map,{scenery:spec.scenery,islands:spec.islands,features:spec.features,overhead:[],spills:[],pops:new Set(),dents:new Map()});else arrange(map,h/unit);if(gifts)map.gifts=gifts.map(g=>({...g,rank:rarity(level,false,Math.random(),map.wallet)}));else hideGifts(map,level)
+   map={...attempts(blades,items,finish,[],[],[...save.team]),zones,carts,stars,bands,level,earned:[],wallet:practice?emptyCollection():save,mission:carnival?2:1};if(carnival)Object.assign(map,{scenery:spec.scenery,islands:spec.islands,features:spec.features,overhead:[],spills:[],pops:new Set(),dents:new Map()});else arrange(map,h/unit);if(gifts)map.gifts=gifts.map(g=>({...g,rank:rarity(level,false,Math.random(),map.wallet,map.mission)}));else hideGifts(map,level);if(level<5)map.challenge=makeChallenge(map)
   }else map=course(width,h/unit)
   cy=h*(map.level===5?.435:.30)
   window.plushAudio.stage(map.level,carnival)
   readyPlush()
   $('lineup').textContent=shopping?(practice?'TEST ':'M1 · L')+map.level+' · '+routes[map.level-1]+' · '+map.gifts.length+' gifts':'TEST COURSE  ·  PICK ONE'
   if(carnival)$('lineup').textContent='M2 · L'+map.level+' · '+carnivalLevels[map.level-1].name+' · '+map.gifts.length+' gifts'
+  if(map.challenge)$('lineup').textContent+=' · '+map.challenge.label+' (+1 gift)'
   if(map.level===5)$('lineup').textContent=(practice?'TEST · ':'')+'M1 · BOSS · One Last Hug'
   $('stats').hidden=true
   draft(powers,()=>{window.plushAudio.fx('card');prepare();start()});paint()
@@ -275,8 +277,9 @@ function finish(won){
  $('incoming').hidden=$('stitch').hidden=true
  if(shopping){
   const progress=carnival?{...map.wallet,records:map.wallet.carnivalRecords??=[0,0,0,0],times:map.wallet.carnivalTimes??=[0,0,0,0]}:map.wallet
-  const n=won?finishLevel(progress,map.level,clock):0
+  const n=won?finishLevel(progress,map.level,clock,map.mission):0
   if(n)map.earned.push(...map.wallet.boxes.slice(-bonus[n]))
+  const challengeWon=won&&challengeComplete(map.challenge,{clock,lost,stars,gifts:map.gifts.filter(g=>g.taken).length,cache:map.gifts.some(g=>g.cache&&g.taken)});if(challengeWon&&!practice&&!map.challenge.rewarded){map.challenge.rewarded=true;const box={rank:rarity(map.level,false,Math.random(),map.wallet,map.mission),mission:map.mission};map.wallet.boxes.push(box);map.earned.push(box)}
   if(!practice){
    const trip=carnival?null:recordAttempt(save,map.level,won,clock,lost,found,n)
    if(trip){
@@ -290,6 +293,7 @@ function finish(won){
    persist()
   }
   $('tally').textContent=practice?'TEST · '+timeText(clock)+' · '+stars+' ★':(won?['','🥉','🥈','🥇'][n]+medals[n]+' · +'+bonus[n]+(n===1?' gift · ':' gifts · '):'')+timeText(clock)+' · '+map.gifts.filter(g=>g.taken).length+'/'+map.gifts.length+' found · '+stars+' ★'
+  if(challengeWon)$('tally').textContent+=practice?' · Challenge complete':' · Challenge +1 gift'
  }
  $('endTitle').textContent=won?(practice?'Test complete!':map.level===5?'World 1 complete!':'Course cleared!'):more?'Attempt '+map.used.length+' of 3':'Out of attempts'
  $('again').textContent=more?'Next up · '+cast[map.available()[0]][0]:won&&practice?'Test again':won?(carnival?(map.level===4?'Boss · Jackpot Jack':'Level '+(map.level+1)+' · '+carnivalLevels[map.level].name):shopping?(map.level===4?'Boss · One Last Hug':map.level===5?'Replay boss':'Level '+(map.level+1)):'Next course'):'Try again'
@@ -601,7 +605,7 @@ function step(dt){
    if(cart.hit==null&&!puppet.over&&Math.hypot(cart.x*width-p.x,dist-cart.d-p.y)<(cart.event==='giant'?3.1:2.3)){
     window.plushAudio.fx('gift');cart.hit=clock;cart.source.broken=true
     if(cart.event==='giant'){
-     const box={rank:Math.max(1,rarity(map.level,id===27,Math.random(),map.wallet))}
+     const box={rank:Math.max(1,rarity(map.level,id===27,Math.random(),map.wallet,map.mission)),mission:map.mission}
      map.wallet.boxes.push(box);map.earned.push(box);found++
      if(!practice)persist()
      pop('Secret '+tiers[box.rank].toLowerCase()+' gift!')
@@ -629,7 +633,7 @@ function step(dt){
    if(id===27&&g.rank<2&&Math.random()<odds[map.level-1]/(1-odds[map.level-1]))g.rank=2
    const extra=id===20&&Math.random()<.2
    for(let j=0;j<(extra?2:1);j++){
-    const gift={rank:g.rank};map.wallet.boxes.push(gift);map.earned.push(gift);found++
+    const gift={rank:g.rank,mission:map.mission};map.wallet.boxes.push(gift);map.earned.push(gift);found++
    }
    if(!practice)persist()
    pop(tiers[g.rank]+(extra?' ×2!':' present!'))
@@ -818,7 +822,7 @@ function paint(){
   }
   const i=map.zones.findIndex(z=>dist<z.end)
   const status=carnival?'M2 · L'+map.level+' · '+map.zones[Math.max(0,i<0?4:i)].name+' · '+timeText(clock):(practice?'TEST ':'M1 · L')+map.level+' · '+(map.chase?map.chase.rush?'Last chance!':phases[map.chase.phase]:(i<0?5:i+1)+'/5')+'  ·  '+stars+' ★'+(starShield&&!puppet.solo?'  ◆':'')+'  ·  '+timeText(clock)
-  if($('stats').textContent!==status)$('stats').textContent=status
+  const hud=status+(map.challenge?' · '+challengeStatus(map.challenge,{clock,lost,stars,gifts:map.gifts.filter(g=>g.taken).length,cache:map.gifts.some(g=>g.cache&&g.taken)}):'');if($('stats').textContent!==hud)$('stats').textContent=hud
  }else{
  let g=c.createLinearGradient(0,0,w,0);for(let [p,col] of [[0,'#103844'],[.09,'#156373'],[.5,'#218292'],[.91,'#156373'],[1,'#103844']])g.addColorStop(p,col);
  c.fillStyle=g;c.fillRect(0,0,w,h);
@@ -855,7 +859,7 @@ function paint(){
  c.save();c.translate(w/2,cy);c.scale(unit,unit);loot.draw(c,clock);c.restore()
  if(shopping)for(const g of map.gifts){
   const y=cy+(g.d-dist)*unit
-  if(!g.taken&&y>-2*unit&&y<h+2*unit)present(c,w/2+g.x*width*unit,y,unit,g.rank,clock)
+  if(!g.taken&&y>-2*unit&&y<h+2*unit){const x=w/2+g.x*width*unit;if(g.cache){c.save();c.strokeStyle='#ffe7a0';c.lineWidth=2;c.beginPath();c.arc(x,y,unit*(1.6+.18*Math.sin(clock*5)),0,Math.PI*2);c.stroke();c.restore()}present(c,x,y,unit,g.rank,clock)}
  }
  if(!map.chase)for(let s of saws)if(s.y<cy/unit+2&&s.y>-(h-cy)/unit-2)blade(s);
  for(const cart of carts){

@@ -27,8 +27,8 @@ export const medal=t=>t<=105?3:t<=165?2:1
 export const upgradeLevel=(s,level)=>Math.max(0,Math.min(5,s?.missionLuck?.[level-1]??(level===1?Math.max(0,...(s?.lootUpgrades||[])):0)))
 export const upgradeCost=(s,level)=>Math.round([100,250,600,1500,3500][upgradeLevel(s,level)]*Math.pow(2,level-1))
 export function buyLootUpgrade(s,level){if(!Number.isInteger(level)||level<1||level>5||upgradeLevel(s,level)>=5||s.coins<upgradeCost(s,level))return false;const cost=upgradeCost(s,level);const next=upgradeLevel(s,level)+1;s.missionLuck??=[upgradeLevel(s,1),0,0,0,0];s.missionLuck[level-1]=next;s.coins-=cost;return true}
-export function rarity(level,fox=false,r=Math.random(),s){
- const boost=upgradeLevel(s,1),chance=odds[level-1]*(fox?2:1)*(1+boost*.1)
+export function rarity(level,fox=false,r=Math.random(),s,mission=1){
+ const boost=upgradeLevel(s,mission),chance=odds[level-1]*(fox?2:1)*(1+boost*.1)
  return r<chance?2:r<chance+[.12,.17,.22,.27,.32][level-1]*(1+boost*.1)?1:0
 }
 export function fresh(){
@@ -39,11 +39,11 @@ export function bossGift(s,id=28){
  s.boxes.push({rank:2,boss:id})
  return true
 }
-export function finishLevel(s,level,t){
+export function finishLevel(s,level,t,mission=1){
  const n=medal(t),i=level-1
  s.records[i]=Math.max(s.records[i],n)
  s.times[i]=Math.min(s.times[i]||Infinity,t)
- for(let k=0;k<bonus[n];k++)s.boxes.push({rank:rarity(level,false,Math.random(),s)})
+ for(let k=0;k<bonus[n];k++)s.boxes.push({rank:rarity(level,false,Math.random(),s,mission),mission})
  return n
 }
 export const boxTier=box=>box.rank??box
@@ -56,10 +56,10 @@ export function openBox(s,index=0){
  }
  const rank=boxTier(gift),candidates=Array.from({length:5},(_,j)=>rank*5+j),unfinished=candidates.filter(n=>s.parts[n].some(v=>v>0)&&s.parts[n].some(v=>!v)),pool=unfinished.length&&Math.random()<.65?unfinished:candidates,i=pool[Math.floor(Math.random()*pool.length)],a=s.parts[i]
  const missing=a.flatMap((n,j)=>n?[]:[j])
- const j=missing.length&&Math.random()<.7+.06*perk(s,11)?missing[Math.floor(Math.random()*missing.length)]:Math.floor(Math.random()*6)
+ const j=missing.length&&Math.random()<.7+.06*perk(s,11,gift.mission||1)?missing[Math.floor(Math.random()*missing.length)]:Math.floor(Math.random()*6)
  a[j]++
  const rewards=[[i+13,j]]
- for(let k=0,count=2+(Math.random()<.1*perk(s,9)?1:0);k<count;k++){const n=k===0||Math.random()<.55?i:rank*5+Math.floor(Math.random()*5),p=s.parts[n],missing=p.flatMap((v,l)=>v?[]:[l]),l=missing.length&&Math.random()<.7?missing[Math.floor(Math.random()*missing.length)]:Math.floor(Math.random()*6);p[l]++;rewards.push([n+13,l])}
+ for(let k=0,count=2+(Math.random()<.1*perk(s,9,gift.mission||1)?1:0);k<count;k++){const n=k===0||Math.random()<.55?i:rank*5+Math.floor(Math.random()*5),p=s.parts[n],missing=p.flatMap((v,l)=>v?[]:[l]),l=missing.length&&Math.random()<.7?missing[Math.floor(Math.random()*missing.length)]:Math.floor(Math.random()*6);p[l]++;rewards.push([n+13,l])}
  return [i+13,j,rewards]
 }
 export function price(s,id,mission=1){
@@ -98,7 +98,7 @@ export function hideGifts(map,level,s=map.wallet){
  map.gifts=Array.from({length:n},(_,i)=>{
   const row=rows[Math.floor((i+.15+.7*Math.random())*rows.length/n)]
   const spaces=[-.394,-.21,0,.21,.394].filter(x=>map.blades.every(b=>b.d!==row.d||Math.abs(b.x-x)-b.drift>.245)&&map.stars.every(a=>a.d!==row.d||Math.abs(a.x-x)>.13))
-  return {d:row.d,x:spaces[Math.floor(Math.random()*spaces.length)]??0,rank:rarity(level,false,Math.random(),s)}
+  return {d:row.d,x:spaces[Math.floor(Math.random()*spaces.length)]??0,rank:rarity(level,false,Math.random(),s,map.mission||1)}
  })
 }
 export function present(c,x,y,u,r,t){
@@ -115,9 +115,9 @@ export function present(c,x,y,u,r,t){
  c.restore()
 }
 
-export const upgradeCatalog=[["Bouncy Paws","Extra jump charges"],["Second Wind","8% faster jump recharge per tier"],["Feather Stuffing","8% longer jumps per tier"],["Perfect Balance","Improved tilt handling"],["Reinforced Stitching","5% chance to resist a hit per tier"],["Spare Parts Bag","One replacement limb per tier"],["Safety Cushion","0.4 seconds protection after limb loss per tier"],["Guardian Heart","One fatal hit revival"],["Lucky Button","10% relative rarity boost per tier"],["Overstuffed Boxes","10% chance of fourth part per tier"],["Magnetic Paws","15% wider gift pickup radius per tier"],["Matching Magic","More missing parts per gift"],["Speedy Stitching","10% faster sewing per tier"],["Master Seamstress","5% chance to save each consumed part per tier"],["Bigger Carry Boxes","Two extra plushies per tier"],["Premium Packaging","5% higher sale prices per tier"],["Neighborhood Favorite","Faster customer arrivals"],["Generous Shoppers","Chance of a 10% tip"],["Shopping Spree","More two-plush purchases"],["Collector's Paradise","Display shelf visitor bonus"]]
+export const upgradeCatalog=[["Bouncy Paws","Extra jump charges"],["Second Wind","8% faster jump recharge per tier"],["Feather Stuffing","8% longer jumps per tier"],["Perfect Balance","Improved tilt handling"],["Reinforced Stitching","5% chance to resist a hit per tier"],["Spare Parts Bag","One replacement limb per tier"],["Safety Cushion","0.4 seconds protection after limb loss per tier"],["Guardian Heart","One fatal hit revival"],["Lucky Button","10% relative rarity boost per tier"],["Overstuffed Boxes","10% chance of fourth part per tier"],["Magnetic Paws","15% wider gift pickup radius per tier"],["Matching Magic","More missing parts per gift"],["Speedy Stitching","10% faster sewing per tier"],["Master Seamstress","5% chance to save each consumed part per tier"],["Bigger Carry Boxes","Two extra plushies per tier"],["Premium Packaging","5% higher sale prices per tier"],["Neighborhood Favorite","Faster customer arrivals"],["Generous Shoppers","Chance of a 10% tip"],["Shopping Spree","More two-plush purchases"],["Collector's Paradise","Placed collector displays attract more rare-plush requests per tier"]]
 export function perk(s,i,mission=1){return i===8?upgradeLevel(s,mission):Math.max(0,Math.min(i===7?1:5,s?.perks?.[i<12?mission:0]?.[i]||0))}
 export function perkCost(s,i,mission=1){return [100,250,600,1500,3500][perk(s,i,mission)]*Math.pow(2,i<12?mission-1:0)}
-export function buyPerk(s,i,mission=1){if(!Number.isInteger(i)||i<0||i>=19||mission!==1||perk(s,i,mission)>=(i===7?1:5))return false;if(i===8)return buyLootUpgrade(s,mission);const cost=perkCost(s,i,mission);if(s.coins<cost)return false;const n=perk(s,i,mission)+1;s.perks??={};const key=i<12?mission:0;s.perks[key]??={};s.perks[key][i]=n;s.coins-=cost;return true}
+export function buyPerk(s,i,mission=1){if(!Number.isInteger(i)||i<0||i>=20||![1,2].includes(mission)||(i<12&&mission===2&&!s.carnivalTicket)||perk(s,i,mission)>=(i===7?1:5))return false;if(i===8)return buyLootUpgrade(s,mission);const cost=perkCost(s,i,mission);if(s.coins<cost)return false;const n=perk(s,i,mission)+1;s.perks??={};const key=i<12?mission:0;s.perks[key]??={};s.perks[key][i]=n;s.coins-=cost;return true}
 export const carryLimit=s=>6+2*perk(s,14)
 

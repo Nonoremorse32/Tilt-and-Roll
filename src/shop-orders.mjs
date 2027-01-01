@@ -1,5 +1,5 @@
 // Optional requests reward actual sales, not sleeping or waiting. No expiry timer.
-import {starters,tier,price} from './collection.mjs'
+import {starters,tier,price,perk} from './collection.mjs'
 export function dailyOrder(s){
  const day=Math.max(1,Math.floor(s.dayNumber||1))
  if(s.dailyOrder?.day===day)return s.dailyOrder
@@ -7,11 +7,11 @@ export function dailyOrder(s){
  const pool=[...new Set(ids)],id=pool[(day-1)%pool.length]
  return s.dailyOrder={day,id,qty:day===1?1:2,sold:0,reward:day===1?6:8,claimed:false}
 }
-export function customerRequest(s,n,stock,r=Math.random){
+export function customerRequest(s,n,stock,r=Math.random,benefits={}){
  const daily=dailyOrder(s),favorite=s.customerFavorites?.[n],available=[...new Set(stock)]
  if(!daily.claimed&&available.includes(daily.id)&&r()<.68)return {kind:'daily',id:daily.id}
  const rare=available.filter(id=>tier(id)>=1&&id<28)
- if(n===1&&rare.length&&r()<.75)return {kind:'collector',id:rare[Math.floor(r()*rare.length)]}
+ if(rare.length&&r()<Math.min(.95,(n===1?.50:.03)+(benefits.collector||0)*(1+.3*perk(s,19))))return {kind:'collector',id:rare[Math.floor(r()*rare.length)]}
  if(favorite!=null&&available.includes(favorite)&&r()<.65)return {kind:'returning',id:favorite}
  if(available.length&&r()<.4)return {kind:'request',id:available[Math.floor(r()*available.length)]}
  return null
@@ -28,7 +28,7 @@ export function cashTender(total,r=Math.random){
  const bills=[1,5,10,20,50,100],choices=bills.filter(v=>v>=total)
  return choices.length?choices[Math.floor(r()*Math.min(2,choices.length))]:Math.ceil(total/10)*10
 }
-export function rewardOrder(s,customer){
+export function rewardOrder(s,customer,benefits={}){
  if(!customer.paid||customer.rewardsPaid)return {daily:0,extra:0}
  customer.rewardsPaid=true
  const daily=dailyOrder(s),items=customer.items||[]
@@ -39,7 +39,7 @@ export function rewardOrder(s,customer){
  }
  const req=customer.request
  if(req&&items.includes(req.id)){
-  if(req.kind==='collector')extra=Math.max(2,Math.round(price(s,req.id)*.15))
+  if(req.kind==='collector')extra=Math.max(2,Math.round(price(s,req.id)*(.15+(benefits.collector||0)*.3)))
   else if(req.kind==='returning'||req.kind==='request')extra=1
  }
  if(items.length){s.customerFavorites??={};s.customerFavorites[customer.n]=items[0]}

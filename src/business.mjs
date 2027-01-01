@@ -1,6 +1,7 @@
 import {isNight} from './day-cycle.mjs'
 import {dailyOrder,customerRequest,takeStock,cashTender,rewardOrder} from './shop-orders.mjs'
 import {appeal} from './plan.mjs'
+import {shopBenefits} from './furnishings.mjs'
 import * as T from 'three'
 import {packing,capacity,sew,transfer} from './packing.mjs'
 import {carton,keeper,group,clear,shoppingBag} from './dollhouse.mjs'
@@ -248,8 +249,8 @@ export function business({scene,ui,plan,save,hint,refresh,project,walk,changed,p
     return
    }
    if(a==='pay'&&settle(save,c)){
-    const raw=c.total*appeal(plan())*(1+.1*perk(save,17))+(save.appealRemainder||0);const tip=Math.floor(raw+1e-9);save.appealRemainder=raw-tip;save.coins+=tip;c.bonus+=tip;
-    const reward=rewardOrder(save,c);c.bonus+=reward.daily+reward.extra;shift.special=(shift.special||0)+reward.daily+reward.extra;
+    const raw=c.total*(appeal(plan())+shopBenefits(plan()).theme)*(1+.1*perk(save,17))+(save.appealRemainder||0);const tip=Math.floor(raw+1e-9);save.appealRemainder=raw-tip;save.coins+=tip;c.bonus+=tip;
+    const reward=rewardOrder(save,c,shopBenefits(plan()));c.bonus+=reward.daily+reward.extra;shift.special=(shift.special||0)+reward.daily+reward.extra;
     shift.served++;shift.sold.push(...c.items);shift.cash+=c.total+c.bonus;changed()
     modal.close();queue.shift();clear(c.hold);shoppingBag(c.hold)
     leave(c);line();sync();hint('Sale +$'+c.total+(c.bonus?' · Bonus +$'+c.bonus:'')+(reward.daily?' · Order complete!':'')+' ♥');return
@@ -269,7 +270,7 @@ export function business({scene,ui,plan,save,hint,refresh,project,walk,changed,p
   const n=who++%5,k=keeper(scene,n),g=k.g
   g.traverse(o=>o.castShadow=false)
   g.position.set(door.x+(n%2?4:-4),-.24,7.4)
-  const request=customerRequest(save,n,save.rack.flat());const c={...k,n,name:names[n],request,state:'enter',route:[{x:door.x,z:7.4},door],items:[],hold:group(k.body),delay:0}
+  const request=customerRequest(save,n,save.rack.flat(),Math.random,shopBenefits(plan()));const c={...k,n,name:names[n],request,state:'enter',route:[{x:door.x,z:7.4},door],items:[],hold:group(k.body),delay:0}
   customers.push(c);window.shiftLife.greet()
  }
  function browse(c){
@@ -316,14 +317,14 @@ export function business({scene,ui,plan,save,hint,refresh,project,walk,changed,p
   }
   if(c.state==='enter')browse(c)
   else if(c.state==='browse'){
-   faceItem(c,c.shelf.item);c.delay=[.55,2.4,3.35,.55,1.55][c.n];c.state='choose'
+   faceItem(c,c.shelf.item);c.delay=[.55,2.4,3.35,.55,1.55][c.n]*(1-shopBenefits(plan()).comfort);c.state='choose'
   }else if(c.state==='choose'){
    const i=c.shelf.item,list=goods(i)
    if(!list.length){
     if(shelves.some(s=>goods(s.item).length))return browse(c)
     shift.missed++;toy(c.hold,'Sold out?',0,3,0,1.9);leave(c);c.delay=1.5;return
    }
-   const qty=Math.min(list.length,c.request?.kind==='daily'&&list.filter(id=>id===c.request.id).length>=2?2:Math.random()<.44+.08*perk(save,18)?2:1)
+   const qty=Math.min(list.length,c.request?.kind==='daily'&&list.filter(id=>id===c.request.id).length>=2?2:Math.random()<.44+.08*perk(save,18)+shopBenefits(plan()).family?2:1)
    for(let j=0;j<qty;j++){
     const id=takeStock(save.rack,c.request?.id,available=>window.shiftLife.pick(c,available));if(id==null)break;c.items.push(id)
     toy(c.hold,id,c.n===3?.61+j*.45:(j-(qty-1)/2)*.57,c.n===3?.29:c.n===0?1.09:.9,c.n===3?-.23:.65,1.16)
@@ -355,7 +356,7 @@ export function business({scene,ui,plan,save,hint,refresh,project,walk,changed,p
   window.frontDoor.position(sign,a)
   if(modal.open&&screen!=='counter')return
   window.shiftLife.tick(dt,atTill()&&ready()?.bagged.size>0)
-  if(!isNight(save)&&open&&(next-=dt)<=0&&customers.length<4&&!customers.some(c=>c.n===who%5)){spawn();next=4.8*(1-.1*perk(save,16))}
+  if(!isNight(save)&&open&&(next-=dt)<=0&&customers.length<4&&!customers.some(c=>c.n===who%5)){spawn();next=4.8*(1-.1*perk(save,16))*(1-shopBenefits(plan()).light)}
   for(const c of [...customers])step(c,dt,t)
   if(!open&&shift&&!customers.length&&!modal.open)receipt()
  }}

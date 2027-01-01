@@ -23,3 +23,17 @@ export const extraFloors=['quilt','lilypad']
 export const department=(t)=>additions[t]?.[4]||(['counter','shelf','desk','bench','portal','books'].includes(t)?'Shop':['cloud','heart','tea','cake'].includes(t)?'Home':t==='music'?'Fun':'Decor')
 export const lightTypes=['lamp','moon','lantern','mushlamp','jellylamp']
 
+
+// Functional decor is based on placed items, never inventory; caps prevent stacking exploits.
+export function furnitureBenefit(t){
+ if(['display','books','case','roundrack','fair_prize','fair_starcab','fair_capsule'].includes(t))return 'Collector appeal'
+ if(['cloud','heart','cake','sofa','rocker','beanbag','benchseat','chair','fair_moonseat','fair_ticketsofa','fair_teacup','fair_bowchair','fair_cloudbench','fair_cushion'].includes(t))return 'Comfort'
+ if(['lamp','moon','lantern','mushlamp','jellylamp','fair_lamppost'].includes(t))return 'Welcoming light'
+ if(department(t)==='Fun'||['arcade','crane','gumball'].includes(t))return 'Family attraction'
+ return ''
+}
+export function shopBenefits(p){
+ const items=(p?.items||[]).filter(i=>i.paid>0),counts={comfort:0,family:0,collector:0,light:0};let carnival=0
+ for(const i of items){const k=furnitureBenefit(i.type);if(k==='Comfort')counts.comfort++;if(k==='Family attraction')counts.family++;if(k==='Collector appeal')counts.collector++;if(k==='Welcoming light')counts.light++;if(i.type.startsWith('fair_'))carnival++}
+ return {comfort:Math.min(.24,.06*counts.comfort),family:Math.min(.24,.06*counts.family),collector:Math.min(.30,.10*counts.collector),light:Math.min(.15,.03*counts.light),theme:Math.min(.10,.03*Math.floor(carnival/3)),carnival}
+}
