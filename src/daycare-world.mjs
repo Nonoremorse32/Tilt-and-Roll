@@ -8,10 +8,10 @@ export function createCourse(seed=1731){
  const random=rng(seed),data=[]
  for(let k=0;k<LENGTH/CHUNK;k++){
   const d=k*CHUNK,zone=Math.min(4,Math.floor(k/5.6)),things=[],pickups=[]
-  if(k>0&&k<27){
+  if(k<27){
    let side=random()<.5?-1:1
    things.push({id:'soft'+k,kind:['blocks','backpack','train','ball','rocker'][((k+zone)%5)],x:side*(4.2+random()*1.8),d:d+11,r:1.15,soft:true})
-   if(k%3!==1)things.push({id:'haz'+k,kind:['wagon','topple','crayon','bouncy','spinner'][zone],x:-side*(1.1+random()*2.45),d:d+25,r:1.25,hazard:true,phase:random()*6.28})
+   if(k>0&&k%3!==1)things.push({id:'haz'+k,kind:['wagon','topple','crayon','bouncy','spinner'][zone],x:-side*(1.1+random()*2.45),d:d+25,r:1.25,hazard:true,phase:random()*6.28})
    if(k>10&&k%5===0)things.push({id:'softb'+k,kind:'blocks',x:side*4.8,d:d+30,r:1.05,soft:true})
    for(let i=0;i<2;i++)pickups.push({id:'star'+k+'-'+i,kind:'star',x:(random()-.5)*12,d:d+5+i*15})
    if(k%3===0)pickups.push({id:'gift'+k,kind:'gift',x:(random()-.5)*10,d:d+33})
@@ -35,6 +35,10 @@ export function positionOf(o,t){let x=o.x,y=0,angle=0
 }
 const geo={box:new T.BoxGeometry(1,1,1),sph:new T.SphereGeometry(1,12,9),cyl:new T.CylinderGeometry(1,1,1,14),cone:new T.ConeGeometry(1,1,14),torus:new T.TorusGeometry(1,.14,8,18)}
 const mats=new Map()
+let weave
+function cloth(){if(weave||typeof document==='undefined')return weave;const cv=document.createElement('canvas');cv.width=cv.height=128;const c=cv.getContext('2d');c.fillStyle='#d6d5d1';c.fillRect(0,0,128,128);for(let y=0;y<128;y+=2)for(let x=0;x<128;x+=2){const a=170+Math.floor((Math.sin(17*x+31*y)+1)*40);c.fillStyle='rgb('+a+','+a+','+a+')';c.fillRect(x,y,1,2)}weave=new T.CanvasTexture(cv);weave.wrapS=weave.wrapT=T.RepeatWrapping;weave.repeat.set(18,18);return weave}
+function rugMaterial(color){const key='rug'+color;if(!mats.has(key))mats.set(key,new T.MeshStandardMaterial({color,roughness:1,map:cloth(),bumpMap:cloth(),bumpScale:.025}));return mats.get(key)}
+function flatShadow(g,x,z,w,d){const a=ball(g,0xbab1ad,x,.063,z,w,.022,d);a.material=rugMaterial(0xaab7ad);return a}
 function mat(c){if(!mats.has(c))mats.set(c,new T.MeshStandardMaterial({color:c,roughness:.87}));return mats.get(c)}
 function mesh(g,kind,c,x,y,z,a,b,d,rot=0){const m=new T.Mesh(geo[kind],mat(c));m.position.set(x,y,z);m.scale.set(a,b,d);m.rotation.z=rot;g.add(m);return m}
 const box=(g,c,x,y,z,a,b,d)=>mesh(g,'box',c,x,y,z,a,b,d)
@@ -63,7 +67,7 @@ function train(g,x,y,z){
 }
 function toyBall(g,col,x,y,z,s=1){const p=group(g,x,y,z);ball(p,col,0,s,0,s,s,s);const q=mesh(p,'torus',0xffedbd,0,s,0,s*.98,s*.98,s*.98);q.rotation.x=1.25;return p}
 function cubby(g,x,z,side,k){
- const p=group(g,x,0,z);p.rotation.y=-side*Math.PI/2
+ const p=group(g,x,0,z);p.rotation.y=-side*Math.PI*.27
  box(p,0xc88d69,0,1.72,-.49,5.1,3.44,.2);box(p,0xe6b486,0,.17,0,5.3,.34,1.30);box(p,0xffd0a2,0,3.4,0,5.3,.22,1.30)
  for(let j=0;j<=3;j++)box(p,0xf1bc8a,(j-1.5)*1.7,1.77,0,.15,3.1,1.15)
  box(p,0xe6b486,0,1.72,0,5.2,.18,1.18)
@@ -114,17 +118,26 @@ function batch(g){g.updateMatrixWorld(true);const bins=new Map(),inv=new T.Matri
 }
 export function buildChunk(scene,data){
  const {k,d,zone}=data,g=group(scene,0,0,d),decor=group(g),moving=[],items=[]
- box(decor,0xf0ceaa,0,-.13,CHUNK/2,25,.22,CHUNK)
+ box(decor,0xe3b990,0,-.13,CHUNK/2,28,.22,CHUNK)
  for(const s of [-1,1]){box(decor,walls[zone],s*12.0,1.1,CHUNK/2,.36,2.2,CHUNK);box(decor,0xd3a38b,s*11.75,.20,CHUNK/2,.38,.4,CHUNK);for(let j=0;j<6;j++){box(decor,colors[(k+j)%5],s*10.35,.012,j*6+3,2.65,.05,5.88);box(decor,0xffdfb6,s*11.7,2.22,j*6+3,.7,.14,5.75)}}
- box(decor,rugs[zone],0,.018,CHUNK/2,19,.055,CHUNK-.10)
+ box(decor,rugs[zone],0,.018,CHUNK/2,19,.055,CHUNK-.10).material=rugMaterial(rugs[zone])
+ if(k===0){box(decor,0xf0ceaa,0,-.13,-9,28,.22,18);box(decor,rugs[zone],0,.018,-9,19,.055,18).material=rugMaterial(rugs[zone]);for(const s of [-1,1])box(decor,walls[zone],s*12.0,1.1,-9,.36,2.2,18)}
+ for(let j=0;j<6;j++){
+  for(const s of [-1,1]){box(decor,colors[(zone+j)%5],s*8.25,.061,j*6+3,1.05,.035,5.68).material=rugMaterial(colors[(zone+j)%5]);for(let q=0;q<5;q++){box(decor,0xffefd4,s*7.71,.082,j*6+q*1.14+.45,.10,.018,.48)}}
+  const x=(j%2?1:-1)*3.6,z=j*6+3
+  ball(decor,0xead9ba,x,.063,z,.37,.018,.27)
+  for(let i=0;i<3;i++)ball(decor,0xead9ba,x+(i-1)*.29,.066,z-.36+(i===1?-.08:0),.105,.018,.14)
+ }
+ if(k%4===0){const logo=group(decor,0,.072,18);cyl(logo,0xecd0aa,0,0,0,2.4,.035,2.4).material=rugMaterial(0xecd0aa);cyl(logo,colors[zone],0,.022,0,1.97,.04,1.97).material=rugMaterial(colors[zone]);for(let i=0;i<8;i++){let a=i*Math.PI/4;ball(logo,0xffe6b9,Math.cos(a)*.89,.053,Math.sin(a)*.89,.40,.023,.40)}ball(logo,0xffce87,0,.056,0,.58,.026,.58)}
  for(let j=0;j<6;j++){for(const s of [-1,1]){box(decor,0xffebc0,s*9.27,.058,j*6+3,.12,.035,3.9);box(decor,0xf9e8c2,s*8.9,.042,j*6+1,.30,.035,.17)}for(let i=0;i<3;i++)ball(decor,0xffefce,(i-1)*3.4,.055,j*6+2,.14,.02,.14)}
  for(const s of [-1,1]){
-  const x=s*10.0
-  if(zone===0||zone===1){cubby(decor,x,6,s,k);cubby(decor,x,23,s,k+3);basket(decor,x,32,colors[k%5])}
+  const x=s*10.15
+  if(zone===0||zone===1){cubby(decor,x,6,s,k);cubby(decor,x,23,s,k+3);basket(decor,x,32,colors[k%5]);backpack(decor,colors[(k+2)%5],s*8.9,0,16,1.0);const b=block(decor,colors[zone],s*8.6,0,32,.7,'A');b.rotation.y=s*.3}
   else if(zone===2){table(decor,x,9,s,zone);easel(decor,x,23,s,k);basket(decor,x,31,colors[k%5])}
   else if(zone===3){rocker(decor,x,6,s);basket(decor,x,15,colors[k%5]);train(decor,x,0,26);easel(decor,x,33,s,k)}
   else {cubby(decor,x,7,s,k);easel(decor,x,23,s,k);backpack(decor,colors[k%5],x,0,31,1.3)}
-  for(let j=0;j<3;j++){const art=group(decor,s*11.65,2.1,3+j*11);art.rotation.y=-s*Math.PI/2;box(art,0xffedc8,0,0,0,1.4,1.0,.1);ball(art,colors[(k+j)%5],0,0,.07,.30,.30,.06);for(let l=0;l<3;l++)ball(art,0xf9c678,(l-1)*.28,-.28,.08,.08,.07,.03)}
+  for(const z of [13,29]){flatShadow(decor,s*9.7,z,1.25,1.1);const sbox=basket(decor,s*10.2,z,colors[(k+zone)%5]);sbox.rotation.y=-s*.34}
+  for(let j=0;j<3;j++){const art=group(decor,s*11.65,2.1,3+j*11);art.rotation.y=-s*Math.PI*.27;box(art,0xffedc8,0,0,0,1.4,1.0,.1);ball(art,colors[(k+j)%5],0,0,.07,.30,.30,.06);for(let l=0;l<3;l++)ball(art,0xf9c678,(l-1)*.28,-.28,.08,.08,.07,.03)}
  }
  if(k===0||Math.floor((k-1)/5.6)!==zone||k===27){const v=k===27?'PICK-UP • EXIT':rooms[zone];for(const s of [-1,1])box(decor,0xc693a1,s*8.8,2.1,3,.31,4.2,.45);box(decor,0xffd3a1,0,4.0,3,18,.45,.45);sign(decor,v,0,3.98,3.27,9.5,1.12,0,'#fff2d9');for(let j=0;j<9;j++)mesh(decor,'cone',colors[j%5],(j-4)*1.55,3.40,3,.32,.7,.13,Math.PI)}
  if(k===27){box(decor,0xc493b7,0,1.65,32,7.4,3.3,.4);box(decor,0xffd8a5,0,.37,30.8,7.5,.10,2.1);sign(decor,'GOOD NIGHT, LITTLE SPROUTS',0,3.6,31.65,8.5,.8)}

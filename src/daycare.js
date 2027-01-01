@@ -7,7 +7,7 @@ import {WIDTH,LENGTH,CHUNK,rooms,createCourse,positionOf,buildChunk} from './day
 const $=id=>document.getElementById(id),overlay=$('plush'),c=overlay.getContext('2d'),world=$('world'),audio=window.plushAudio
 const clamp=(x,a=-1,b=1)=>Math.max(a,Math.min(b,x)),team=[0,1,3],course=createCourse(),chunks=new Map(),taken=new Set(),spent=new Set(),broken=new Map()
 let renderer,scene,camera,w=1,h=1,dpr=1,unit=1,visible=40,dist=0,clock=0,attempt=0,id=0,puppet,playing=false,done=false,last=0,acc=0,roll=0,target=0,pitch=0,drag=null,tiltStamp=0,zero=null,air=0,jumpReady=[0,0],grace=0,slow=0,stars=0,gifts=0,clues=0,toastUntil=0,particles=[],lastWall=-5
-const viewPoint=new T.Vector3(),sceneOffset=29
+const viewPoint=new T.Vector3(),sceneOffset=23
 let mode='touch',motionType=''
 function safeGate(){try{return sessionStorage.getItem('hug.test.access')==='yes'}catch{return false}}
 function home(){location.href='./?v=94'}
@@ -17,21 +17,21 @@ function announce(message){$('toast').textContent=message;$('toast').classList.a
 function setup(){
  scene=new T.Scene();scene.background=new T.Color(0xd6b7c8);scene.fog=new T.Fog(0xd6b7c8,54,100)
  renderer=new T.WebGLRenderer({canvas:world,antialias:true,powerPreference:'high-performance'});renderer.outputColorSpace=T.SRGBColorSpace
- renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.27
- scene.add(new T.HemisphereLight(0xfff6df,0xb9a1cc,2.1));const sun=new T.DirectionalLight(0xffedda,2.45);sun.position.set(-9,23,12);scene.add(sun);const fill=new T.DirectionalLight(0xe3d9ff,.5);fill.position.set(12,9,-10);scene.add(fill)
+ renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.96
+ scene.add(new T.HemisphereLight(0xfff6df,0xa288af,1.15));const sun=new T.DirectionalLight(0xffedda,1.7);sun.position.set(-9,23,12);scene.add(sun);const fill=new T.DirectionalLight(0xe3d9ff,.36);fill.position.set(12,9,-10);scene.add(fill)
  camera=new T.OrthographicCamera(-12,12,12,-12,.1,150)
  resize()
 }
 function resize(){
  w=innerWidth;h=innerHeight;dpr=Math.min(1.8,devicePixelRatio||1);overlay.width=Math.round(w*dpr);overlay.height=Math.round(h*dpr)
  if(!renderer)return
- renderer.setPixelRatio(Math.min(1.45,dpr));renderer.setSize(w,h,false)
+ renderer.setPixelRatio(Math.min(1.25,dpr));renderer.setSize(w,h,false)
  const vw=Math.max(23.0,Math.min(32,21*w/h+19));unit=w/vw;visible=h/unit
  camera.left=-vw/2;camera.right=vw/2;camera.top=visible/2;camera.bottom=-visible/2;camera.updateProjectionMatrix()
 }
 window.addEventListener('resize',resize)
 function placeCamera(){
- const center=dist+visible*.19/.86;camera.position.set(0,sceneOffset,center+16);camera.lookAt(0,0,center);camera.updateMatrixWorld()
+ const center=dist+visible*.19/.66;camera.position.set(0,sceneOffset,center+25);camera.lookAt(0,0,center);camera.updateMatrixWorld()
 }
 function project(x,y,z){viewPoint.set(x,y,z).project(camera);return [(viewPoint.x+1)*w/2,(1-viewPoint.y)*h/2]}
 function updateChunks(){

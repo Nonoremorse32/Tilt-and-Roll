@@ -87,7 +87,7 @@ window.frontDoor=(()=>{
   const access=document.createElement('dialog');access.className='snugBrief';access.innerHTML='<h2>Test levels</h2><p>Enter the test password.</p><form><input type="password" autocomplete="off" placeholder="Password" aria-label="Test password" required style="width:100%;box-sizing:border-box;padding:13px;border:2px solid #d5a9c4;border-radius:12px;font-size:17px"><p role="status" style="color:#b34570"></p><button type="submit">Continue</button><button type="button" class="cancelTest">Cancel</button></form><div class="testList" hidden><button type="button" class="daycareTest">11 · Little Sprouts Daycare</button><button type="button" class="cancelTest">Back</button></div>';title.append(access)
   access.querySelector('form').onsubmit=e=>{e.preventDefault();if(access.querySelector('input').value!=='Rather'){access.querySelector('[role=status]').textContent='Incorrect password';return}try{sessionStorage.setItem('hug.test.access','yes')}catch{}access.querySelector('form').hidden=true;access.querySelector('.testList').hidden=false}
   access.querySelectorAll('.cancelTest').forEach(b=>b.onclick=()=>access.close())
-  access.querySelector('.daycareTest').onclick=()=>location.href='daycare.html?v=1'
+  access.querySelector('.daycareTest').onclick=()=>location.href='daycare.html?v=2'
   title.querySelector('#hiddenTests').onclick=()=>{access.querySelector('input').value='';access.querySelector('[role=status]').textContent='';access.querySelector('form').hidden=false;access.querySelector('.testList').hidden=true;access.showModal()}
   document.body.append(title)
   const $=q=>title.querySelector(q)
