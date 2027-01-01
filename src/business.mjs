@@ -5,13 +5,12 @@ import {shopBenefits} from './furnishings.mjs'
 import * as T from 'three'
 import {packing,capacity,sew,transfer} from './packing.mjs'
 import {carton,keeper,group,clear,shoppingBag} from './dollhouse.mjs'
-import {ids,price,tier,tiers,labels,pieces,assemble,bills,settle,change,perk,carryLimit} from './collection.mjs'
+import {ids,price,tier,tiers,labels,pieces,assemble,bills,settle,change,perk,carryLimit,availableAnimals,bossIds} from './collection.mjs'
 import {cast} from './plush.mjs'
 import {skin,portrait} from './skins.mjs'
 import {cell,path,placed,dims,blocked,roomAt} from './plan.mjs'
 
 const names=['Daisy','Arthur','Chloe','Oliver','Susan']
-const animals=ids.filter(id=>id<28)
 const face=id=>'<canvas width="240" height="272" data-face="'+id+'"></canvas>'
 const name=id=>cast[id][0]
 const button=(key,title,off=false,cls='')=>'<button class="'+cls+'" data-key="'+key+'" '+(off?'disabled':'')+'>'+title+'</button>'
@@ -58,6 +57,7 @@ function approach(p,item,from){
  return ways.sort((a,b)=>a.score-b.score)[0]
 }
 export function business({scene,ui,plan,save,hint,refresh,project,walk,changed,player}){
+ const animals=availableAnimals(save).filter(id=>!bossIds.includes(id))
  const modal=document.createElement('dialog');modal.id='till';document.body.append(modal)
  const sign=document.createElement('button'),bell=document.createElement('button'),orders=document.createElement('button')
  sign.id='placard';bell.id='bell';orders.id='dailyOrder';orders.textContent='Today’s order';document.querySelector('#playbar').append(orders);ui.append(sign,bell)

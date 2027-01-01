@@ -21,7 +21,7 @@ const traits={
  28:[.26,.94,.56,1.09,'happy','bows','Just one more hug!'],
  29:[.18,1.1,.81,1.45,'happy','stars','No refunds, darling!']
 }
-export const character=id=>traits[id]||traits[0]
+export const character=id=>traits[id]||(id>=30?[.14,.5,.4,.65,'happy','sparkles',['Sweet landing!','Big top flop!','Round we go!','Fizzled out!','Button up!','Cinnamon tumble!','Pop goes the seal!','Party over!','Candy crash!','Cloud nine!','Lights out!','Encore!'][id-30]]:traits[0])
 export function gesture(c,id,i,t,air){
  const [tilt,leap]=character(id),side=i%2?1:-1
  const beat=Math.sin(t*(2+tilt*8)+id),q=Math.sin(Math.min(1,air/.78)*Math.PI)

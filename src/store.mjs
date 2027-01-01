@@ -35,7 +35,7 @@ export function layout(height,plan,level=1){
    const cart=trolley.includes(n)
    if(cart||n===Math.floor(count*.46)||n===count-2){
     const kind=cart?'cart':pick([['ball','parcel','fluff','rack','pal'],['fluff','ball'],['rack','pal'],['parcel']][level-1])
-    carts.push({kind,d:at,x:pick([-.19,0,.19]),angle:(Math.random()-.5)*.42,loaded:Math.random()<.6})
+    if(!(i%2===0&&n===count-2))carts.push({kind,d:at,x:pick([-.19,0,.19]),angle:(Math.random()-.5)*.42,loaded:Math.random()<.6})
     if(level===2||level===4)bands.push({d:at-step*.45,end:at+step*.84,dir:(n%2?1:-1)*side})
     continue
    }

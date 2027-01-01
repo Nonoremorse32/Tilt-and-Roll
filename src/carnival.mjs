@@ -79,6 +79,7 @@ export function carnivalLayout(height,r=Math.random,width=22,level=1){
  }
  // More objects in the playable center, alternating flanks so no wall of props.
  for(let z=0;z<5;z++)for(let j=0;j<12;j++){
+  if((j+z)%7===0)continue
   const d=(z*15.3+.58+j*1.19)*height
   const x=([-.25,.25,-.17,.18][(j+z)%4])*(r()<.2?-1:1)
   if(nearLandmark(d,x,2,1.15))continue
@@ -133,10 +134,10 @@ export function carnivalLayout(height,r=Math.random,width=22,level=1){
   features.push({id:z*5+j,kind:level===1?'ramp':level===2?'turntable':level===3?'current':'kickpad',d,x,dir,radius:level===1?1.65:level===2?3.6:level===3?4.5:1.6,length:level===1?3.2:level===3?height*.38:level===2?7.2:3.2})
  }
  for(let z=0;z<5;z++)for(let j=0;j<5;j++){const d=zones[z].start+(2.2+j*2.7)*height;const x=lanes.find(v=>Math.abs(v)>.1&&clear(v,d,1.5));if(x!==undefined&&!features.some(f=>Math.abs(f.d-d)<4))add(j%2?'bottles':'balloonGame',x,d,1,z*5+j,{r:.85,jumpable:true,breakable:true})} scenery.sort((a,b)=>a.d-b.d)
- const count=6+Math.floor(r()*4)
+ const count=9+Math.floor(r()*3)
  for(let i=0;i<count;i++){
   const d=(i+.65)*finish/count
-  const free=lanes.filter(v=>clear(v,d,1.15))
+  const free=lanes.filter(v=>Math.abs(v)<.31&&clear(v,d,1.4))
   gifts.push({d,x:free.length?pick(free,r):carnivalPath(d,width,level).center/width})
  }
  return {finish,zones,islands,scenery,blades,items,stars,gifts,features,level,carts:[],bands:[]}

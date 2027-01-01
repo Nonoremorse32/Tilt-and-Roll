@@ -8,7 +8,19 @@ const coats=[
  ['#aa6443','#63362d','#ffdfae'],['#344576','#1d284f','#fffcf4'],
  ['#52cbb0','#217e88','#fff199'],['#fff3ff','#9666de','#ffd5f0'],
  ['#ff6236','#ab254a','#fff3ae'],['#cd9368','#79412d','#fff0cd'],
- ['#8272db','#413492','#fff5f0'],['#39c8bc','#80353c','#ffcca3'],['#a88ce5','#55417e','#fff3de']
+ ['#8272db','#413492','#fff5f0'],['#39c8bc','#80353c','#ffcca3'],['#a88ce5','#55417e','#fff3de'],
+ ["#f9a6cb","#ad557f","#fff1de"],
+ ["#a1bde8","#5c6f9e","#e6edff"],
+ ["#f4cd93","#af7848","#fff0d2"],
+ ["#80d6c7","#348d82","#fff2b2"],
+ ["#d8b3eb","#8562a4","#fce8ef"],
+ ["#dca56f","#9c613f","#fff0c8"],
+ ["#b1deee","#6490b8","#fff7e9"],
+ ["#ffd478","#e08b45","#fff0a6"],
+ ["#f4a6b8","#9e4369","#fff0db"],
+ ["#eee6f8","#ad99cd","#fff9ee"],
+ ["#b5a5e9","#695da8","#fff2b0"],
+ ["#efae6b","#b56b39","#fff2cf"]
 ]
 const cache=new Map()
 const furry=id=>[13,14,18,20,21,26,27].includes(id)
@@ -83,6 +95,46 @@ function draw(c,i,id,back){
  function star(x,y,r,col){
   c.save();c.translate(x,y);c.scale(r,r);fill(path('M0 -1 Q.18 -.18 .9 0 Q.18 .18 0 1 Q-.18 .18 -.9 0 Q-.18 -.18 0 -1'),col);c.restore()
  }
+ if(id>=30){
+  const n=id-30,accent=['#f184ad','#f6d394','#f099b7','#ffcb63','#a6d9ca','#e784a9','#d996c7','#5cc7b7','#ad83db','#b0d9f0','#f1ce6b','#cc576b'][n]
+  if(i===6)return
+  if(i===1){
+   both(k=>{
+    if(n===0)for(let j=0;j<4;j++)puff(57+j*20,-152-j%2*21,36,33,base)
+    else if(n===1)puff(111,-91,56,80,base,k*.09)
+    else if(n===2||n===5)puff(65,-204,30,n===5?70:55,base,.23)
+    else if(n===3)puff(79,-148,39,40,base)
+    else if(n===4||n===9)puff(90,-155,43,43,base)
+    else if(n===6)puff(97,-109,23,25,base)
+    else if(n===7)for(let j=0;j<3;j++)puff(61+j*21,-159,23,58,accent,.55)
+    else if(n===8)puff(86,-158,36,38,base)
+    else if(n===10){line(path('M48 -170 Q78 -230 110 -252'),dark,7);puff(110,-252,20,20,accent)}
+    else if(n===11)for(let j=0;j<4;j++)puff(96+j%2*23,-145+j*35,37,43,dark)
+   })
+   puff(0,-91,124,101,base)
+   if(back)return
+   if(n===1){soft(path('M-23 -65 Q-33 -17 -12 5 Q15 28 36 3 Q15 -3 23 -65Z'),base,0,-27,35,54);line(path('M-13 -25 Q0 -18 14 -25'),dark,4)}
+   else if(n===7){puff(0,-59,32,26,accent);line(path('M-22 -59 Q0 -47 22 -59'),dark,3)}
+   else{puff(0,-48,55,32,milk);puff(0,-68,14,11,dark);line(path('M0 -58 Q-10 -44 -22 -51 M0 -58 Q10 -44 22 -51'),ink,3)}
+   both(()=>{puff(83,-57,18,9,'#f7819b');if(n===8)for(let j=0;j<3;j++)line(path('M75 '+(-142+j*20)+'q18 -8 38 -4'),dark,7)})
+   if(n===2)for(let j=0;j<5;j++)puff(-40+j*20,-170-j%2*12,23,32,accent,.4)
+   if(n===10)star(0,-149,17,accent)
+   if(n===11){soft(path('M-42 -177 L-30 -237 H30 L42 -177Z'),dark,0,-205,42,45);puff(0,-179,56,12,accent)}
+   if(n===0||n===4||n===9){both(k=>puff(22,-169,26,20,accent,k*.46));puff(0,-169,14,14,accent)}
+  }else if(i===0){
+   puff(0,23,84,102,base);if(!back){puff(0,32,53,62,milk);stitch(oval(0,32,47,56))
+    if(n===0||n===9)for(let j=0;j<4;j++)puff(-28+j*18,-37,19,18,accent)
+    else if(n===10)star(0,28,30,accent)
+    else if(n===11||n===2){line(path('M-63 -27 Q0 15 63 -27'),accent,15);puff(0,2,16,16,gold)}
+    else for(let j=0;j<3;j++)puff(0,-9+j*30,10,10,accent)
+   }
+  }else if(i<6){
+   const arm=i<4,k=i%2?1:-1;c.rotate(k*(arm?-.37:-.10))
+   if(n===7||n===10||n===6&&arm){puff(0,53,arm?39:34,69,base,-.2);for(let j=0;j<3;j++)puff(3+j*12,81-j*10,12,24,accent,.25)}
+   else {puff(0,arm?43:52,arm?32:38,arm?57:64,base);puff(0,arm?91:110,arm?34:46,arm?28:34,accent);if(!back){puff(0,arm?92:115,arm?20:29,arm?16:18,milk);for(let j=-1;j<=1;j++)dot(j*16,arm?76:97,6,7,dark)}}
+  }
+  return
+ }
  if(id===29){
   const teal='#61d9c6',rose='#f48eb5',bell='#e8b848'
   if(i===1){
@@ -156,6 +208,7 @@ function draw(c,i,id,back){
  if(i>=2&&i<6){
   const arm=i<4
   c.scale(i%2?1:-1,1)
+  if(id===15&&!arm){c.rotate((i%2?1:-1)*.1);soft(path('M-34 -14 Q-45 25 -43 81 L-49 112 Q-47 145 0 147 Q48 144 49 111 L43 80 Q45 25 34 -14Z'),base,0,68,50,83);soft(path('M-48 101 Q0 91 48 101 L49 127 Q31 147 0 146 Q-31 147 -49 127Z'),dark,0,122,49,25);line(path('M0 144 L0 112'),ink,5);stitch(path('M-38 96 Q0 88 38 96'));return}
   const hoof=id===17||id===24||id===15
   if(arm&&(bird||id===21)){
    soft(path('M-26 6 C-19 -42 43 -19 45 36 Q49 96 16 127 Q7 134 -1 116 Q-32 68 -26 6'),base,9,49,45,82)

@@ -10,7 +10,7 @@ const practice=!location.hash.includes('-run')
 const audio=window.plushAudio
 document.querySelector('main').style.display='none'
 const root=document.createElement('div');root.id='jackpot';document.body.append(root)
-root.innerHTML=`<header class="pbtop"><button id="pbmenu" aria-label="Menu">☰</button><div><small>M2 · BOSS · v86</small><strong>Jackpot Jack</strong></div><button id="pbrestart" aria-label="Restart battle">↻</button></header>
+root.innerHTML=`<header class="pbtop"><button id="pbmenu" aria-label="Menu">☰</button><div><small>M2 · BOSS · v87</small><strong>Jackpot Jack</strong></div><button id="pbrestart" aria-label="Restart battle">↻</button></header>
 <div class="pbstatus"><div class="pbhealth"><span id="pbphase">Phase 1 / 3</span><div><i id="pbhealth"></i></div></div><div class="pbscore"><b id="pbscore">0</b><small id="pblives">● ● ●</small></div></div>
 <div class="pbfield"><canvas id="pbcanvas" width="720" height="1320" aria-label="Circus showdown: launch your plushies at Jackpot Jack"></canvas><div id="pbannouncement" aria-live="polite"></div><div id="pbready"></div></div>
 <div class="pbcontrols"><button id="pbleft" aria-label="Left flipper"><span>↖</span> LEFT</button><button id="pbright" aria-label="Right flipper">RIGHT <span>↗</span></button></div>`
@@ -65,8 +65,8 @@ function results(won){
  portrait($('pbjack'),29)
  $('pbtry').onclick=reset;$('pbexit').onclick=()=>travel()
  if(earned.length)$('pbprize').onclick=()=>{const boss=earned.filter(g=>g.boss),regular=earned.filter(g=>!g.boss),end=()=>{if(!practice)persist();$('pbprize')?.remove()}
- const rest=()=>regular.length?unwrap(wallet,regular,practice?()=>{}:persist,end,'Back to results',practice):end()
- if(boss.length)unwrap(wallet,boss,practice?()=>{}:persist,rest,'Next',practice,true);else rest()
+ const rest=()=>regular.length?unwrap(wallet,regular,practice?()=>{}:persist,end,'Back to results',practice,false,()=>travel()):end()
+ if(boss.length)unwrap(wallet,boss,practice?()=>{}:persist,rest,'Next',practice,true,()=>travel());else rest()
  }
 }
 function state(){

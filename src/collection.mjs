@@ -15,25 +15,41 @@ export const species=[
  ['Bramble','Jackalope','#d6a880','Starts with two more jumps.'],
  ['Nova','Celestial fox','#8c82dd','Doubles legendary odds on picked-up presents.'],
  ['Poppy','Boss doll','#39c8bc','Starts with a star shield and takes half the slowdown from obstacles.'],
- ['Jackpot Jack','Jester rabbit','#a88ce5','Starts every tilt run with one extra jump charge.']
+ ['Jackpot Jack','Jester rabbit','#a88ce5','Starts every tilt run with one extra jump charge.'],
+ ["Taffy","Cotton candy sheep","#f9a6cb","Sugarplum Carnival collectible · premium sale value."],
+ ["Popcorn","Circus elephant","#a1bde8","Sugarplum Carnival collectible · premium sale value."],
+ ["Twirl","Carousel pony","#f4cd93","Sugarplum Carnival collectible · premium sale value."],
+ ["Fizz","Soda frog","#80d6c7","Sugarplum Carnival collectible · premium sale value."],
+ ["Buttons","Patchwork mouse","#d8b3eb","Sugarplum Carnival collectible · premium sale value."],
+ ["Churro","Cinnamon llama","#dca56f","Sugarplum Carnival collectible · premium sale value."],
+ ["Bubbles","Bubblegum seal","#b1deee","Sugarplum Carnival collectible · premium sale value."],
+ ["Confetti","Party parrot","#ffd478","Sugarplum Carnival collectible · premium sale value."],
+ ["Bonbon","Candy tiger","#f4a6b8","Sugarplum Carnival collectible · premium sale value."],
+ ["Marshmallow","Cloud polar bear","#eee6f8","Sugarplum Carnival collectible · premium sale value."],
+ ["Starlight","Moon moth","#b5a5e9","Sugarplum Carnival collectible · premium sale value."],
+ ["Ribbon","Ringleader lion","#efae6b","Sugarplum Carnival collectible · premium sale value."]
 ]
 export const starters=[0,1,3],ids=[...starters,...species.map((_,i)=>i+13)]
 export const tiers=['Common','Rare','Legendary'],labels=['Body','Head','Left arm','Right arm','Left leg','Right leg']
 export const medals=['—','Bronze','Silver','Gold'],bonus=[0,1,3,5]
-export const odds=[.03,.05,.07,.09,.12]
+export const odds=[.045,.07,.09,.115,.145]
+export const rareOdds=[.15,.20,.25,.30,.35]
+export const missionAnimals=m=>m===2?[25,26,27,...Array.from({length:12},(_,i)=>i+30)]:[...starters,...Array.from({length:12},(_,i)=>i+13)]
+export const animalMission=id=>missionAnimals(2).includes(id)?2:1
+export const availableAnimals=s=>ids.filter(id=>bossIds.includes(id)||animalMission(id)===1||s.carnivalTicket||s.owned?.includes(id)||pieces(s,id)?.some(Boolean))
 export const bossIds=[28,29]
-export const tier=id=>bossIds.includes(id)?2:Math.floor((id-13)/5)
-export const medal=t=>t<=105?3:t<=165?2:1
+export const tier=id=>bossIds.includes(id)?2:starters.includes(id)?-1:id>=30?id<35?0:id<40?1:2:id>=22?2:id>=18?1:0
+export const medal=t=>t<=120?3:t<=175?2:1
 export const upgradeLevel=(s,level)=>Math.max(0,Math.min(5,s?.missionLuck?.[level-1]??(level===1?Math.max(0,...(s?.lootUpgrades||[])):0)))
 export const upgradeCost=(s,level)=>Math.round([100,250,600,1500,3500][upgradeLevel(s,level)]*Math.pow(2,level-1))
 export function buyLootUpgrade(s,level){if(!Number.isInteger(level)||level<1||level>5||upgradeLevel(s,level)>=5||s.coins<upgradeCost(s,level))return false;const cost=upgradeCost(s,level);const next=upgradeLevel(s,level)+1;s.missionLuck??=[upgradeLevel(s,1),0,0,0,0];s.missionLuck[level-1]=next;s.coins-=cost;return true}
 export const legendaryChance=(level,fox=false,s,mission=1)=>Math.min(1,(odds[level-1]||0)*(fox?2:1)*(1+upgradeLevel(s,mission)*.1))
 export function rarity(level,fox=false,r=Math.random(),s,mission=1){
  const boost=upgradeLevel(s,mission),chance=legendaryChance(level,fox,s,mission)
- return r<chance?2:r<chance+[.12,.17,.22,.27,.32][level-1]*(1+boost*.1)?1:0
+ return r<chance?2:r<chance+rareOdds[level-1]*(1+boost*.1)?1:0
 }
 export function fresh(){
- return {team:[...starters],owned:[...starters],coins:0,boxes:[],parts:species.map(()=>Array(6).fill(0)),records:[0,0,0,0,0],times:[0,0,0,0,0],level:1,lootUpgrades:[0,0,0,0,0]}
+ return {team:[...starters],owned:[...starters],coins:0,boxes:[],extra:Object.fromEntries(starters.map(id=>[id,Array(6).fill(0)])),parts:species.map(()=>Array(6).fill(0)),records:[0,0,0,0,0],times:[0,0,0,0,0],level:1,lootUpgrades:[0,0,0,0,0]}
 }
 export function bossGift(s,id=28){
  if(!bossIds.includes(id)||!(id===28?s.records[4]:s.carnivalRecords?.[4])||s.owned.includes(id)||s.boxes.some(b=>b.boss===id))return false
@@ -44,7 +60,7 @@ export function finishLevel(s,level,t,mission=1){
  const n=medal(t),i=level-1
  s.records[i]=Math.max(Number.isFinite(s.records[i])?s.records[i]:0,n)
  s.times[i]=Math.min(Number.isFinite(s.times[i])&&s.times[i]>0?s.times[i]:Infinity,t)
- for(let k=0;k<bonus[n];k++)s.boxes.push({rank:rarity(level,false,Math.random(),s,mission),mission})
+ for(let k=0;k<bonus[n];k++)s.boxes.push({rank:n===3&&k===0?2:n>=2&&k===(n===3?1:0)?1:rarity(level,false,Math.random(),s,mission),mission})
  return n
 }
 export const boxTier=box=>box.rank??box
@@ -55,16 +71,20 @@ export function openBox(s,index=0){
   if(!s.owned.includes(gift.boss))s.owned.push(gift.boss)
   return [gift.boss,6]
  }
- const rank=boxTier(gift),candidates=Array.from({length:5},(_,j)=>rank*5+j),unfinished=candidates.filter(n=>s.parts[n].some(v=>v>0)&&s.parts[n].some(v=>!v)),pool=unfinished.length&&Math.random()<.65?unfinished:candidates,i=pool[Math.floor(Math.random()*pool.length)],a=s.parts[i]
- const missing=a.flatMap((n,j)=>n?[]:[j])
- const j=missing.length&&Math.random()<.7+.06*perk(s,11,gift.mission||1)?missing[Math.floor(Math.random()*missing.length)]:Math.floor(Math.random()*6)
- a[j]++
- const rewards=[[i+13,j]]
- for(let k=0,count=2+(Math.random()<.1*perk(s,9,gift.mission||1)?1:0);k<count;k++){const n=k===0||Math.random()<.55?i:rank*5+Math.floor(Math.random()*5),p=s.parts[n],missing=p.flatMap((v,l)=>v?[]:[l]),l=missing.length&&Math.random()<.7+.06*perk(s,11,gift.mission||1)?missing[Math.floor(Math.random()*missing.length)]:Math.floor(Math.random()*6);p[l]++;rewards.push([n+13,l])}
- return [i+13,j,rewards]
+ const rank=boxTier(gift),mission=gift.mission||1
+ const candidates=missionAnimals(mission).filter(id=>Math.max(0,tier(id))===rank)
+ const rewards=[],used=new Set()
+ for(let k=0,count=3+(Math.random()<.1*perk(s,9,mission)?1:0);k<count;k++){
+  let pool=candidates.filter(id=>!used.has(id));if(!pool.length)pool=candidates
+  const id=pool[Math.floor(Math.random()*pool.length)];used.add(id)
+  const p=id<13?(s.extra??={})[id]??=((Array(6).fill(0))):s.parts[id-13]??=Array(6).fill(0)
+  const missing=p.flatMap((v,j)=>v?[]:[j]),j=missing.length&&Math.random()<.7+.06*perk(s,11,mission)?missing[Math.floor(Math.random()*missing.length)]:Math.floor(Math.random()*6)
+  p[j]++;rewards.push([id,j])
+ }
+ return [...rewards[0],rewards]
 }
 export function price(s,id,mission=1){
- const base=[6,7,5,3,5,6,4,7,12,16,10,18,20,35,40,45,30,50][ids.indexOf(id)]
+ const base=bossIds.includes(id)?0:id>=30?[24,26,28,30,32,42,45,48,52,55,68,75][id-30]:[6,7,5,3,5,6,4,7,12,16,10,18,20,35,40,45,45,55][ids.indexOf(id)]
  return base?Math.round(base*mission*(1+.05*perk(s,15))):0
 }
 export function starterShop(){
@@ -94,14 +114,19 @@ export function settle(s,order){
  return true
 }
 export function hideGifts(map,level,s=map.wallet){
- const n=6+Math.floor(Math.random()*4)
- const rows=map.blades.filter((b,i)=>(!i||map.blades[i-1].d!==b.d)&&!map.stars.some(a=>a.d===b.d))
+ const n=9+Math.floor(Math.random()*3)
+ // Place between obstacle rows rather than squeezing prizes against the rails.
+ const rows=[...new Set(map.blades.map(b=>b.d))].sort((a,b)=>a-b)
  map.gifts=Array.from({length:n},(_,i)=>{
-  const row=rows[Math.floor((i+.15+.7*Math.random())*rows.length/n)]
-  const spaces=[-.394,-.21,0,.21,.394].filter(x=>map.blades.every(b=>b.d!==row.d||Math.abs(b.x-x)-b.drift>.245)&&map.stars.every(a=>a.d!==row.d||Math.abs(a.x-x)>.13))
-  return {d:row.d,x:spaces[Math.floor(Math.random()*spaces.length)]??0,rank:rarity(level,false,Math.random(),s,map.mission||1)}
+  const target=(i+.65)*map.finish/n
+  const near=rows.reduce((best,d)=>Math.abs(d-target)<Math.abs(best-target)?d:best,rows[0]??target)
+  const next=rows.find(d=>d>near+1)??map.finish
+  const d=Math.min(map.finish-2,(near+next)/2)
+  const spaces=[-.26,-.13,0,.13,.26].filter(x=>map.blades.every(b=>Math.abs(b.d-d)>3||Math.abs(b.x-x)-b.drift>.19))
+  return {d,x:spaces[Math.floor(Math.random()*spaces.length)]??0,rank:rarity(level,false,Math.random(),s,map.mission||1)}
  })
 }
+
 export function present(c,x,y,u,r,t){
  c.save();c.translate(x,y+Math.sin(t*3)*u*.1);c.scale(u/20,u/20);c.rotate(.065*Math.sin(t*3))
  const [a,b,l]=[['#4ad5d3','#208cbb','#fff8db'],['#cc85fc','#6a3ab7','#e4edff'],['#ffdf50','#da7617','#fff2ba']][r]

@@ -6,8 +6,8 @@ export function escapeHall(h){
  const finish=55*h,stars=[],items=[],gifts=[],carts=[]
  const zones=phases.map((name,i)=>({name,start:i*finish/3,end:(i+1)*finish/3,stock:['bear','dress','box'][i],floor:['#3baca1','#c05984','#8253ad'][i]}))
  const rotation=Math.floor(Math.random()*3)
- const count=6+Math.floor(Math.random()*4)
- for(let i=0;i<count;i++)gifts.push({x:(i%2?1:-1)*(.12+.19*Math.random()),rank:rarity(5),d:finish*(i+.4+.2*Math.random())/count})
+ const count=9+Math.floor(Math.random()*3)
+ for(let i=0;i<count;i++)gifts.push({x:(i%2?1:-1)*(.02+.23*Math.random()),rank:rarity(5),d:finish*(i+.4+.2*Math.random())/count})
  for(let i=1;i<55;i++){
   const d=i*h
   if(!gifts.some(g=>Math.abs(g.d-d)<h*.36)){
@@ -15,7 +15,7 @@ export function escapeHall(h){
    if(i%8===0)items.push({kind:'gift',x,d,type:1+Math.floor(Math.random()*12)})
    else if(i%3!==0)stars.push({x,d})
   }
-  if(i===1||i<23&&i%3===0)continue
+  if(i===1||i<23&&i%3===0||i%13===0)continue
   const row=d+h*.49
   const kind=['cart','tower','parcel','rack','pal'][(i+rotation)%5]
   let x=[-.25,.02,.25,-.1,.14][(i+Math.floor(Math.random()*3))%5]

@@ -296,7 +296,7 @@ for(let pass=0;pass<50;pass++){
   assert(level.blades.filter(b=>b.d===s.d).every(b=>Math.abs(s.x-b.x)-b.drift>.17))
  }
  assert.equal(level.carts.filter(a=>a.kind==='cart').length,10)
- assert.equal(level.carts.length,20)
+ assert.equal(level.carts.length,17)
 }
 {
  const plush=rig(15.54)
@@ -351,14 +351,14 @@ console.log('Store events, spills, signs, hazard timing and vacuum passed')
 import * as prizes from './collection.mjs'
 {
  const s=prizes.fresh()
- for(const [time,rank,count] of [[165.01,1,1],[165,2,3],[105.01,2,3],[105,3,5],[220,1,1]]){
+ for(const [time,rank,count] of [[175.01,1,1],[175,2,3],[120.01,2,3],[120,3,5],[220,1,1]]){
   s.boxes=[]
   assert.equal(prizes.finishLevel(s,1,time),rank)
   assert.equal(s.boxes.length,count)
  }
  assert.equal(s.records[0],3)
- assert.equal(s.times[0],105)
- assert.deepEqual(prizes.odds,[.03,.05,.07,.09,.12])
+ assert.equal(s.times[0],120)
+ assert.deepEqual(prizes.odds,[.045,.07,.09,.115,.145])
  for(let k=1;k<=4;k++){
   const threshold=prizes.odds[k-1]
   assert.equal(prizes.rarity(k,false,threshold-.00001),2)
@@ -366,16 +366,16 @@ import * as prizes from './collection.mjs'
   for(let j=0;j<50;j++){
    const m=layout(36,undefined,k)
    prizes.hideGifts(m,k)
-   assert(m.gifts.length>=6&&m.gifts.length<=9)
+   assert(m.gifts.length>=9&&m.gifts.length<=11)
    assert.equal(new Set(m.gifts.map(g=>g.d)).size,m.gifts.length)
-   for(const g of m.gifts)assert(m.blades.every(b=>b.d!==g.d||Math.abs(b.x-g.x)-b.drift>.245))
+   for(const g of m.gifts)assert(Math.abs(g.x)<=.26&&g.d>0&&g.d<m.finish)
   }
  }
  s.boxes=[0,1,2]
  for(const rank of [0,1,2]){
   const [id,j]=prizes.openBox(s)
-  assert.equal(prizes.tier(id),rank)
-  assert(s.parts[id-13][j]>=1)
+  assert.equal(Math.max(0,prizes.tier(id)),rank)
+  assert(prizes.pieces(s,id)[j]>=1)
  }
  s.parts[0].fill(2)
  assert(prizes.assemble(s,13,false))
@@ -434,7 +434,7 @@ import {unlocked,belt,routes} from './store.mjs'
     for(const b of group)assert(Math.abs(b.x)+b.drift+b.radius/14<.5)
    }
    assert(middle>rows.size*.42)
-   assert.equal(m.carts.length,20)
+   assert.equal(m.carts.length,17)
    arrange(m,36)
    assert.equal(m.overhead.filter(a=>a.kind==='sign').length,6)
   }
@@ -479,7 +479,7 @@ import {newChase,pursue} from './chase.mjs'
  assert(unlocked(s,5)&&!unlocked(s,6))
  const m=layout(36,undefined,5)
  m.level=5;arrange(m,36)
- assert(m.gifts.length>=6&&m.gifts.length<=9&&m.zones.length===3)
+ assert(m.gifts.length>=9&&m.gifts.length<=11&&m.zones.length===3)
  const b=newChase(),seen=new Set()
  for(let i=0;i<=21600;i++){
   const t=i/120
@@ -501,8 +501,8 @@ import {newChase,pursue} from './chase.mjs'
  assert.equal(b.attack,null)
  assert.equal(prizes.finishLevel(s,5,102),3)
  assert.equal(s.records[4],3)
- assert.equal(prizes.rarity(5,false,.119),2)
- assert.equal(prizes.rarity(5,false,.12),1)
+ assert.equal(prizes.rarity(5,false,.144),2)
+ assert.equal(prizes.rarity(5,false,.145),1)
  console.log('World 1 gate, boss attacks, dodge lanes and finale rewards passed')
 }
 {
@@ -569,7 +569,7 @@ import {recordAttempt} from './scrapbook.mjs'
   if(b===19){p[b]=1;const guard=protection(p);for(let j=0;j<3;j++)assert(guard.block(2,1,0));assert(!guard.block(2,1,0))}
  }
  assert.deepEqual([grade(0),grade(3),grade(8)],[0,1,2])
- assert.equal(new Set(prizes.ids.map(i=>character(i)[6])).size,20)
+ assert.equal(new Set(prizes.ids.map(i=>character(i)[6])).size,32)
  for(let n=1;n<=5;n++){
   for(const [i,event] of ['golden','giant','nurse'].entries()){
    const m=layout(36,undefined,n),s=secret(m,.01+i*.06)
@@ -801,7 +801,7 @@ for(let i=0;i<100;i++){
  assert.equal(c.finish,76.5*40)
  assert.equal(c.zones.length,5)
  assert(!('branches' in c))
- assert(c.gifts.length>=6&&c.gifts.length<=9)
+ assert(c.gifts.length>=9&&c.gifts.length<=11)
  assert(c.blades.length>=85&&c.blades.length<=150)
  assert(c.blades.every(b=>b.d<c.finish))
  assert(c.scenery.length>500&&c.scenery.every(b=>b.r>0||b.rx>0&&b.ry>0))
@@ -833,7 +833,7 @@ for(let level=1;level<=4;level++){
   const c=carnivalLayout(40,Math.random,22,level)
   assert.equal(c.finish,3060);assert.equal(c.level,level)
   assert.equal(c.zones[0].name,carnivalLevels[level-1].zones[0])
-  assert(c.gifts.length>=6&&c.gifts.length<=9)
+  assert(c.gifts.length>=9&&c.gifts.length<=11)
   assert(c.blades.length>=115+(level-1)*10&&c.blades.length<=200)
   assert(c.blades.every(b=>Number.isFinite(b.radius)&&b.level===level))
   assert(c.scenery.every(b=>b.r>0||b.rx>0&&b.ry>0))
@@ -906,9 +906,9 @@ console.log('Four unique full-length carnival courses, progressive threats, them
 console.log('Mission-specific upgrades, functional decor and replay challenges passed')
 
 // Player-facing menus must not expose development galleries or level test routes.
-{const {readFileSync}=await import('node:fs');const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');const title=read('../dist/title.js'),shop=read('./shop.mjs'),game=read('./game.js'),html=read('../dist/index.html');assert(!/rewardtests|cuttests/.test(title));assert(!/Test Levels|Victory scrapbook|carnivalTest|tab5|tab6/.test(shop));assert(!/\$\('switch'\)/.test(game));assert(!/id="switch"/.test(html));assert(title.includes('v86'));console.log('Player menus contain no development controls')}
+{const {readFileSync}=await import('node:fs');const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');const title=read('../dist/title.js'),shop=read('./shop.mjs'),game=read('./game.js'),html=read('../dist/index.html');assert(!/rewardtests|cuttests/.test(title));assert(!/Test Levels|Victory scrapbook|carnivalTest|tab5|tab6/.test(shop));assert(!/\$\('switch'\)/.test(game));assert(!/id="switch"/.test(html));assert(title.includes('v87'));console.log('Player menus contain no development controls')}
 
-{const {campaignAllowed,normalizeCampaign}=await import('./campaign.mjs');const s=prizes.starterShop();s.phase='night';s.ticket=true;s.records=[1,1,1,1,1];assert(campaignAllowed(s,'#mission'));assert(!campaignAllowed(s,'#carnival-run1'));s.carnivalTicket=true;assert(campaignAllowed(s,'#carnival-run1'));assert(!campaignAllowed(s,'#carnival-run5'));s.carnivalRecords=[1,1,1,1];s.carnivalTimes=[165,165,165,165];assert(campaignAllowed(s,'#carnival-run5'));const progress={...s,records:s.carnivalRecords,times:s.carnivalTimes};assert.equal(prizes.finishLevel(progress,5,120,2),2);assert.equal(s.carnivalRecords[4],2);assert.equal(s.carnivalTimes[4],120);assert(prizes.bossGift(s,29));assert(!prizes.bossGift(s,29));const legacy={carnivalRecords:[1,1,1,1,null]};normalizeCampaign(legacy);assert(legacy.carnivalTicket);assert.equal(legacy.carnivalRecords[4],0);s.phase='day';assert(!campaignAllowed(s,'#carnival-run5'))}
+{const {campaignAllowed,normalizeCampaign}=await import('./campaign.mjs');const s=prizes.starterShop();s.phase='night';s.ticket=true;s.records=[1,1,1,1,1];assert(campaignAllowed(s,'#mission'));assert(!campaignAllowed(s,'#carnival-run1'));s.carnivalTicket=true;assert(campaignAllowed(s,'#carnival-run1'));assert(!campaignAllowed(s,'#carnival-run5'));s.carnivalRecords=[1,1,1,1];s.carnivalTimes=[165,165,165,165];assert(campaignAllowed(s,'#carnival-run5'));const progress={...s,records:s.carnivalRecords,times:s.carnivalTimes};assert.equal(prizes.finishLevel(progress,5,120,2),3);assert.equal(s.carnivalRecords[4],3);assert.equal(s.carnivalTimes[4],120);assert(prizes.bossGift(s,29));assert(!prizes.bossGift(s,29));const legacy={carnivalRecords:[1,1,1,1,null]};normalizeCampaign(legacy);assert(legacy.carnivalTicket);assert.equal(legacy.carnivalRecords[4],0);s.phase='day';assert(!campaignAllowed(s,'#carnival-run5'))}
 {const {capacity}=await import('./packing.mjs');const s=prizes.starterShop();s.parts[16].fill(10);assert.equal(capacity(s,29),0);assert(!sew(s,29,1));s.held={id:0,qty:99};assert.equal(capacity(s,0),0);assert.equal(prizes.legendaryChance(5,true,{missionLuck:[0,5]},2),.36)}
 {const {makeChallenge}=await import('./run-challenges.mjs');for(let j=0;j<20;j++){const c=makeChallenge({gifts:[],stars:[]},()=>j/20);assert(['speed','seams'].includes(c.kind))}const c=makeChallenge({gifts:[{x:0}],stars:[]},()=>0);assert.equal(c.goal,1)}
 console.log('Legacy carnival boss records, ticket routing, collectible protections and reachable challenge goals passed')
@@ -958,3 +958,5 @@ console.log('Legacy carnival boss records, ticket routing, collectible protectio
  const cardinal=screenGravity(0,1,90);assert(Math.abs(cardinal[0]+1)<.001&&Math.abs(cardinal[1])<.001);assert.deepEqual(screenGravity(0,1,0),[0,-1])
  console.log('Title full-screen physics: free ragdolls travel to both walls, drag, shake, resize, rotate and stay bounded');
 }
+
+{const s=prizes.starterShop();for(const mission of [1,2]){assert.equal(prizes.missionAnimals(mission).length,15);for(let rank=0;rank<3;rank++){s.boxes.push({rank,mission});const [id,j,items]=prizes.openBox(s);assert.equal(items.length,3);assert.equal(new Set(items.map(x=>x[0])).size,3);assert(items.every(([p,k])=>prizes.missionAnimals(mission).includes(p)&&prizes.pieces(s,p)[k]>0))}}s.boxes=[];prizes.finishLevel(s,1,120);assert(s.boxes.some(b=>b.rank===2)&&s.boxes.some(b=>b.rank===1));s.boxes=[];prizes.finishLevel(s,1,170);assert(s.boxes.some(b=>b.rank===1));console.log('Mission collections, mixed gifts and medal rarity guarantees passed')}

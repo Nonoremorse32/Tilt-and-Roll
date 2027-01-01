@@ -36,7 +36,16 @@ export function titlePhysics(initialWidth=menuWidth,initialHeight=menuHeight){
   })
   dolls.push({id:menuIds[n],bodies,joints})
  }
- let grip=null
+ let grip=null,letters=[],holds=new Map(),cooldowns=new Map()
+ function setLetters(points){letters=points}
+ function letterGrab(dt){
+  for(const d of dolls){
+   let h=holds.get(d),cool=Math.max(0,(cooldowns.get(d)||0)-dt);cooldowns.set(d,cool)
+   if(h){h.time-=dt;if(h.time<=0||grip?.d===d){holds.delete(d);cooldowns.set(d,1.2);continue}const p=h.b.getWorldCenter(),v=h.b.getLinearVelocity(),m=h.b.getMass();h.b.applyForceToCenter(Vec2(m*cap((h.x-p.x)*125-v.x*18,180),m*cap((h.y-p.y)*125-v.y*18,180)));continue}
+   if(cool||grip?.d===d||Math.random()>dt*2.8)continue
+   for(const b of [d.bodies[2],d.bodies[3]]){const p=b.getWorldCenter(),l=letters.find(q=>Math.hypot(q.x-p.x,q.y-p.y)<1.1);if(l){holds.set(d,{b,x:l.x,y:l.y,time:.5+Math.random()*1.6});break}}
+  }
+ }
  function pick(x,y){
   const p=Vec2(x,y)
   let best=null,dist=1.55
@@ -54,7 +63,7 @@ export function titlePhysics(initialWidth=menuWidth,initialHeight=menuHeight){
  }
  function resize(w,h){
   if(Math.abs(w-width)<.01&&Math.abs(h-height)<.01)return
-  const oldW=width,oldH=height;width=w;height=h;boundary();grip=null
+  const oldW=width,oldH=height;width=w;height=h;boundary();grip=null;holds.clear()
   for(const d of dolls){
    const root=d.bodies[0].getPosition(),x=cap(root.x*w/oldW,Math.max(0,w/2-2.5)),y=cap(root.y*h/oldH,Math.max(0,h/2-3.6))
    const dx=x-root.x,dy=y-root.y
@@ -72,7 +81,7 @@ export function titlePhysics(initialWidth=menuWidth,initialHeight=menuHeight){
    const {b,local,target}=grip,p=b.getWorldPoint(local),v=b.getLinearVelocityFromWorldPoint(p),m=b.getMass()
    b.applyForce(Vec2(m*cap(100*(target.x-p.x)-14*v.x,200),m*cap(100*(target.y-p.y)-14*v.y,200)),p)
   }
-  world.step(dt,12,8)
+  letterGrab(dt);world.step(dt,12,8)
  }
- return {dolls,pick,drag,release,shake,step,resize,get width(){return width},get height(){return height},get grip(){return grip}}
+ return {dolls,pick,drag,release,shake,step,resize,setLetters,get width(){return width},get height(){return height},get grip(){return grip}}
 }

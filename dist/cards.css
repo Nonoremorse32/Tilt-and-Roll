@@ -75,3 +75,29 @@ section:has(#incoming:not([hidden])) #stats{visibility:hidden}
 #draft .art img{position:absolute;top:-25%;left:-4%;height:auto;width:108%;max-width:none;object-fit:cover;clip-path:none}
 #draft div button span{flex:1}
 @media(max-height:580px){#draft div button:has(strong) .art{width:24%}#draft div{overflow-y:auto;grid-auto-rows:minmax(109px,1fr)}}
+
+#unwrap.interactiveUnwrap{max-height:92dvh;overflow:auto;text-align:center}
+#unwrap .giftReveal .rewardGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px auto}
+#unwrap .giftReveal .rewardPiece{min-width:0;transition:opacity .2s,transform .3s}
+#unwrap .giftReveal .rewardPiece.unrevealed{visibility:hidden;opacity:0;transform:translateY(90px) scale(.25)}
+#unwrap .giftReveal .rewardPiece small,#unwrap .giftReveal .rewardPiece b{visibility:hidden}
+#unwrap.opened.ready .giftReveal .rewardPiece small,#unwrap.opened.ready .giftReveal .rewardPiece b{visibility:visible}
+#unwrap .giftReveal canvas{width:100%;height:auto;aspect-ratio:1.16}
+#unwrap .popBox{position:relative;min-height:164px;display:grid;place-items:center}
+#unwrap .tapBox{width:150px;background:transparent;color:#7b3c59;border:0;box-shadow:none;display:grid;place-items:center}
+#unwrap .tapBox canvas{width:134px;height:120px}
+#unwrap .tapBox b{background:#d95f83;color:white;border-radius:18px;padding:7px 22px;animation:tapPulse .9s ease-in-out infinite alternate;box-shadow:0 3px #923955}
+#unwrap .tapCount{font-weight:800;font-size:13px}
+#unwrap .poof{display:none;font-size:46px;color:#edb658}
+#unwrap.opened .tapBox{animation:boxPoof .42s ease-out forwards;pointer-events:none}
+#unwrap.opened .poof{display:block;position:absolute;animation:boxPoof .5s ease-out forwards}
+#unwrap.opened.ready .popBox{display:none}
+#unwrap .giftDescription{display:grid;gap:4px;font-size:14px}
+#unwrap .giftDescription div{padding:5px;background:#fff4dc;border-radius:10px;color:#693a4d}
+#unwrap .piecePop{animation:rewardPop .38s cubic-bezier(.2,1.3,.5,1)}
+#unwrap .actions[hidden]{display:none!important}
+#unwrap .returnShop{background:#277f77;color:white}
+@keyframes tapPulse{to{transform:scale(1.12)}}
+@keyframes rewardPop{from{opacity:0;transform:translateY(100px) scale(.2)}to{opacity:1;transform:none}}
+@keyframes boxPoof{70%{transform:scale(1.25);opacity:.5}to{transform:scale(.1);opacity:0}}
+@media(prefers-reduced-motion:reduce){#unwrap *{animation-duration:.01s!important;transition:none!important}}

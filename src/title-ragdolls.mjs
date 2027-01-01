@@ -12,6 +12,7 @@ export function mountTitleRagdolls(canvas){
   dpr=Math.min(2,window.devicePixelRatio||1);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)
   scale=Math.min(w/16.8,h/12.5,38)
   if(!scene)scene=titlePhysics(w/scale,h/scale);else scene.resize(w/scale,h/scale)
+  const logo=document.querySelector('#boutique .logo h1');if(logo){const cr=canvas.getBoundingClientRect(),q=logo.getBoundingClientRect();scene.setLetters(Array.from({length:11},(_,i)=>({x:(q.left-cr.left+q.width*(i+.5)/11-w/2)/scale,y:-(q.bottom-cr.top-h/2)/scale}))) }
  }
  const observer=new ResizeObserver(resize);observer.observe(canvas);resize()
  function point(e){const r=canvas.getBoundingClientRect();return [(e.clientX-r.left-w/2)/scale,-(e.clientY-r.top-h/2)/scale]}

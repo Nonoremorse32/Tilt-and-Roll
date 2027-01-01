@@ -3,14 +3,14 @@ import {starters,tier,price,perk} from './collection.mjs'
 export function dailyOrder(s){
  const day=Math.max(1,Math.floor(s.dayNumber||1))
  if(s.dailyOrder?.day===day)return s.dailyOrder
- const ids=[...starters,...(s.owned||[]).filter(id=>id>=13&&id<28&&tier(id)===0)]
+ const ids=[...starters,...(s.owned||[]).filter(id=>id>=13&&tier(id)===0)]
  const pool=[...new Set(ids)],id=pool[(day-1)%pool.length]
  return s.dailyOrder={day,id,qty:day===1?1:2,sold:0,reward:day===1?6:8,claimed:false}
 }
 export function customerRequest(s,n,stock,r=Math.random,benefits={}){
  const daily=dailyOrder(s),favorite=s.customerFavorites?.[n],available=[...new Set(stock)]
  if(!daily.claimed&&available.includes(daily.id)&&r()<.68)return {kind:'daily',id:daily.id}
- const rare=available.filter(id=>tier(id)>=1&&id<28)
+ const rare=available.filter(id=>tier(id)>=1&&id!==28&&id!==29)
  if(rare.length&&r()<Math.min(.95,(n===1?.50:.03)+(benefits.collector||0)*(1+.3*perk(s,19))))return {kind:'collector',id:rare[Math.floor(r()*rare.length)]}
  if(favorite!=null&&available.includes(favorite)&&r()<.65)return {kind:'returning',id:favorite}
  if(available.length&&r()<.4)return {kind:'request',id:available[Math.floor(r()*available.length)]}

@@ -302,12 +302,12 @@ function finish(won){
  if(shopping&&!more&&pending().length){
   const special=()=>pending().filter(g=>g.boss)
   const regular=()=>pending().filter(g=>!g.boss)
-  const finale=()=>special().length?unwrap(map.wallet,special(),persist,resume,action,false,true):resume()
+  const finale=()=>special().length?unwrap(map.wallet,special(),persist,resume,action,false,true,()=>travel()):resume()
   $('again').textContent=(practice?'Preview presents':'Open presents')+' · '+regular().length+(special().length?' + ★':'')
   $('again').onclick=()=>{
    const gifts=regular()
    if(!gifts.length)return finale()
-   unwrap(map.wallet,gifts,practice?()=>{}:persist,finale,special().length?'Boss present ★':action,!!practice)
+   unwrap(map.wallet,gifts,practice?()=>{}:persist,finale,special().length?'Boss present ★':action,!!practice,false,()=>travel())
   }
  }else $('again').onclick=resume
  if(shopping&&!more&&!won&&!pending().length)$('tally').textContent+=' · No gifts this time'
@@ -545,7 +545,7 @@ function step(dt){
  if(id===2&&clock<hurt)move.pose='rage'
  if(id===3&&move.pose==='wave')move.pose=''
  speed+=(targetSpeed(pitch)*(1-move.brake)-speed)*(1-Math.exp(-dt*4));
- let travel=h*.34*speed*speedFactor()/unit*(1+.1*powers[13]*puppet.loose.size)*(air&&powers[16]?1.15:1)*(air&&id===16?1.25:1)
+ let travel=h*.319*speed*speedFactor()/unit*(1+.1*powers[13]*puppet.loose.size)*(air&&powers[16]?1.15:1)*(air&&id===16?1.25:1)
  if(boss){
   const rate=Math.min(1.74,.43+.57*speed)
   boss.rate=rate*speedFactor()*(boss.hug>.36?.29:boss.hug>0?1.48:1)
@@ -626,7 +626,7 @@ function step(dt){
  }
  if(shopping&&!puppet.over){
   const p=focus()
-  for(const g of map.gifts)if(!g.taken&&Math.hypot(g.x*width-p.x,g.d-dist+p.y)<(id===13?3.6:1.93)*(linked(powers,4,17)?2:1)*(1+.15*permanent(10))){
+  for(const g of map.gifts)if(!g.taken&&puppet.bodies.some((body,i)=>body.isActive()&&!puppet.loose.has(i)&&Math.hypot(g.x*width-body.getWorldCenter().x,g.d-dist+body.getWorldCenter().y)<(id===13?3.9:2.55)*(linked(powers,4,17)?2:1)*(1+.15*permanent(10)))){
    window.plushAudio.fx('gift');g.taken=true
    if(id===27&&g.rank<2){const chance=legendaryChance(map.level,false,map.wallet,map.mission);if(Math.random()<chance/Math.max(Number.EPSILON,1-chance))g.rank=2}
    const extra=id===20&&Math.random()<.2
@@ -857,7 +857,7 @@ function paint(){
  c.save();c.translate(w/2,cy);c.scale(unit,unit);loot.draw(c,clock);c.restore()
  if(shopping)for(const g of map.gifts){
   const y=cy+(g.d-dist)*unit
-  if(!g.taken&&y>-2*unit&&y<h+2*unit){const x=w/2+g.x*width*unit;if(g.cache){c.save();c.strokeStyle='#ffe7a0';c.lineWidth=2;c.beginPath();c.arc(x,y,unit*(1.6+.18*Math.sin(clock*5)),0,Math.PI*2);c.stroke();c.restore()}present(c,x,y,unit,g.rank,clock)}
+  if(!g.taken&&y>-2*unit&&y<h+2*unit){const x=w/2+g.x*width*unit;if(g.cache){c.save();c.strokeStyle='#ffe7a0';c.lineWidth=2;c.beginPath();c.arc(x,y,unit*(1.6+.18*Math.sin(clock*5)),0,Math.PI*2);c.stroke();c.restore()}present(c,x,y,unit*1.25,g.rank,clock)}
  }
  if(!map.chase)for(let s of saws)if(s.y<cy/unit+2&&s.y>-(h-cy)/unit-2)blade(s);
  for(const cart of carts){
