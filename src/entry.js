@@ -1,3 +1,5 @@
+import {mountTitleRagdolls} from './title-ragdolls.mjs'
+window.mountTitleRagdolls=mountTitleRagdolls
 import {campaignAllowed} from './campaign.mjs'
 import * as T from 'three'
 import {carnivalRewards} from './furnishings.mjs'

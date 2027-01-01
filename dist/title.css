@@ -85,3 +85,20 @@
 #boutique .controlsRow{margin:0 5%}
 @media(max-height:540px){.controlWelcome{padding:12px 16px}.controlArt{height:75px;margin-bottom:6px}.controlPortrait{width:65px;height:65px}.phoneDemo{height:56px;width:34px}.controlBrand{font-size:23px}.controlWelcome h2{font-size:19px}.controlWelcome p{font-size:12px;margin-bottom:6px}.controlWelcome button{min-height:38px;margin:7px auto;padding:6px}.controlWelcome .controlNote{margin-top:8px}}
 @media(prefers-reduced-motion:reduce){.phoneDemo{animation:none;transform:rotate(-8deg)}}
+
+/* An interactive, stitched play mat above the stationary title buttons. */
+#boutique .plushPlay{
+ background:radial-gradient(ellipse at 50% 40%,#fff8dc 0%,#f8e1bd 46%,#efb9a8 100%);
+ box-shadow:inset 0 -5px #e5ab6e,0 5px #e5ab6e;aspect-ratio:1.44;
+}
+#boutique .plushPlay:before{content:'';position:absolute;inset:13% 4% 12%;border:2px dashed #cc987e;border-radius:28px;background:radial-gradient(#b67d6e1c 1px,transparent 1.5px) 0 0/9px 9px;pointer-events:none}
+#boutique .plushPlay .awning{position:relative;z-index:2}
+#boutique .plushPlay .twinkles{opacity:.55;pointer-events:none;font-size:20px;z-index:0}
+#boutique #titlePlush{position:absolute;inset:11% 0 auto;width:100%;height:78%;border:0;border-radius:0;box-shadow:none;touch-action:none;cursor:grab;z-index:1;will-change:auto}
+#boutique #titlePlush.holding{cursor:grabbing}
+#boutique .plushHint{position:absolute;bottom:8%;left:0;right:0;font-size:clamp(10px,2.8vw,13px);font-weight:850;color:#834b50;pointer-events:none}
+@media(max-height:535px) and (orientation:landscape){
+ #boutique .plushPlay{aspect-ratio:auto}
+ #boutique #titlePlush{top:15%;height:68%}
+ #boutique .plushHint{bottom:8%}
+}
