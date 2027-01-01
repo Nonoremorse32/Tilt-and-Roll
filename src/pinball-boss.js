@@ -10,7 +10,7 @@ const practice=!location.hash.includes('-run')
 const audio=window.plushAudio
 document.querySelector('main').style.display='none'
 const root=document.createElement('div');root.id='jackpot';document.body.append(root)
-root.innerHTML=`<header class="pbtop"><button id="pbmenu" aria-label="Menu">☰</button><div><small>M2 · BOSS · v78</small><strong>Jackpot Jack</strong></div><button id="pbrestart" aria-label="Restart battle">↻</button></header>
+root.innerHTML=`<header class="pbtop"><button id="pbmenu" aria-label="Menu">☰</button><div><small>M2 · BOSS · v79</small><strong>Jackpot Jack</strong></div><button id="pbrestart" aria-label="Restart battle">↻</button></header>
 <div class="pbstatus"><div class="pbhealth"><span id="pbphase">Phase 1 / 3</span><div><i id="pbhealth"></i></div></div><div class="pbscore"><b id="pbscore">0</b><small id="pblives">● ● ●</small></div></div>
 <div class="pbfield"><canvas id="pbcanvas" width="720" height="1320" aria-label="Circus showdown: launch your plushies at Jackpot Jack"></canvas><div id="pbannouncement" aria-live="polite"></div><div id="pbready"></div></div>
 <div class="pbcontrols"><button id="pbleft" aria-label="Left flipper"><span>↖</span> LEFT</button><button id="pbright" aria-label="Right flipper">RIGHT <span>↗</span></button></div>`
@@ -88,10 +88,11 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.06,(now-prev
  while(acc>=1/240){engine.tick(engine.s.state==='won'?1/480:1/240);acc-=1/240}
  events();for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=dt*70;p.life-=dt}particles=particles.filter(p=>p.life>0);for(const l of limbs){l.x+=l.vx*dt;l.y+=l.vy*dt;l.vy+=320*dt;l.spin+=dt*7;l.life-=dt}limbs=limbs.filter(l=>l.life>0);state();draw(engine,clock,particles,limbs)
 }
-function buttons(id,i){const b=$(id);b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);audio.unlock();engine.press(i,true);b.classList.add('held');sound('jump')};const up=()=>{engine.press(i,false);b.classList.remove('held')};b.onpointerup=b.onpointercancel=b.onlostpointercapture=up}
+function buttons(id,i){const b=$(id);b.onpointerdown=e=>{if(document.hidden||document.querySelector('dialog[open]')||e.button>0)return;e.preventDefault();b.setPointerCapture(e.pointerId);audio.unlock();engine.press(i,true);b.classList.add('held');sound('jump')};const up=()=>{engine.press(i,false);b.classList.remove('held')};b.onpointerup=b.onpointercancel=b.onlostpointercapture=up}
 buttons('pbleft',0);buttons('pbright',1)
-function key(e,v){const i=['ArrowLeft','a','A'].includes(e.key)?0:['ArrowRight','d','D'].includes(e.key)?1:-1;if(i>=0){e.preventDefault();engine.press(i,v);$(i?'pbright':'pbleft').classList.toggle('held',v)}else if(v&&e.code==='Space'&&engine.s.state==='ready'){e.preventDefault();serve()}}
-window.addEventListener('keydown',e=>key(e,true));window.addEventListener('keyup',e=>key(e,false));window.addEventListener('blur',()=>{engine.press(0,false);engine.press(1,false);$('pbleft').classList.remove('held');$('pbright').classList.remove('held')})
+function key(e,v){if(v&&(document.hidden||e.repeat||document.querySelector('dialog[open]')))return;const i=['ArrowLeft','a','A'].includes(e.key)?0:['ArrowRight','d','D'].includes(e.key)?1:-1;if(i>=0){e.preventDefault();engine.press(i,v);$(i?'pbright':'pbleft').classList.toggle('held',v)}else if(v&&e.code==='Space'&&engine.s.state==='ready'){e.preventDefault();serve()}}
+window.addEventListener('keydown',e=>key(e,true));window.addEventListener('keyup',e=>key(e,false));const release=()=>{engine?.press(0,false);engine?.press(1,false);$('pbleft').classList.remove('held');$('pbright').classList.remove('held')};window.addEventListener('blur',release);document.addEventListener('visibilitychange',()=>{if(document.hidden)release()});new MutationObserver(()=>{if(document.querySelector('dialog[open]'))release()}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']})
 workshop(test=>{if(typeof test==='string'&&test.startsWith('carnival'))return travel('#'+test);travel(test==='test'?'#test':test?'#trial'+test:'#mission')})
 $('pbmenu').onclick=()=>document.getElementById('menu').click();$('pbrestart').onclick=reset
 reset();requestAnimationFrame(frame)
+

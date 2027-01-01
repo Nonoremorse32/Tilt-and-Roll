@@ -30,10 +30,15 @@ export function unwrapAll(wallet,persist,proceed){
  while(wallet.boxes.length){const [id,part,items]=openBox(wallet);rewards.push(...(items||[[id,part]]))}
  persist()
  const d=document.createElement('dialog');d.id='unwrap';d.className='ready';document.body.append(d)
- d.innerHTML='<small>♥ HUG & STITCH ♥</small><h2>'+count+' presents opened!</h2>'+rewardGrid(rewards)+'<div class="actions"><button class="go">Back to chest</button></div>'
- paintRewards(d)
+ let page=0;const pages=Math.max(1,Math.ceil(rewards.length/12))
  const leave=()=>{d.close();d.remove();proceed()}
- d.querySelector('.go').onclick=leave;d.oncancel=e=>{e.preventDefault();leave()};d.showModal()
+ function draw(){
+  d.innerHTML='<small>♥ HUG & STITCH ♥</small><h2>'+count+' presents opened!</h2><p>'+rewards.length+' rewards · Page '+(page+1)+' / '+pages+'</p>'+rewardGrid(rewards.slice(page*12,(page+1)*12))+'<div class="actions">'+(pages>1?'<button class="prev" '+(!page?'disabled':'')+'>‹ Previous</button><button class="next" '+(page+1===pages?'disabled':'')+'>Next ›</button>':'')+'<button class="go">Back to chest</button></div>'
+  paintRewards(d);d.scrollTop=0
+  d.querySelector('.go').onclick=leave
+  if(pages>1){d.querySelector('.prev').onclick=()=>{if(page>0){page--;draw()}};d.querySelector('.next').onclick=()=>{if(page+1<pages){page++;draw()}}}
+ }
+ draw();d.oncancel=e=>{e.preventDefault();leave()};d.showModal()
 }
 export function unwrap(wallet,batch,persist,proceed,label,practice,exclusive=false){
  const d=document.createElement('dialog')
@@ -46,9 +51,10 @@ export function unwrap(wallet,batch,persist,proceed,label,practice,exclusive=fal
  function choose(){
   if(exclusive){
    d.className='exclusive tier2'
-   d.innerHTML='<small>★ BOSS DEFEATED ★</small><h2>One last present</h2><p>Legendary · One of a kind</p><button class="prize" data-box="0"><canvas width="200" height="160"></canvas>Tap to unwrap</button>'
+   d.innerHTML='<small>★ BOSS DEFEATED ★</small><h2>One last present</h2><p>Legendary · One of a kind</p><button class="prize" data-box="0"><canvas width="200" height="160"></canvas>Tap to unwrap</button>'+footer()
    icon(d.querySelector('canvas'),2)
    d.querySelector('.prize').onclick=()=>reveal(0)
+   d.querySelector('.go').onclick=leave
    return
   }
   d.className=''
@@ -132,5 +138,6 @@ export function unwrap(wallet,batch,persist,proceed,label,practice,exclusive=fal
  }
  choose();d.showModal()
 }
+
 
 

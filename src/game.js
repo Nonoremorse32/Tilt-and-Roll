@@ -75,7 +75,7 @@ function input(side,up){
  b=clamp(dead((up-zero[1]+540)%360-180)/23);
 }
 function sample(type,gx,gy,gz){
- if(!run||done||puppet.over||drag||![gx,gy,gz].every(Number.isFinite))return;
+ if(!run||done||puppet.over||drag||document.hidden||document.querySelector('dialog[open]')||![gx,gy,gz].every(Number.isFinite))return;
  if(sensor&&sensor!==type&&performance.now()-stamp<900)return;
  if(sensor!==type)zero=null;
  sensor=type;stamp=performance.now();motionGranted=true;
@@ -155,7 +155,7 @@ function meter(){
  }
 }
 function jump(){
- if(!run||done||map.chase?.ending||puppet.over||air>0||!(puppet.solo?survival.spend():move.takeoff(clock,pitch)))return;
+ if(!run||done||document.hidden||document.querySelector('dialog[open]')||map.chase?.ending||puppet.over||air>0||!(puppet.solo?survival.spend():move.takeoff(clock,pitch)))return;
  window.plushAudio.fx('jump');jumpSpan=duration*(1+.08*permanent(2));air=jumpSpan;landing=0;if(id===23)flame=clock+1;
 }
 $('jump').onpointerdown=e=>{if(e.button===0){e.preventDefault();jump()}};
@@ -165,16 +165,17 @@ $('reset').onclick=()=>{if(mode==='touch'||mode==='waiting')return enableTilt(tr
 window.addEventListener('orientationchange',()=>{zero=null;a=b=0});
 function touchSteer(e){const rect=deck.getBoundingClientRect();a=clamp((e.clientX-rect.left-rect.width/2)/(rect.width*.33));b=clamp((drag[1]-e.clientY)/95)}
 function stopDrag(){drag=null;a=b=0}
+let steeringPointer=null
 function bindSteering(){
  deck.style.touchAction='none'
- deck.onpointerdown=e=>{if(!run||done||puppet.over||drag)return;e.preventDefault();if(mode!=='tilt')touchMode();drag=[e.clientX,e.clientY];deck.setPointerCapture(e.pointerId);touchSteer(e)}
- deck.onpointermove=e=>{if(drag){e.preventDefault();touchSteer(e)}}
- deck.onpointerup=deck.onpointercancel=deck.onlostpointercapture=stopDrag
+ deck.onpointerdown=e=>{if(!run||done||puppet.over||drag||document.querySelector('dialog[open]'))return;e.preventDefault();if(mode!=='tilt')touchMode();steeringPointer=e.pointerId;drag=[e.clientX,e.clientY];deck.setPointerCapture(e.pointerId);touchSteer(e)}
+ deck.onpointermove=e=>{if(drag&&e.pointerId===steeringPointer){e.preventDefault();touchSteer(e)}}
+ deck.onpointerup=deck.onpointercancel=deck.onlostpointercapture=e=>{if(e.pointerId===steeringPointer){steeringPointer=null;stopDrag()}}
  const keys=new Set()
  function keyInput(){a=Number(keys.has('ArrowRight')||keys.has('d'))-Number(keys.has('ArrowLeft')||keys.has('a'));b=Number(keys.has('ArrowUp')||keys.has('w'))-Number(keys.has('ArrowDown')||keys.has('s'))}
  window.addEventListener('keydown',e=>{if(!run||done||paused()||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','w','a','s','d'].includes(e.key))return;e.preventDefault();if(mode!=='tilt')touchMode();keys.add(e.key);keyInput()})
  window.addEventListener('keyup',e=>{if(keys.delete(e.key))keyInput()})
- window.addEventListener('blur',()=>{keys.clear();stopDrag()})
+ const release=()=>{keys.clear();steeringPointer=null;stopDrag()};window.addEventListener('blur',release);document.addEventListener('visibilitychange',()=>{if(document.hidden)release()});new MutationObserver(()=>{if(document.querySelector('dialog[open]'))release()}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']})
 }
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -316,7 +317,7 @@ function finish(won){
  }else photos.show()
  if(more){
   const current=map
-  const autoNext=()=>{if(done&&current===map){if(paused())advance=setTimeout(autoNext,300);else select(false)}};advance=setTimeout(autoNext,2700)
+  const autoNext=()=>{if(done&&current===map){if(document.hidden||paused()||document.querySelector('dialog[open]'))advance=setTimeout(autoNext,300);else select(false)}};advance=setTimeout(autoNext,2700)
  }
 }
 $('change').onclick=()=>select(true)
@@ -950,7 +951,7 @@ workshop((test=0)=>{
 if(/^#trial[1-5]$/.test(location.hash))practice=+location.hash.at(-1)
 function frame(now){
  requestAnimationFrame(frame);let dt=Math.min(.085,Math.max(0,(now-last)/1000));last=now;if(document.hidden){acc=0;return;}
- if(!parts.length||paused()||askingMotion)return;
+ if(!parts.length||paused()||document.querySelector('dialog[open]')||askingMotion){acc=0;return;}
  if(run&&!done){
  if(!puppet.over&&mode!=='touch'&&now-stamp>2200){touchMode();if(!drag)a=b=0}
  acc+=dt*(puppet.over&&endTime<.38?.32:clock<slow?.44:1);while(!done&&acc>=1/120){step(1/120);acc-=1/120}
@@ -958,5 +959,6 @@ function frame(now){
  }
 }
 requestAnimationFrame(frame)
+
 
 

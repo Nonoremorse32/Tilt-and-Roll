@@ -91,7 +91,7 @@ function applyPhase(){
  renderer.shadowMap.needsUpdate=true;dirty=true
 }
 function nap(wake){
- sleeping=true;steps=[];target=null;keys.clear()
+ undoStack=[];sleeping=true;steps=[];target=null;keys.clear()
  const c=$('#napCurtain'),night=isNight(save)
  c.innerHTML='<div><b>'+(night?'☀':'☾')+'</b><strong>'+(night?'Good morning…':'Sweet dreams…')+'</strong></div>'
  c.classList.add('asleep')
@@ -225,10 +225,10 @@ function home(){
  else{zoom=1;focus=v(player.g.position.x,player.g.position.z-2.7);camera()}
 }
 function mode(flag){
- activity.wake();build=flag;selected=null;drag=null;steps=[];target=null;pointers.clear();keys.clear()
+ activity.wake();cancelDrag();build=flag;selected=null;steps=[];target=null;pointers.clear();pinch=null;keys.clear()
  ui.classList.toggle('editing',build);player.g.visible=blob.visible=!build
  if(!build){
-  const p=player.g.position
+  undoStack=[];const p=player.g.position
   if(blocked(plan,p.x,p.z,true)||portalAt(p.x,p.z))spawn()
  }
  redraw();stock();resize();home();instruction()
@@ -523,7 +523,7 @@ function advance(dt){
 }
 window.onkeydown=e=>{if(!build&&!sleeping&&!paused()&&!guide?.paused()&&!store.modal.open)keys.add(e.key.toLowerCase())}
 window.onkeyup=e=>keys.delete(e.key.toLowerCase())
-window.onblur=()=>{keys.clear();pointers.clear();pinch=null;cancelDrag()}
+const releaseHomeInput=()=>{keys.clear();pointers.clear();pinch=null;cancelDrag()};window.onblur=releaseHomeInput;document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseHomeInput()})
 window.addEventListener('resize',resize)
 const activity=furnitureActivity({scene,save,player:player.g,hint,persist,plan:()=>plan,canSleep:()=>{if(store.occupied()){hint('Close the shop and finish serving before taking a nap');return false}if(!isNight(save)&&!save.firstNightSeen&&!plan.items.some(i=>i.type==='portal')){hint('Place your free Moonveil Mirror in Build before your first nap');return false}return !sleeping},onSleep:nap})
 const store=business({scene,ui,changed:()=>{undoStack=[]},plan:()=>plan,save,hint,project,walk,player:player.g,refresh:i=>{
@@ -565,6 +565,7 @@ function frame(t){
  window.shiftLife.tiles(marker,build);renderer.render(scene,cam);guide?.position?.();dirty=false
 }
 requestAnimationFrame(frame)
+
 
 
 

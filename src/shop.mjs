@@ -25,7 +25,7 @@ const playerTabs=[[0,'Shop'],[1,'Animals'],[2,'Gifts'],[3,'Team'],[4,'Medals']]
 const D=document.createElement('dialog')
 D.id='shop';document.body.append(D)
 let page=0,msg='',mode=0,detail=null,computer=false,upgradeMission=1
-let productPreview=()=>'',departmentTab='All',catalogPage=0
+let productPreview=()=>'',departmentTab='All',catalogPage=0,lastView=''
 const departments=['All','Shop','Home','Decor','Fun','Jackpot']
 export function openComputer(preview){if(preview)productPreview=preview;computer=true;page=8;detail=null;departmentTab='All';catalogPage=0;msg='';draw();if(!D.open)D.showModal()}
 export const paused=()=>D.open
@@ -35,7 +35,8 @@ const complete=id=>save.parts[id-13]?.every(v=>v>0)
 const summary=id=>id>=28?(save.owned.includes(id)?"Forever yours":save.boxes.some(b=>b.boss===id)?"In gift chest":"Boss exclusive"):save.owned.includes(id)?'Playable':save.parts[id-13].filter(Boolean).length+'/6 pieces'
 const card=id=>btn('see'+id,image(id)+'<b>'+cast[id][1]+'</b><small>'+summary(id)+'</small>')
 function draw(){
- const s=save
+ const s=save,view=[computer,page,detail,departmentTab,catalogPage,upgradeMission].join(':'),scroll=D.open&&view===lastView?D.scrollTop:0
+ lastView=view
  let html=''
  if(page===0){
   html='<div class="window"><div class="valance"></div><h2>Hug & Stitch</h2><small>PLUSH TOY WORKSHOP</small><div class="shelf">'+s.team.map(card).join('')+'</div></div>'
@@ -49,7 +50,7 @@ function draw(){
   html='<h2>Gift shop</h2><p>Each mystery gift contains three matching-rarity parts.</p>'+btn('buy','Buy a Level '+s.level+' present · $75',s.coins<75)
  }else if(page===8){
   const entries=Object.entries(furniturePrices).filter(([key])=>rewardAvailable(s,key)&&(departmentTab==='All'||(departmentTab==='Jackpot'?key.startsWith('jack_'):department(key)===departmentTab))).sort((a,b)=>a[1]-b[1])
-  const pages=Math.ceil(entries.length/12);catalogPage=Math.min(catalogPage,pages-1)
+  const pages=Math.max(1,Math.ceil(entries.length/12));catalogPage=Math.max(0,Math.min(catalogPage,pages-1))
   const benefits=shopBenefits(s.floorPlan);html='<p>Placed perks: Comfort '+Math.round(benefits.comfort*100)+'% · Family '+Math.round(benefits.family*100)+'% · Collectors '+Math.round(benefits.collector*100)+'% · Light '+Math.round(benefits.light*100)+'% · Carnival set '+Math.round(benefits.theme*100)+'%</p><div class="catalogTabs">'+departments.map((v,j)=>v==='Jackpot'&&!s.carnivalRecords?.[4]?'':btn('dept'+j,v,v===departmentTab)).join('')+'</div><div class="catalogPager">'+btn('catalogPrev','‹',catalogPage===0)+'<b>'+entries.length+' items · '+(catalogPage+1)+'/'+pages+'</b>'+btn('catalogNext','›',catalogPage>=pages-1)+'</div><div class="furnitureCatalog">'
   for(const [key,cost] of entries.slice(catalogPage*12,catalogPage*12+12))html+=btn('furn_'+key,productPreview(key)+'<b>'+catalog[key][0]+'</b><strong>$'+cost+'</strong>'+(furnitureBenefit(key)?'<small>'+furnitureBenefit(key)+'</small>':''),s.coins<cost)
   html+='</div><div class="catalogPager">'+btn('catalogPrev','‹',catalogPage===0)+'<b>'+(catalogPage+1)+'/'+pages+'</b>'+btn('catalogNext','›',catalogPage>=pages-1)+'</div>'
@@ -102,7 +103,7 @@ function draw(){
   }
   requestAnimationFrame(animate)
  }
- D.scrollTop=0
+ D.scrollTop=scroll
 }
 import {unwrap,unwrapAll} from './unwrap.mjs'
 import {rarity,perk,perkCost,buyPerk,upgradeCatalog} from './collection.mjs'
@@ -110,6 +111,7 @@ export function workshop(start,canTravel=()=>true,findMirror=null){
  const menu=document.getElementById('menu')
  menu.onclick=()=>{computer=false;page=0;detail=null;msg='';draw();D.showModal()}
  D.onclick=e=>{
+  if(e.target.closest('button')?.disabled)return
   const travelButton=e.target.closest('[data-act=play],[data-act^=level]')
   if(travelButton){
    if(findMirror&&travelButton.matches('[data-act=play],[data-act^=level]')){D.close();findMirror();return}
@@ -151,6 +153,7 @@ export function workshop(start,canTravel=()=>true,findMirror=null){
   persist();draw()
  }
 }
+
 
 
 

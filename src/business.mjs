@@ -233,7 +233,7 @@ export function business({scene,ui,plan,save,hint,refresh,project,walk,changed,p
    if(a.startsWith('row')&&transfer(save,n,remove)){
     refresh(fixture);arrange()
     if(!save.held.qty)remove=true
-    if(save.held.qty===6)remove=false
+    if(save.held.qty>=carryLimit(save))remove=false
    }
   }
   if(c&&screen==='counter'){
@@ -361,5 +361,6 @@ export function business({scene,ui,plan,save,hint,refresh,project,walk,changed,p
   if(!open&&shift&&!customers.length&&!modal.open)receipt()
  }}
 }
+
 
 
