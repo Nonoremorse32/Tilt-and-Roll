@@ -1,0 +1,112 @@
+name: Chat update inbox
+on:
+  push:
+    branches: [chat-inbox]
+    paths: ['chat-update/request.json']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: chat-update-inbox
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    if: github.ref == 'refs/heads/chat-inbox'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    outputs:
+      base: ${{ steps.base.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          path: inbox
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          path: candidate
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Capture the immutable starting revision
+        id: base
+        run: echo "sha=$(git -C candidate rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Verify patch-tool safeguards
+        run: node candidate/tools/chat-update-test.mjs
+      - name: Apply compact request to isolated checkout
+        run: node candidate/tools/chat-update.mjs inbox/chat-update/request.json candidate
+      - name: Show exact source changes
+        run: git -C candidate add -- src dist docs && git -C candidate diff --cached --stat
+      - name: Install locked dependencies
+        run: npm ci --prefix candidate/src --no-audit --no-fund
+      - name: Test gameplay and build both modes
+        run: sh candidate/src/build.sh
+      - name: Verify all required game files
+        working-directory: candidate
+        run: |
+          set -e
+          for f in dist/{index.html,game.js,biscuit.glb,plush.webp,daycare.html,daycare.js,daycare.css,audio/daycare.mp3,cards.css,promise55.webp,moonveil55.webp,carnival72.webp,memories72.webp} dist/cards/{0..19}.webp; do
+            test -s "$f" || { echo "Missing $f"; exit 1; }
+          done
+          node --check dist/game.js
+          node --check dist/daycare.js
+      - name: Save the tested playable preview
+        uses: actions/upload-artifact@v7
+        with:
+          name: chat-preview-${{ github.run_id }}-${{ github.run_attempt }}
+          path: candidate/dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  ready:
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          path: inbox
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.validate.outputs.base }}
+          path: candidate
+          persist-credentials: true
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Reapply verified request without executing changed code
+        run: node candidate/tools/chat-update.mjs inbox/chat-update/request.json candidate
+      - name: Save the tested candidate to a new branch only
+        working-directory: candidate
+        env:
+          BASE: ${{ needs.validate.outputs.base }}
+        run: |
+          set -euo pipefail
+          actual=$(git ls-remote origin refs/heads/main | cut -f1)
+          test "$actual" = "$BASE" || { echo "Main advanced; resubmit against the latest revision"; exit 1; }
+          git add -- src dist docs
+          git diff --cached --quiet && { echo "No change"; exit 1; }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -c core.hooksPath=/dev/null commit -m "Validated Chat update $GITHUB_RUN_ID/$GITHUB_RUN_ATTEMPT"
+          branch="chat-ready/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          git push origin "HEAD:refs/heads/$branch"
+          {
+            echo "## Ready for promotion"
+            echo "- Base: $BASE"
+            echo "- Candidate: $(git rev-parse HEAD)"
+            echo "- Branch: $branch"
+            echo "- Main and the live game are unchanged."
+            echo "- Promote only this tested commit with an exact expected-main SHA; the usual Pages workflow then publishes it."
+          } >> "$GITHUB_STEP_SUMMARY"
