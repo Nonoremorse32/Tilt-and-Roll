@@ -1,6 +1,12 @@
 {
   "schema": 1,
-  "base": "0000000000000000000000000000000000000000",
-  "title": "Template only — replace with the current main commit and an actual change",
-  "changes": []
+  "base": "2df31214ed5866f818047ff33737b3237986f19a",
+  "title": "Toolkit end-to-end smoke test — no gameplay changes",
+  "changes": [
+    {
+      "op": "create",
+      "path": "docs/chat-update-smoke.txt",
+      "content": "This harmless note verifies the low-time Chat update workflow. Do not promote this smoke candidate solely for this note.\n"
+    }
+  ]
 }
