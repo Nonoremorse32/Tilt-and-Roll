@@ -225,9 +225,6 @@ function readyPlush(){
  board.setAttribute('aria-label','Tilt to steer '+cast[id][0]+(carnival?' through Sugarplum Carnival':shopping?' through the store':' past the saws'))
  reset();paint()
 }
-$('switch').href=shopping?'#test':'#store'
-$('switch').textContent=shopping?'Test Levels':'Store levels'
-if(shopping)$('switch').onclick=e=>{e.preventDefault();$('menu').click();document.querySelector('[data-act=tab5]').click()}
 window.addEventListener('hashchange',()=>location.reload())
 function select(fresh){
  clearTimeout(advance)

@@ -1,9 +1,7 @@
-import {carnivalLevels} from './carnival.mjs'
 import {normalizeCycle,isNight} from './day-cycle.mjs'
 import {department,rewardAvailable,furnitureBenefit,shopBenefits} from './furnishings.mjs'
 import {catalog,furniturePrices,buyFurniture,appeal,freshPlan,price as roomPrice} from './plan.mjs'
-import {browse} from './scrapbook.mjs'
-import {routes,tips,unlocked} from './store.mjs'
+import {routes,unlocked} from './store.mjs'
 import {bossGift,starterShop,boxTier,openBox,assemble,price,ids,tiers,tier,labels,medals,odds,starters,present} from './collection.mjs'
 import {cast} from './plush.mjs'
 import {portrait,skin} from './skins.mjs'
@@ -22,7 +20,7 @@ export function ticket(){
  if(!confirm('Spend $25 to unlock all five stages of Mission 1? Beat each stage to reach the next.'))return false
  save.coins-=25;save.ticket=true;return true
 }
-const names=['Shop','Animals','Gifts','Team','Medals','Test','Scrapbook','Upgrades','Furniture']
+const playerTabs=[[0,'Shop'],[1,'Animals'],[2,'Gifts'],[3,'Team'],[4,'Medals']]
 const D=document.createElement('dialog')
 D.id='shop';document.body.append(D)
 let page=0,msg='',mode=0,detail=null,computer=false,upgradeMission=1
@@ -41,9 +39,9 @@ function draw(){
  if(page===0){
   html='<div class="window"><div class="valance"></div><h2>Hug & Stitch</h2><small>PLUSH TOY WORKSHOP</small><div class="shelf">'+s.team.map(card).join('')+'</div></div>'
   html+='<div class="shopgrid">'+btn('tab2','<canvas width="110" height="90" data-gift="1"></canvas>Gift chest · '+s.boxes.length)+btn('tab1','<em>✂</em>Animals · '+ids.filter(complete).length+' ready')+'</div>'
-  html+=btn('play',location.hash?'Mission 1 · Level '+s.level+' · '+routes[s.level-1]:isNight(s)?'Find the night mirror':'Missions · open at night')+btn('tab5','Test Levels')+'<p>Find 6–9 ribboned presents in the aisle. Keep them even if all three plushies fall. Mint crosses repair limbs during a run.</p>'
+  html+=btn('play',location.hash?'Mission 1 · Level '+s.level+' · '+routes[s.level-1]:isNight(s)?'Find the night mirror':'Missions · open at night')+'<p>Find 6–9 ribboned presents in the aisle. Keep them even if all three plushies fall. Mint crosses repair limbs during a run.</p>'
   if(location.hash)html=btn('home','Return to my shop')+html
-  html+=btn('tab6','★ Victory scrapbook')+btn('title','Main menu')
+  html+=btn('title','Main menu')
  }else if(page===9){
   html='<h2>Renovations</h2><p>Expand your workshop with a 10 × 10 room. Place purchased rooms in Build mode.</p><p>Stored rooms: '+(s.floorPlan?.stock||0)+'</p>'+btn('renovate','Buy expansion · $'+roomPrice,s.coins<roomPrice)
  }else if(page===10){
@@ -57,8 +55,6 @@ function draw(){
  }else if(page===7){
   html='<h2>Permanent upgrades</h2><div class="catalogTabs">'+btn('upgradeMission1','Mission 1',upgradeMission===1)+btn('upgradeMission2','Mission 2',upgradeMission===2||!s.carnivalTicket)+'</div><p>Movement, survival and loot are specific to each mission. Workshop and business upgrades are shared.</p>'+(!s.carnivalTicket?'<p>Buy the Sugarplum Carnival ticket to unlock its upgrades.</p>':'')
   for(let i=0;i<upgradeCatalog.length;i++){if([0,4,8,12,16].includes(i))html+='<h3>'+({0:'Movement',4:'Survival',8:'Loot',12:'Workshop',16:'Business'}[i])+'</h3>';const n=perk(s,i,upgradeMission),max=i===7?1:5;html+='<p><b>'+upgradeCatalog[i][0]+'</b> · '+n+'/'+max+'<br>'+upgradeCatalog[i][1]+'</p>'+btn('perk'+i,n===max?'Fully upgraded':'Upgrade · $'+perkCost(s,i,upgradeMission),n===max||s.coins<perkCost(s,i,upgradeMission)||(i<12&&!(upgradeMission===2?s.carnivalTicket:s.ticket)))}
- }else if(page===6){
-  html='<h2>Victory scrapbook</h2><div class="scraps"></div><p>Photos last until reset or refresh. The world medal matches the lowest medal across all five levels. Replays use your best medals for earlier levels.</p>'
  }else if(page===1){
   if(detail==null){
    html='<h2>All stuffed animals</h2><p>Tap any plush to see its model, ability and parts.</p>'
@@ -83,23 +79,16 @@ function draw(){
   html+='<p>Each regular gift contains three matching-rarity pieces. Duplicates count toward future sales.</p>'
  }else if(page===3){
   html='<h2>Choose your three</h2><p>Tap a slot, then choose a plush. Your order applies on the next fresh start.</p><div class="shelf">'+s.team.map((id,i)=>btn('slot'+i,image(id)+'<b>'+(mode===i?'✓ ':'')+(i+1)+' · '+cast[id][0]+'</b>')).join('')+'</div><h3>Playable</h3><div class="shelf">'+s.owned.map(id=>btn('pick'+id,image(id)+cast[id][1])).join('')+'</div>'+btn('play','Start fresh with team')
- }else if(page===5){
-  html='<h2>Test Levels</h2><p>Practice any level with your team. Gifts, records and unlocks stay in the main game.</p>'
-  for(let j=0;j<5;j++)html+=btn('trial'+(j+1),(j+1)+' · '+routes[j]+'<small>'+tips[j]+'</small>')
-  html+='<h3>Mission 2 · Sugarplum Carnival</h3>'+carnivalLevels.map((l,i)=>btn('carnivalTest'+(i+1),'M2 · L'+(i+1)+' · '+l.name+'<small>'+l.tip+'</small>')).join('')
-  html+=btn('carnivalTest5','M2 · L5 · Jackpot Jack<small>Boss · Circus showdown</small>')
-  html+=btn('play','Return to campaign · Level '+s.level)+'<p>Starting a level replaces this run.</p><a href="#test">Original saw course</a>'
  }else{
-  html='<h2>Trophy cabinet</h2><p>Finish for bronze (+1 gift), beat or match 2:45 for silver (+3) or 1:45 for gold (+5). Only the highest reward pays out.</p>'
+  html='<h2>Trophy cabinet</h2><p>Finish for bronze (+1 gift), beat or match 2:45 for silver (+3) or 1:45 for gold (+5). Each clear earns its finish reward; the cabinet tracks your best medal.</p>'
   for(let i=0;i<5;i++){
    const t=s.times[i],lock=!unlocked(s,i+1)
    html+=btn('level'+(i+1),(i+1)+' · '+routes[i]+' · '+(lock?'Locked':medals[s.records[i]])+(t?' · '+Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'):'')+'<small>'+(Math.round(100*odds[i]))+'% legendary · '+[12,17,22,27,32][i]+'% rare</small>',lock)
   }
-  html+=btn('tab6','★ Victory scrapbook')+btn('title','Main menu')
+  html+=btn('title','Main menu')
   html+=s.records[4]?'<h3>★ World 1 complete! ★</h3>':'<p>Finish each level to unlock the next. Beat Midnight Mail to face the boss.</p>'
  }
- D.innerHTML='<div class="top"><b>$'+s.coins+'</b><b>'+s.owned.length+'/'+ids.length+'</b><button class="mixSettings">Sound</button>'+btn('close','Close ×')+'</div><nav>'+(computer?[[8,'Shop'],[9,'Renovations'],[7,'Upgrades'],[10,'Gifts']]:names.slice(0,7).map((n,i)=>[i,n])).map(([i,n])=>btn('tab'+i,n+(i===2&&s.boxes.length?' •':''),page===i&&detail==null)).join('')+'</nav><div class="room">'+html+'<div class="receipt">'+msg+'</div></div>'
- if(page===6)browse(D.querySelector('.scraps'),save.photos)
+ D.innerHTML='<div class="top"><b>$'+s.coins+'</b><b>'+s.owned.length+'/'+ids.length+'</b><button class="mixSettings">Sound</button>'+btn('close','Close ×')+'</div><nav>'+(computer?[[8,'Shop'],[9,'Renovations'],[7,'Upgrades'],[10,'Gifts']]:playerTabs).map(([i,n])=>btn('tab'+i,n+(i===2&&s.boxes.length?' •':''),page===i&&detail==null)).join('')+'</nav><div class="room">'+html+'<div class="receipt">'+msg+'</div></div>'
  for(const c of D.querySelectorAll('[data-pet]'))portrait(c,+c.dataset.pet)
  for(const c of D.querySelectorAll('[data-gift]'))present(c.getContext('2d'),55,46,29,+c.dataset.gift,0)
  const model=D.querySelector('.model canvas')
@@ -126,7 +115,6 @@ export function workshop(start,canTravel=()=>true,findMirror=null){
    const allowed=canTravel()
    if(allowed!==true){e.preventDefault();alert(typeof allowed==='string'?allowed:'Close the shop and finish serving customers before leaving.');return}
   }
-  if(e.target.closest('a[href="#test"]')){e.preventDefault();D.close();return start('test')}
   const a=e.target.closest('button')?.dataset.act
   if(!a)return
   const n=Number(a.match(/\d+$/)?.[0]),s=save
@@ -137,7 +125,7 @@ export function workshop(start,canTravel=()=>true,findMirror=null){
   if(a.startsWith('dept')){departmentTab=departments[n];catalogPage=0}
   if(a==='catalogPrev')catalogPage=Math.max(0,catalogPage-1)
   if(a==='catalogNext')catalogPage++
-  if(a.startsWith('tab')){page=n;detail=null}
+  if(a.startsWith('tab')&&(computer?[7,8,9,10]:[0,1,2,3,4]).includes(n)){page=n;detail=null}
   if(a.startsWith('see')){page=1;detail=n}
   if(a==='prev'||a==='next')detail=ids[(ids.indexOf(detail)+(a==='next'?1:ids.length-1))%ids.length]
   if(a.startsWith('slot'))mode=n
@@ -154,8 +142,6 @@ export function workshop(start,canTravel=()=>true,findMirror=null){
   if(a==='buy'&&s.coins>=75){s.coins-=75;s.boxes.push({rank:rarity(s.level,false,Math.random(),s)});msg='Added one mystery present.'}
   if(a==='open'){unwrap(s,s.boxes.slice(),persist,draw,'Back to chest',false);return}
   if(a==='all'){unwrapAll(s,persist,draw);return}
-  if(a.startsWith('carnivalTest')){D.close();start('carnival'+n);return}
-  if(a.startsWith('trial')&&n>=1&&n<=5){D.close();start(n);return}
   if(a==='play'||a.startsWith('level')){
    if(n&&!unlocked(s,n)||!ticket())return
    if(n)s.level=n
