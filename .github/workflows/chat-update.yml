@@ -19,6 +19,7 @@ jobs:
     timeout-minutes: 12
     outputs:
       base: ${{ steps.base.outputs.sha }}
+      publish: ${{ steps.intent.outputs.publish }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -41,6 +42,9 @@ jobs:
         run: node candidate/tools/chat-update-test.mjs
       - name: Apply compact request to isolated checkout
         run: node candidate/tools/chat-update.mjs inbox/chat-update/request.json candidate
+      - name: Read explicit publication intent
+        id: intent
+        run: node -e 'const r=require("./inbox/chat-update/request.json"); console.log("publish="+(r.publish===true))' >> "$GITHUB_OUTPUT"
       - name: Show exact source changes
         run: git -C candidate add -- src dist docs && git -C candidate diff --cached --stat
       - name: Install locked dependencies
@@ -70,6 +74,8 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: write
+    outputs:
+      candidate: ${{ steps.candidate.outputs.sha }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -88,6 +94,7 @@ jobs:
       - name: Reapply verified request without executing changed code
         run: node candidate/tools/chat-update.mjs inbox/chat-update/request.json candidate
       - name: Save the tested candidate to a new branch only
+        id: candidate
         working-directory: candidate
         env:
           BASE: ${{ needs.validate.outputs.base }}
@@ -102,11 +109,49 @@ jobs:
           git -c core.hooksPath=/dev/null commit -m "Validated Chat update $GITHUB_RUN_ID/$GITHUB_RUN_ATTEMPT"
           branch="chat-ready/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           git push origin "HEAD:refs/heads/$branch"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           {
             echo "## Ready for promotion"
             echo "- Base: $BASE"
             echo "- Candidate: $(git rev-parse HEAD)"
             echo "- Branch: $branch"
-            echo "- Main and the live game are unchanged."
-            echo "- Promote only this tested commit with an exact expected-main SHA; the usual Pages workflow then publishes it."
+            echo "- Main and the live game are unchanged at the candidate stage."
+            echo "- If publication was explicitly requested, the promotion job runs next."
           } >> "$GITHUB_STEP_SUMMARY"
+
+  promote:
+    needs: [validate, ready]
+    if: needs.validate.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.ready.outputs.candidate }}
+          persist-credentials: true
+      - name: Fast-forward main to the exact tested commit
+        env:
+          BASE: ${{ needs.validate.outputs.base }}
+          CANDIDATE: ${{ needs.ready.outputs.candidate }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CANDIDATE"
+          test "$(git rev-parse HEAD^)" = "$BASE"
+          actual=$(git ls-remote origin refs/heads/main | cut -f1)
+          if [ "$actual" = "$CANDIDATE" ]; then
+            echo "Already promoted; retrying publication."
+          else
+            test "$actual" = "$BASE" || { echo "Main advanced; submit a new request"; exit 1; }
+            git push origin "HEAD:refs/heads/main"
+          fi
+      - name: Start the normal Pages release for this exact commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CANDIDATE: ${{ needs.ready.outputs.candidate }}
+        run: |
+          set -euo pipefail
+          gh workflow run game.yml --repo "$GITHUB_REPOSITORY" --ref main -f expected_commit="$CANDIDATE"
+          echo "Release requested for $CANDIDATE. Check the separate game workflow's publish job before claiming it is live." >> "$GITHUB_STEP_SUMMARY"
