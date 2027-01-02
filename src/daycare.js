@@ -21,7 +21,7 @@ function setup(){
  scene=new T.Scene();scene.background=new T.Color(0xe7c7bb);scene.fog=new T.Fog(0xe7c7bb,56,100)
  renderer=new T.WebGLRenderer({canvas:world,antialias:true,powerPreference:'high-performance'});renderer.outputColorSpace=T.SRGBColorSpace
  renderer.toneMapping=T.NeutralToneMapping??T.ACESFilmicToneMapping;renderer.toneMappingExposure=level===4?.98:1.08
- scene.add(new T.HemisphereLight(level===4?0xe0d4ff:0xfff4e0,level===4?0x575072:0x94747e,.63));const sun=new T.DirectionalLight(level===4?0xe1cafb:0xffe4c9,level===4?2.05:2.35);sun.position.set(-13,17,10);scene.add(sun);const fill=new T.DirectionalLight(0xe3d9ff,.35);fill.position.set(12,9,-10);scene.add(fill);scene.traverse(o=>{if(o.isLight)o.layers.enable(1)})
+ scene.add(new T.HemisphereLight(level===4?0xe0d4ff:0xfff4e0,level===4?0x575072:0x94747e,level===1?.48:.63));const sun=new T.DirectionalLight(level===4?0xe1cafb:0xffe4c9,level===4?2.05:level===1?2.65:2.35);sun.position.set(-15,20,9);scene.add(sun);const fill=new T.DirectionalLight(0xe3d9ff,.35);fill.position.set(12,9,-10);scene.add(fill);scene.traverse(o=>{if(o.isLight)o.layers.enable(1)})
  camera=new T.OrthographicCamera(-12,12,12,-12,.1,150)
  // One permanent sprite pass. AlwaysDepth writes sprite depth so that only real
  // foreground geometry closer to the camera can cover it. Never switch DOM opacity.
@@ -35,7 +35,7 @@ function resize(){
  w=innerWidth;h=innerHeight;dpr=Math.min(1.8,devicePixelRatio||1);overlay.width=Math.round(w*dpr);overlay.height=Math.round(h*dpr)
  if(!renderer)return
  renderer.setPixelRatio(Math.min(1.35,dpr,Math.sqrt(660000/(w*h))));renderer.setSize(w,h,false)
- const vw=level===1?Math.max(26.5,Math.min(28.2,18*w/h+18)):Math.max(25.4,Math.min(29.5,19*w/h+17));unit=w/vw;visible=h/unit
+ const vw=level===1?Math.max(27.6,Math.min(29.0,18*w/h+18)):Math.max(25.4,Math.min(29.5,19*w/h+17));unit=w/vw;visible=h/unit
  camera.left=-vw/2;camera.right=vw/2;camera.top=visible/2;camera.bottom=-visible/2;camera.updateProjectionMatrix()
 }
 window.addEventListener('resize',resize)
@@ -124,7 +124,7 @@ function step(dt){
  if(ride){
   const progress=rideProgress(ride,dist)
   speed=clamp(speed,BASE_SPEED,BASE_SPEED*2.4)*rideBoost(ride,dist)
-  if(ride.kind==='slide'&&progress>.38&&progress<.53&&clock-lastRideNotice>2){lastRideNotice=clock;audio?.fx('jump');burst(p.x,dist,'#ffed9d')}
+  if(ride.kind==='slide'&&progress>.42&&progress<.57&&clock-lastRideNotice>2){lastRideNotice=clock;audio?.fx('jump');burst(p.x,dist,'#ffed9d')}
  }
  dist+=dt*speed
  if(ride&&dist>=ride.d+ride.depth){
@@ -202,7 +202,7 @@ function paint(){
  for(const i of [4,5,2,3,0,1]){
   if(puppet.solo&&i!==1)continue
   const b=puppet.bodies[i];if(!b.isActive())continue;const q=b.getPosition(),free=puppet.loose.has(i),[x,y]=project(q.x,free?0:surface+lift*(airDuration>1?4.15:2.2),dist-q.y)
-  const sliding=ride?.kind==='slide'&&rideProgress(ride,dist)>.32&&!free
+  const sliding=ride?.kind==='slide'&&rideProgress(ride,dist)>.42&&!free
   c.save();c.translate(sliding?sx+(x-sx)*.96:x,sliding?sy+(y-sy)*.72:y);c.scale(unit,unit*(sliding?.9:1));c.rotate(-b.getAngle()+(sliding?roll*.25+.13*Math.sin(clock*5):0));if(free)c.globalAlpha=.72
   if(skin.naturalWidth){plushPart(c,i,puppet.types[i],i===1?puppet.plush.ears[0]*.12:0);if(i===1)face(c,clock<grace?'fear':air?'happy':'normal',Math.max(0,1-Math.abs(clock%3.7-3.4)*11),roll*.8,clock,Math.min(puppet.loose.size,4),0,{},id)}
   else{c.fillStyle=fabrics[id][1];c.beginPath();c.ellipse(0,-.55,i===1?1:.45,i===1?1:.66,0,0,7);c.fill()}

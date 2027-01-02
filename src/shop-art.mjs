@@ -95,6 +95,15 @@ export function nurseryAisleSurface(color,zone=0){
  const base=runner(color,1),el=document.createElement('canvas');el.width=base.width;el.height=base.height;const c=el.getContext('2d');c.drawImage(base,0,0);c.scale(2,2);
  const {dot,box,line}=kit(c);box(92,0,216,360,0,shade(c,92,0,308,0,color,color,color));
  for(let y=0;y<360;y+=4)line(93,y,307,y,.55,'#fff1');
+ // Wider-scale nursery carpet patterns read at phone size, with stitched seams.
+ for(let j=0;j<6;j++){const y=j*60;
+  if(zone===0){for(let i=0;i<4;i++){const x=94+i*53;box(x+1,y+1,51,58,5,(i+j)%2?'#ffdb9510':'#235c5d12');line(x+5,y+3,x+46,y+3,1,'#fff1');line(x+3,y+5,x+3,y+54,1,'#fff1')}}
+  else if(zone===1){for(let i=0;i<4;i++){const x=119+i*53;dot(x,y+30,17,'#fff1',13);dot(x-7,y+30,7,'#fff1',5);dot(x+7,y+30,7,'#fff1',5)}}
+  else if(zone===2){for(let i=0;i<4;i++)dot(118+i*53,y+30+(i%2)*13,9,'#e6fff514',9)}
+  else if(zone===3){for(const x of [101,299]){line(x,y,x,y+60,2,'#ffdfa64a');for(let k=0;k<4;k++)line(x-6,y+k*15,x+6,y+k*15,2,'#ffdfa63a')}}
+  else{for(let i=0;i<4;i++){const x=117+i*54;line(x-23,y,x+23,y+60,1,'#ffedce17');line(x+23,y,x-23,y+60,1,'#ffedce17')}}
+ }
+
  for(let i=0;i<4;i++){
   const x=i%2?232:168,y=45+i*90;c.save();c.translate(x,y);c.rotate(i%2?.12:-.12);
   if(zone===0){box(-13,-13,26,26,5,'#ffe9ba21');c.strokeStyle='#ffe9ba45';c.lineWidth=1.2;c.strokeRect(-9,-9,18,18);c.fillStyle='#fff1c54f';c.textAlign='center';c.textBaseline='middle';c.font='bold 15px system-ui';c.fillText('ABCD'[i],0,0)}
