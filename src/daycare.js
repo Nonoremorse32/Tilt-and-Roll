@@ -47,6 +47,14 @@ function paintBlood(){
  markHelper.position.set(level===1?playgroundBend(f.x*WIDTH,f.d):f.x*WIDTH,.235,f.d);markHelper.rotation.set(-Math.PI/2,0,-f.a);markHelper.scale.set(f.length,f.r,1);markHelper.updateMatrix();stainMesh.setMatrixAt(n,markHelper.matrix);stainMesh.setColorAt(n++,markColor.set(f.attempt<memory.used.length?0x841633:0xaf0821))}
  stainMesh.count=n;stainMesh.instanceMatrix.needsUpdate=true;if(stainMesh.instanceColor)stainMesh.instanceColor.needsUpdate=true
 }
+// Destruction belongs to the whole three-pal run, not the current attempt.
+const wreckage=new Set(),heard=new Map(),debrisSpent=new Set()
+const breakableKind=o=>['tower','fort','pins','balloons'].includes(o.kind)
+function breakObject(o){if(broken.has(o.id))return false;broken.set(o.id,clock);spent.add(o.id);if(breakableKind(o))wreckage.add(o.id);return true}
+function nearbySound(o,d){const delta=o.d-d;if(delta< -4||delta>27||heard.has(o.id))return;heard.set(o.id,clock);const gain=Math.max(.16,1-Math.abs(delta)/31);
+ const key=o.kind==='crawler'||o.kind==='stomper'?'dayBaby':o.kind==='crossing'?'dayTrain':o.kind==='clock'?'dayClock':o.kind==='snore'?'daySnore':o.kind==='pit'?'dayRattle':o.kind==='stamp'?'dayPress':o.kind==='bottle'||o.kind==='crayon'?'dayRoll':null
+ if(key)audio?.fx(key,gain)
+}
 const viewPoint=new T.Vector3(),sceneOffset=19,BASE_SPEED=13.4,STEP=1/90
 let mode='touch',motionType='',activePit=null,pitSink=0,lastPitWave=-5
 function safeGate(){try{return sessionStorage.getItem('hug.test.access')==='yes'}catch{return false}}
@@ -75,12 +83,12 @@ function resize(){
  w=innerWidth;h=innerHeight;dpr=Math.min(1.8,devicePixelRatio||1);overlay.width=Math.round(w*dpr);overlay.height=Math.round(h*dpr)
  if(!renderer)return
  renderer.setPixelRatio(Math.min(1.35,dpr,Math.sqrt(660000/(w*h))));renderer.setSize(w,h,false)
- const vw=level===1?Math.max(27.6,Math.min(29.0,18*w/h+18)):Math.max(25.4,Math.min(29.5,19*w/h+17));unit=w/vw;visible=h/unit
+ const vw=Math.max(27.6,Math.min(29.0,18*w/h+18));unit=w/vw;visible=h/unit
  camera.left=-vw/2;camera.right=vw/2;camera.top=visible/2;camera.bottom=-visible/2;camera.updateProjectionMatrix()
 }
 window.addEventListener('resize',resize)
 function placeCamera(){
- const rise=level===1?25:sceneOffset,back=level===1?24:25,center=dist+visible*.19/(rise/Math.hypot(rise,back)),cx=level===1?playgroundBend(0,dist+8):0;
+ const rise=25,back=24,center=dist+visible*.19/(rise/Math.hypot(rise,back)),cx=level===1?playgroundBend(0,dist+8):0;
  camera.position.set(cx,rise,center+back);camera.lookAt(cx,0,center);camera.updateMatrixWorld()
 }
 function project(x,y,z){viewPoint.set(level===1?playgroundBend(x,z):x,y,z).project(camera);return [(viewPoint.x+1)*w/2,(1-viewPoint.y)*h/2]}
@@ -101,10 +109,10 @@ function reset(){
  id=team[attempt];if(!memory.used.includes(id)){if(attempt===0){const powers=course.flatMap(c=>c.pickups.filter(q=>q.kind==='power'));const first=Math.floor(Math.random()*3);powers.forEach((q,i)=>q.effect=(first+i)%3)}memory.begin(id);}falling=[];shieldUntil=magnetUntil=rechargeUntil=0
  fx=effects(seams,f=>{const d=dist-f.y;if(d>=0&&d<=LENGTH&&Math.abs(f.x)<WIDTH/2){recordTrail(memory,{...f,x:f.x/WIDTH,d,attempt:memory.used.length})}})
  puppet=rig(WIDTH);for(let i=0;i<6;i++){const type=startingPieceType(id,i);puppet.types[i]=type;if(i>=2)puppet.material(i,type,...fabrics[type].slice(2))}
- for(const c of course)for(const o of c.things){delete o.live;delete o.pitLive}activePit=null;pitSink=0;lastPitWave=-5;dist=clock=roll=target=pitch=air=grace=slow=0;acc=0;zero=null;drag=null;done=false;targetPitch=0;speedRatio=1;rattleUntil=0;motionType='';airDuration=.8;jumpReady=[0,0];particles=[];spent.clear();broken.clear();bounceTimes.clear();ride=null;displaySpeed=BASE_SPEED;boostUntil=0;boostFactor=1;zoneSeen=0;lastRideNotice=0;$('pal').textContent=cast[id][0]+' · '+(attempt+1)+'/3'
+ for(const c of course)for(const o of c.things){delete o.live;delete o.pitLive}activePit=null;pitSink=0;lastPitWave=-5;dist=clock=roll=target=pitch=air=grace=slow=0;acc=0;zero=null;drag=null;done=false;targetPitch=0;speedRatio=1;rattleUntil=0;motionType='';airDuration=.8;jumpReady=[0,0];particles=[];spent.clear();broken.clear();for(const key of wreckage){broken.set(key,-4);spent.add(key)}heard.clear();debrisSpent.clear();bounceTimes.clear();ride=null;displaySpeed=BASE_SPEED;boostUntil=0;boostFactor=1;zoneSeen=0;lastRideNotice=0;$('pal').textContent=cast[id][0]+' · '+(attempt+1)+'/3'
 }
 function start(){
- $('intro').close();$('result').close();reset();audio?.daycare?.();audio?.unlock();playing=true;done=false;last=performance.now()
+ $('intro').close();$('result').close();reset();audio?.daycare?.(level);audio?.unlock();playing=true;done=false;last=performance.now()
  if(window.hugMotion?.choice==='tilt'){mode='tilt';$('tilt').textContent='Recenter'}else{mode='touch';$('tilt').textContent='Enable tilt'}
  announce(profile.area+' — '+profile.title)
 }
@@ -138,27 +146,32 @@ function finish(won){if(done)return;done=true;playing=false;dropFalling(true);if
  const medal=clock<=profile.gold?'Gold':clock<=profile.silver?'Silver':'Bronze';$('details').textContent=won?medal+' · '+timeText(clock)+' · '+stars+' stars · '+gifts+' presents · '+clues+'/3 clues (test only)':stars+' stars · '+gifts+' presents · '+clues+'/3 clues collected'
  $('clueNotes').textContent=clueNotes.join(' • ');$('clueNotes').hidden=clueNotes.length===0;const p=root(),[x,y]=project(p.x,0,dist-p.y),card=captureCard(world,x,y,Math.min(w,h)*.88,cast[id][0],won?'FINISH LINE':character(id)[6]);if(!won)photos.push(card);const print=!won&&attempt===2?album(photos):card;const canvas=$('resultPal');canvas.width=print.width;canvas.height=print.height;canvas.getContext('2d').drawImage(print,0,0);$('again').textContent=won||attempt===2?'Play again':'Next up · '+cast[team[attempt+1]][0];$('result').showModal()
 }
-$('again').onclick=()=>{if(puppet.over&&attempt<2)attempt++;else{attempt=0;taken.clear();memory=attempts([],[],LENGTH,[],[],team);heads=[];photos=[];stars=gifts=clues=0;clueNotes=[]}start()}
+$('again').onclick=()=>{if(puppet.over&&attempt<2)attempt++;else{attempt=0;taken.clear();wreckage.clear();memory=attempts([],[],LENGTH,[],[],team);heads=[];photos=[];stars=gifts=clues=0;clueNotes=[]}start()}
 $('savePhoto').onclick=()=>{const a=document.createElement('a');a.download='Hug-Stitch-Daycare-'+Date.now()+'.png';a.href=$('resultPal').toDataURL('image/png');a.click()}
 function timeText(t){return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')}
 function step(dt){
  clock+=dt;if(clock<rechargeUntil)for(let i=0;i<jumpReady.length;i++)if(jumpReady[i]>clock)jumpReady[i]-=dt*1.5;air=Math.max(0,air-dt);roll+=(target-roll)*Math.min(1,dt*9);pitch+=(targetPitch-pitch)*Math.min(1,dt*10);if(mode==='tilt'&&!drag&&performance.now()-tiltStamp>2200){mode='touch';target=targetPitch=0;$('tilt').textContent='Enable tilt'}
  let lift=air>0?Math.sin((airDuration-air)/airDuration*Math.PI):0
- let p=root();const near=course.slice(Math.max(0,Math.floor((dist-12)/CHUNK)),Math.min(course.length,Math.floor((dist+(level===1?49:19))/CHUNK)+1)),obstacles=near.flatMap(v=>v.things)
+ let p=root();const near=course.slice(Math.max(0,Math.floor((dist-12)/CHUNK)),Math.min(course.length,Math.floor((dist+49)/CHUNK)+1)),obstacles=near.flatMap(v=>v.things)
  // Exact same forward/back response curve as the original game: neutral x1,
  // forward tilt up to x4.30, backwards down to x0.45. Ease into speed.
  const desired=1+pitch*(pitch>0?3.3:.55);speedRatio+=(desired-speedRatio)*(1-Math.exp(-dt*4))
  let speed=BASE_SPEED*speedRatio*(clock<slow?.70:1)*(clock<boostUntil?boostFactor:1),surfacePush=0;
  // Baby AI runs on the physics tick, not the rendering frame. The same live
  // coordinates are used for visuals and hit detection, and a rattle disarms it.
- if(level===1){
+ {
   for(const o of obstacles)if(o.hunt)updateThreat(o,clock,dist-p.y,p.x,dt,clock<rattleUntil);
   // Nearby babies and moving walkers physically tip the small block stacks.
-  for(const o of obstacles)if(o.knockable&&!broken.has(o.id)&&Math.abs(o.d-dist)<30&&obstacles.some(v=>(v.kind==='crawler'||v.kind==='walker')&&Math.abs(v.d-o.d)<3.5&&Math.abs(positionOf(v,clock).x-o.x)<2.0)){
-    broken.set(o.id,clock);spent.add(o.id);if(Math.abs(o.d-dist)<12){audio?.fx('crash');burst(o.x,o.d,'#f6c995')}
+  for(const o of obstacles)if(o.knockable&&!broken.has(o.id)&&Math.abs(o.d-dist)<30&&obstacles.some(v=>(v.kind==='crawler'||v.kind==='walker')&&Math.abs(v.d-o.d)<4.5&&Math.abs(positionOf(v,clock).x-o.x)<2.0)){
+    breakObject(o);if(Math.abs(o.d-dist)<24){audio?.fx('crash');burst(o.x,o.d,'#f6c995')}
   }
  }
- activePit=level===1?obstacles.find(o=>o.lively&&o.kind==='pit'&&onSurface(o,p.x,dist-p.y))||null:null;
+ for(const o of obstacles)nearbySound(o,dist-p.y)
+ // Fallen pieces remain physical soft obstacles on subsequent attempts. They
+ // are only contacted once and never remove a limb.
+ for(const o of obstacles){if(!wreckage.has(o.id)||o.kind==='balloons'||debrisSpent.has(o.id))continue;const elapsed=clock-(broken.get(o.id)??-4);if(elapsed<.15)continue
+ const z=o.d+Math.min(1.35,elapsed)*1.1;if(Math.abs(dist-p.y-z)<1.6&&Math.abs(p.x-o.x)<2.1&&lift<.35){debrisSpent.add(o.id);slow=clock+.30;puppet.plush.rate+=2.0;audio?.fx('dayRoll',.65)}}
+ activePit=obstacles.find(o=>o.lively&&o.kind==='pit'&&onSurface(o,p.x,dist-p.y))||null;
  pitSink+=(activePit&&lift<.31?.43-pitSink:-pitSink)*Math.min(1,dt*10);
  if(activePit){
   const o=activePit,l=o.pitLive||(o.pitLive={});
@@ -167,7 +180,7 @@ function step(dt){
   if(l.diveAt===undefined&&dist>=o.diveD-2.1){l.diveAt=clock;audio?.fx('crash');burst(o.diveX,o.diveD,'#ffcb91')}
   if(l.diveAt!==undefined&&clock-l.diveAt<.45&&Math.abs(dist-p.y-o.diveD)<4.5&&Math.abs(p.x-o.diveX)<4.3&&lift<.45){
    surfacePush+=Math.sign(p.x-o.diveX||1)*.85;speed*=.78;
-   if(clock-lastPitWave>.62){lastPitWave=clock;puppet.plush.rate+=5;audio?.fx('crash');burst(p.x,dist,'#f6c4d4')}
+   if(clock-lastPitWave>.62){lastPitWave=clock;puppet.plush.rate+=5;audio?.fx('dayRattle',.8);burst(p.x,dist,'#f6c4d4');if(Math.abs(p.x-o.diveX)<1.6){airDuration=.91;air=airDuration;boostUntil=clock+.8;boostFactor=1.16}}
   }
  }
  
@@ -241,7 +254,7 @@ function step(dt){
    continue
   }
   if(o.soft){if(lift<.32&&(impact?.id===o.id||puppet.contact(q.x,dist-o.d,o.r*.80))){
-    spent.add(o.id);broken.set(o.id,clock);slow=clock+.36;audio?.fx('crash');burst(q.x,o.d,'#fbd0a6');announce(o.kind==='tower'?'TIMBER!':'Quack!');if(o.kind==='tower'){stars++;audio?.fx('star')}
+    if(breakObject(o)){slow=clock+.36;audio?.fx(o.kind==='balloons'?'dayPop':'crash',.9);burst(q.x,o.d,'#fbd0a6');if(breakableKind(o)){stars++;audio?.fx('star')}}
    }continue}
   if(lift>.32||q.y>(o.kind==='swing'?2.0:1.6)||clock<grace)continue
   let hit=0

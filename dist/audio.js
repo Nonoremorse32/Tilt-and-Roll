@@ -9,7 +9,7 @@ window.plushAudio=(()=>{
     if(saved&&[saved.music,saved.effects].every(x=>Number.isFinite(x)&&x>=0&&x<=100))prefs={music:saved.music,effects:saved.effects,mute:saved.mute===true}
   }catch{}
   const level=()=>prefs.mute?0:prefs.music/100
-  const names={title:'Buttons & Bows',intro:'A Little Dream',closed:'The Last Stitch',open:'Doors Wide Open',run:'Some Assembly Required',carnival:'Sugarplum Shuffle',carousel:'Clockwork Waltz',boardwalk:'Splashmallow Rag',arcade:'Midnight Jackpot',daycare:'Little Sprouts Lullaby',pinballBoss:'Jackpot Showdown',boss:'One Last Hug'}
+  const names={title:'Buttons & Bows',intro:'A Little Dream',closed:'The Last Stitch',open:'Doors Wide Open',run:'Some Assembly Required',carnival:'Sugarplum Shuffle',carousel:'Clockwork Waltz',boardwalk:'Splashmallow Rag',arcade:'Midnight Jackpot',daycare:'Little Sprouts Lullaby',snack:'Cookie Jar Caper',craft:'Paintbox Parade',nap:'Moonlight Mischief',pinballBoss:'Jackpot Showdown',boss:'One Last Hug'}
   function volumes(){
     if(!ctx)return
     music.gain.setTargetAtTime(paused?0:level(),ctx.currentTime,.025)
@@ -172,6 +172,14 @@ window.plushAudio=(()=>{
     if(now-(last.get(key)??-100)<(limit[key]??.078))return
     last.set(key,now)
     switch(key){
+      case 'dayBaby':{const g=Math.max(.12,Math.min(1,Number(detail)||.6));tone(640,840,.12,.045*g,0,'sine');tone(800,470,.20,.037*g,.12,'sine');break}
+      case 'dayTrain':{const g=Number(detail)||.5;tone(587,660,.35,.055*g,0,'triangle');tone(784,550,.35,.035*g,.04,'sine');hush(400,.23,.035*g);break}
+      case 'dayClock':{const g=Number(detail)||.5;for(let i=0;i<3;i++)tone(1180,720,.08,.034*g,i*.11,'triangle');break}
+      case 'daySnore':hush(180,.55,.075*(Number(detail)||.5));tone(105,78,.37,.020*(Number(detail)||.5));break
+      case 'dayRoll':hush(400,.24,.10*(Number(detail)||.5));tone(210,95,.10,.043*(Number(detail)||.5));break
+      case 'dayRattle':for(let i=0;i<5;i++)hush(1600+i*250,.10,.034*(Number(detail)||.5),i*.055);break
+      case 'dayPress':tone(302,100,.18,.07*(Number(detail)||.5));hush(500,.15,.03*(Number(detail)||.5));break
+      case 'dayPop':tone(800,105,.09,.084);hush(1800,.07,.09);break
       case 'step':tone(142*rate,62,.105,.076);hush(620,.09,.059);break
       case 'tap':tone(745*rate,431,.067,.072);break
       case 'place':sample(1.26,.44,.46,.86*rate);tone(175,70,.16,.14);break

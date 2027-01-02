@@ -222,6 +222,9 @@ export function createLevelCourse(level=1,seed=1731){
   }
  }
 
+ // Each room is choreographed as a distinct encounter sequence, not a copy
+ // of the playground obstacle list. Shared daycare toys remain in every room.
+ designRooms(out,level,seed)
  // Same temporary mystery packages and recovery pickups as Missions 1–2.
  const existing=out.flatMap(c=>c.pickups).map(q=>({...q,x:q.x/WIDTH}))
  const hazards=out.flatMap(c=>c.things).flatMap(o=>Array.from({length:Math.max(1,Math.ceil((o.depth||1)*2/3))},(_,i)=>({x:o.x/WIDTH,d:o.d-(o.depth||1)+i*3,drift:Math.min(.28,(o.r||1)/WIDTH)})))
@@ -230,6 +233,77 @@ export function createLevelCourse(level=1,seed=1731){
  for(const [i,q] of recovery.items.slice(existing.length).entries())out[Math.floor(q.d/CHUNK)].pickups.push({...q,id:'shared-health-'+level+'-'+i,kind:'heart',x:q.x*WIDTH})
  for(const [i,q] of recovery.tempPackages.entries())out[Math.floor(q.d/CHUNK)].pickups.push({...q,id:'shared-power-'+level+'-'+i,kind:'power',x:q.x*WIDTH})
  return out
+}
+// Milestones and breathers are explicitly authored by room, with recurring
+// mechanics developing rather than being introduced all at once.
+export function designRooms(out,level,seed){
+ const random=rng(seed+level*331),n=out.length
+ const plans={
+  2:[['milk','bottle','pins','crawler','snack','island','milk','walker'],['bottle','milk','bottle','stomper','fort','snack','crossing','milk'],['snack','pins','crawler','snack','blockshot','island','milk','walker'],['crossing','milk','stomper','bottle','island','snack','crossing','stomper'],['sweeper','milk','bottle','pins','walker','snack','stomper','sweeper']],
+  3:[['crayon','paint','fort','crawler','crayon','island','pins','paint'],['paint','paint','crayon','sweeper','balloons','paint','stamp','crawler'],['balloons','bumper','blockshot','paint','fort','island','crayon','bumper'],['stamp','crayon','stamp','island','paint','stomper','stamp','fort'],['crossing','crayon','paint','pins','sweeper','balloons','stamp','crossing']],
+  4:[['pillow','snore','crawler','pillow','clock','island','snore','pillow'],['snore','crawler','clock','pillow','island','stomper','snore','clock'],['clock','snore','pillow','clock','walker','island','snore','pillow'],['pillow','crawler','snore','stomper','clock','fort','snore','pillow'],['clock','snore','stomper','pillow','island','clock','snore','stomper']]
+ }
+ const put=(c,kind,x,z,opt={})=>{
+  const defaults={
+   island:{r:1.85,depth:3.3,solid:true},fort:{r:1.65,soft:true,knockable:true},pins:{r:1.45,soft:true,knockable:true},balloons:{r:1.30,soft:true,knockable:true},
+   milk:{r:3.0,depth:4.3,effect:true},paint:{r:3.0,depth:4.5,effect:true},snore:{r:4.5,depth:4.3,effect:true},
+   pillow:{r:1.9,depth:1.8,surface:true},bumper:{r:1.9,depth:1.7,surface:true},
+   pit:{r:6.9,depth:7.5,scenery:true,lively:true,diveX:3,diveD:c.d+z+1.8},
+   crawler:{r:1.28,soft:true,hunt:true,grab:c.zone>0,danger:c.zone},stomper:{r:1.5,hazard:true,hunt:true,double:c.zone>=3,danger:c.zone},
+   walker:{r:1.55,hazard:true},stamp:{r:1.50,hazard:true},blockshot:{r:1.1,hazard:true}
+  }
+  const o={id:'room-'+level+'-'+c.k+'-'+c.things.length,kind,x,d:c.d+z,r:1.15,phase:random()*6.28,theme:level,dir:x<0?-1:1,...(defaults[kind]||{hazard:true}),...opt}
+  c.things.push(o);return o
+ }
+ if(level===1){
+  const moments=['fort','pins','balloons','fort','pins','balloons','fort','pins','balloons','fort'];
+  let index=0;
+  // Upgrade existing static block stacks instead of adding more obstacles.
+  for(const c of out)for(const o of c.things)if(o.kind==='tower'&&index<moments.length){
+   o.kind=moments[index++];o.r=o.kind==='fort'?1.65:o.kind==='pins'?1.45:1.30;o.knockable=true;
+  }
+ }else{
+  const seen=[0,0,0,0,0]
+  for(const c of out){
+   const i=seen[c.zone]++,side=(i+c.zone)%2?1:-1;c.things=[];c.banner=c.firstZone||i%7===0
+   if(c.final||c.k===0||c.firstZone)continue
+   // Each section: introduction, alternate encounter lanes, a rest, then a set piece.
+   if(i%6===0)continue
+   const kind=plans[level][c.zone][(i-1)%8],center=['island','crossing','snore','bottle','snack','crayon','clock','sweeper'].includes(kind)
+   let x=center?0:side*3.3
+   if(kind==='blockshot')x=side*5.9
+   put(c,kind,x,18)
+   if(kind==='island'){
+    const risk=side;put(c,'walker',risk*4.65,27,{laneSide:risk})
+    let q=c.pickups.find(q=>q.kind==='gift')
+    if(!q){const donor=out.filter(v=>v!==c&&Math.abs(v.k-c.k)<=2).find(v=>v.pickups.some(q=>q.kind==='gift'&&!q.risky));if(donor){q=donor.pickups.find(q=>q.kind==='gift'&&!q.risky);donor.pickups=donor.pickups.filter(v=>v!==q);c.pickups.push(q)}}
+    if(q){q.x=risk*4.6;q.d=c.d+31;q.risky=true;q.high=false;q.onRide=false}
+   }else if(['fort','pins','balloons'].includes(kind)&&i%2===0){
+    // The approaching baby physically knocks these toys over; debris slows,
+    // never damages, and the opposite passage remains open.
+    put(c,'crawler',x,14,{grab:c.zone>=2,personality:'mischief'})
+   }else if(i%5===3&&!['crossing','stomper','stamp','blockshot'].includes(kind)){
+    put(c,level===2?'stomper':level===3?'stamp':'clock',-side*3.1,29)
+   }
+   // Distinct memorable events, spaced out and not on top of other mechanics.
+   if(i===11&&level===3){c.things=[];put(c,'fort',-3.2,13);put(c,'blockshot',5.9,25)}
+   if(i===11&&level===4){c.things=[];put(c,'pillow',-3,10);put(c,'snore',0,24)}
+   if(i===11&&level===2){c.things=[];put(c,'crossing',0,12);put(c,'milk',3.2,26)}
+   // Keep recoveries visible and leave the central gift trail accessible.
+   for(const q of c.pickups)if(q.kind!=='clue'&&!q.risky){q.high=false;q.onRide=false;q.buried=false;
+    const hit=c.things.find(o=>Math.abs(o.d-q.d)<(o.depth||2)+2&&Math.abs(o.x-q.x)<o.r+1.4)
+    if(hit){q.d=c.d+5;q.x=hit.x>0?-4:4;q.high=false;q.onRide=false}
+   }
+  }
+ }
+ for(const c of out)for(const o of c.things){
+  o.theme=level;
+  if(o.kind==='crawler'||o.kind==='stomper'){
+   o.hunt=true;o.danger=c.zone;
+   o.personality=o.personality||['mischief','curious','tantrum','distracted'][(c.k+c.zone)%4]
+   if(o.kind==='crawler')o.grab=c.zone>0;
+  }
+ }
 }
 // Shared coordinate mapping keeps artwork, pickup locations, and player aligned.
 // The building determines the route. Straight rooms with short, smooth offsets
@@ -279,10 +353,12 @@ export function updateThreat(o,t,d,playerX,dt,distracted=false){
  const second=o.kind==='stomper'&&o.double&&ahead<1.4;const impactD=o.d+(second?5.0:o.double?-4.2:0),delta=impactD-d;
  if(second!==live.second){live.second=second;live.lock=false}
  if(!live.lock){live.aim=clamp(playerX-(o.kind==='stomper'?.72:0),-5.85,5.85);if(delta<(o.kind==='crawler'?7:9))live.lock=true}
- const rate=o.kind==='crawler'?5.4+o.danger*.48:6.1+o.danger*.40;
+ const curious=o.personality==='curious',tantrum=o.personality==='tantrum',distract=o.personality==='distracted'&&Math.sin(t*1.6+o.phase)>.60
+ if(distract&&!live.lock){live.aim=base.x;live.grabbing=false}
+ const rate=(o.kind==='crawler'?5.4+o.danger*.48:6.1+o.danger*.40)*(curious?.82:tantrum?1.12:1);
  const dx=clamp(live.aim-live.x,-rate*dt,rate*dt);live.x=clamp(live.x+dx,-6.15,6.15);
  live.angle=o.kind==='crawler'?Math.sign(live.aim-live.x||dx||1)*Math.PI/2:0;
- live.alert=ahead<32&&ahead>-7;live.grabbing=o.kind==='crawler'&&o.grab&&ahead<7&&ahead>-5;
+ live.alert=ahead<32&&ahead>-7;live.grabbing=!distract&&o.kind==='crawler'&&o.grab&&ahead<7&&ahead>-5;live.distracted=distract;
 }
 export function positionOf(o,t){let x=o.x,y=0,angle=0
  if(o.live&&o.hunt)return {x:o.live.x,y:0,angle:o.live.angle};
@@ -506,6 +582,18 @@ function tower(p,o){
  p.userData.blocks=blocks
 }
 
+function breakable(p,o){
+ const parts=[],add=(b,x,y,z)=>{b.position.set(x,y,z);parts.push({b,x,y,z})}
+ if(o.kind==='fort'){
+  for(let i=0;i<2;i++)for(let j=0;j<3;j++){const b=block(p,colors[(i+j)%5],0,0,0,1.02,'ABC'[j]);add(b,(j-1)*1.03,i*1.02,(i%2)*.08)}
+  const roof=group(p);mesh(roof,'cone',0xd6a0ca,0,.55,0,1.75,1.15,1.2);add(roof,0,2.1,0)
+ }else if(o.kind==='pins'){
+  for(let i=0;i<5;i++){const b=group(p);ball(b,0xffefd0,0,.56,0,.27,.57,.27);ball(b,0xffefd0,0,1.08,0,.20,.30,.20);cyl(b,0xdd829a,0,.85,0,.225,.13,.225);add(b,Math.sin(i*2.4)*.90,0,Math.cos(i*2.4)*.90)}
+ }else{
+  for(let i=0;i<5;i++){const b=group(p);ball(b,colors[i],0,.66,0,.46,.59,.44);tube(b,[[0,.12,0],[.05,-.12,.05],[0,-.65,0]],.018,0xb99a86);add(b,Math.sin(i*2.4)*.74,.88+(i%2)*.42,Math.cos(i*2.4)*.72)}
+ }
+ p.userData.breakParts=parts;contactShadow(p,0,0,3.4,3.5)
+}
 function babyFace(p,skin,hair,bib,variant){
  const hi=0xffe3c5,eye=0x382a38,iris=[0x80513d,0x567b8c,0x736451][variant%3];
  ball(p,skin,0,.02,0,.81,.77,.70);ball(p,skin,0,-.34,.28,.60,.40,.42)
@@ -561,7 +649,9 @@ function animateBaby(o,p,t,d,distracted){
  p.position.x=q.x;p.position.z=crawl?o.d:o.double?o.d-4.2+9.2*clamp((d-o.d+1.4)/4.8,0,1):(st?.impactD??o.d);p.rotation.y=crawl?q.angle*.54:0
  const tempo=t*(crawl?5.5:3)+o.phase;
  b.head.rotation.z=o.live?.grabbing?-.15+.06*Math.sin(tempo):.07*Math.sin(tempo);b.head.rotation.y=distracted?.56*Math.sin(t*3):crawl?.24*Math.sin(tempo*.5):.12*Math.sin(tempo);
- b.body.rotation.z=.06*Math.cos(tempo)
+ b.body.rotation.z=.06*Math.cos(tempo)+(o.personality==='tantrum'&&o.live?.alert ? .08*Math.sin(tempo*2):0)
+ if(o.live?.distracted)b.head.rotation.y=.75*Math.sin(t*2)
+ if(o.personality==='curious'&&o.live?.alert)b.head.rotation.z+=.14*Math.sin(tempo*.65)
  const blink=Math.max(.08,1-Math.max(0,1-Math.abs((t+o.phase)%4.1-3.8)*13));for(const e of b.eyes)e.scale.y=blink;
  for(const l of b.limbs){const f=Math.sin(tempo+l.side*Math.PI/2);l.arm.rotation.x=crawl?(o.live?.grabbing?-.72+f*.16:f*.48):-.16+f*.19;l.arm.rotation.z=distracted?l.side*.60:l.side*(o.live?.grabbing?.38:crawl?.12:.18);l.leg.rotation.x=crawl?-.25-f*.34:(l.side===1?-lift*.50:.04);
   if(crawl){l.arm.position.y=1.0+Math.max(0,f)*.14;l.leg.position.y=.62+Math.max(0,-f)*.13}else l.leg.position.y=.79+(l.side===1?lift*.66:0)
@@ -596,6 +686,16 @@ function draftThing(p,o){
 function encounterModel(p,o){
  const col=colors[Math.floor(o.phase*10)%5],cream=0xffdfaa,wood=0xd29d74;
  if(o.kind==='island'){
+  if(o.theme>1){
+   const theme=o.theme,col2=[0,0,0xe7a96e,0x88c4b2,0xb3a0d1][theme];
+   round(p,col2,0,.52,0,3.70,1.04,6.60);round(p,0xffe4b5,0,1.13,0,3.88,.23,6.72)
+   for(let j=0;j<3;j++){const z=(j-1)*1.9;
+    if(theme===2){cyl(p,0xe2d7c5,0,1.29,z,1.0,.16,.78);fruit(p,0xef997c,.26,1.47,z,.34);fruit(p,0xf4cb73,-.48,1.47,z+.2,.30);bottleProp(p,.88,1.24,z+.45,0xb0d3c4,.86)}
+    else if(theme===3){round(p,0xfff1cc,0,1.27,z,2.8,.035,1.25);for(let i=0;i<4;i++){const a=round(p,colors[i],(i-1.5)*.50,1.38,z,.20,.20,.90);a.rotation.y=.12*(i-1)}}
+    else{const a=miniPal(p,0,z,colors[(j+2)%5],j%2);a.rotation.x=-Math.PI/2;a.position.y=1.35;a.scale.setScalar(.68);round(p,0xcdbbe6,0,1.47,z+.46,2.5,.23,.7).material=rugMaterial(0xcdbbe6)}
+   }
+   contactShadow(p,0,0,4.2,7.0);batch(p);return
+  }
   // Low padded reading/play table; two clear passages either side.
   round(p,0x9f84b7,0,.43,0,3.70,.86,6.60);round(p,col,0,.92,0,3.85,.30,6.75);
   for(const z of [-2.6,2.6]){round(p,cream,0,1.20,z,3.42,.30,.70);for(const x of [-1.25,1.25])ball(p,col,x,1.48,z,.26,.23,.26)}
@@ -650,6 +750,7 @@ function buildThing(g,o){const p=group(g,o.x,0,o.d)
  else if(o.kind==='crossing')trainConvoy(p)
  else if(o.kind==='duck')duck(p,o.hazard?0xf6a2af:0xffce77)
  else if(o.kind==='tower')tower(p,o)
+ else if(['fort','pins','balloons'].includes(o.kind))breakable(p,o)
  else if(o.kind==='crawler'||o.kind==='stomper'){babyModel(p,o,o.kind==='crawler');p.userData.baby.model.scale.setScalar(2)}
  else if(['milk','paint','snore','stamp','bottle','snack','crayon','clock'].includes(o.kind))draftThing(p,o)
  else if(o.kind==='roller'){const b=group(p,0,1.08,0);ball(b,0xf7b4b0,0,0,0,1.08,1.08,1.08);for(let j=0;j<3;j++){const q=mesh(b,'torus',colors[(j+1)%5],0,0,0,1.02,1.02,1.02);q.rotation.y=j*Math.PI/3}p.userData.roller=b;contactShadow(p,0,0,2.8,2.8)}
@@ -679,13 +780,13 @@ export function animateThing(o,p,t,playerX,d,hitAt,bounceAt,distracted=false){
   }
   const diveNew=o.lively&&live?.diveAt!==undefined&&t-live.diveAt<.24;
   const jumpNew=o.lively&&live?.jumpAt!==undefined&&t-live.jumpAt<.27;
-  const rate=o.lively?Math.max(2,Math.ceil(dt*100)):1;
+  const rate=o.lively?Math.max(1,Math.ceil(dt*52)):1;
  
   for(const {inst,fore,entries} of p.userData.pitBalls){let visibleFront=0;entries.forEach((e,i)=>{
    const gap=Math.hypot(e.x-playerX,o.d+e.z-d)
    if(t<prev){e.x=e.homeX??e.x;e.z=e.homeZ??e.z;e.active=e.escaped=false;e.vx=e.vy=e.vz=0;e.y=e.homeY??e.r*.58+.12}
    if(e.homeX===undefined){e.homeX=e.x;e.homeZ=e.z;e.homeY=e.y}
-   if(o.lively&&!e.active&&!e.escaped&&dt>0&&diveNew&&dived<7&&Math.hypot(e.x-o.diveX,o.d+e.z-o.diveD)<4.1){dived++;e.active=true;e.vx=(e.x-o.diveX)*2.1;e.vz=(o.d+e.z-o.diveD)*1.65;e.vy=3.5+Math.abs(Math.sin(e.phase))*3.5}
+   if(o.lively&&!e.active&&!e.escaped&&dt>0&&diveNew&&dived<4&&Math.hypot(e.x-o.diveX,o.d+e.z-o.diveD)<4.1){dived++;e.active=true;e.vx=(e.x-o.diveX)*2.1;e.vz=(o.d+e.z-o.diveD)*1.65;e.vy=3.5+Math.abs(Math.sin(e.phase))*3.5}
    else if(inside&&!e.active&&!e.escaped&&gap<(jumpNew?2.9:o.lively?2.25:1.7)&&launched<rate&&dt>0&&(o.lively||t-(p.userData.lastLaunch??-10)>.12)){
     launched++;p.userData.lastLaunch=t;e.active=true;const direction=Math.sign(e.x||playerX||1)
     e.vx=direction*(2.1+Math.abs(Math.sin(e.phase))*(o.lively?3.1:1.5));e.vy=(jumpNew?4.5:1.8)+Math.abs(Math.cos(e.phase))*(o.lively?3.0:1.8);e.vz=(e.z+o.d-d)*.8+1
@@ -711,6 +812,12 @@ export function animateThing(o,p,t,playerX,d,hitAt,bounceAt,distracted=false){
  if(o.kind==='sweeper'){p.userData.arm.rotation.y=positionOf(o,t).angle;return}
  if(o.kind==='crossing'){const q=positionOf(o,t),v=p.userData.vehicle;v.position.x=q.x;v.rotation.y=q.angle;return}
  if(o.kind==='bumper'||o.kind==='pillow'){const u=bounceAt===undefined?10:t-bounceAt;p.userData.bounceBall.scale.set(1+.16*Math.exp(-u*5),1-.30*Math.exp(-u*5)*Math.cos(u*18),1+.16*Math.exp(-u*5));return}
+ if(p.userData.breakParts){
+  const u=hitAt===undefined?0:clamp(t-hitAt,0,1.35)
+  for(let i=0;i<p.userData.breakParts.length;i++){const a=p.userData.breakParts[i],dir=i%2?1:-1;a.b.visible=o.kind!=='balloons'||hitAt===undefined||u<.22
+   a.b.position.set(a.x+dir*u*(.55+i*.23),Math.max(0,a.y+u*.8-u*u*2.7),a.z+u*(.4+i*.28));a.b.rotation.set(u*1.8*dir,u*.55,u*1.05*dir);a.b.scale.setScalar(o.kind==='balloons'&&hitAt!==undefined?Math.max(.05,1-u*4):1)
+  }return
+ }
  if(o.kind==='tower'&&hitAt!==undefined){let u=Math.min(1.4,t-hitAt);for(let i=0;i<p.userData.blocks.length;i++){const a=p.userData.blocks[i];a.b.position.set(a.x+(i%2?1:-1)*u*(1.1+i*.4),Math.max(0,a.y-(2.8+i*.30)*u*u),a.z+u*(.5+i*.45));a.b.rotation.set(u*(i+1)*.8,(i%2?1:-1)*.13+u*.6,u*(i%2?1:-1)*1.8)}return}
  if(o.kind==='duck'){const q=positionOf(o,t);p.position.set(q.x,q.y,o.d);p.rotation.y=q.angle;p.rotation.z=.10*Math.sin(t*9+o.phase);p.userData.key.rotation.z=t*3;if(hitAt!==undefined){const u=Math.min(1,t-hitAt);p.position.x=q.x+Math.sign(q.x||1)*u*3;p.rotation.z=u*2}}
 }
@@ -1163,14 +1270,21 @@ function bayFit(p,side,z0,z1,inner=8.50,outer=12.73){
  const shadow=contactShadow(parent,cx,cz,Math.min(outer-inner,span.x*scale+.32),Math.min(z1-z0,span.z*scale+.34));shadow.position.y=.194;
  return p
 }
-function wallBay(g,side,z0,z1,zone){
+let lightPools=new Map()
+function softLight(g,x,z,level){
+ let material=lightPools.get(level)
+ if(!material){const canvas=document.createElement('canvas');canvas.width=canvas.height=96;const ctx=canvas.getContext('2d'),a=ctx.createRadialGradient(48,48,1,48,48,47);a.addColorStop(0,level===4?'rgba(230,214,255,.36)':'rgba(255,236,173,.42)');a.addColorStop(1,'rgba(255,230,180,0)');ctx.fillStyle=a;ctx.fillRect(0,0,96,96);const tex=new T.CanvasTexture(canvas);material=new T.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});lightPools.set(level,material)}
+ const m=new T.Mesh(new T.PlaneGeometry(6.5,5.4),material);m.rotation.x=-Math.PI/2;m.position.set(x,.107,z);g.add(m)
+}
+function wallBay(g,side,z0,z1,zone,level=1){
  const z=(z0+z1)/2,len=z1-z0,wood=0xbf815c,cream=0xffd4a1,col=[0xe6a8a0,0xb99bd7,0x86bebd,0xdaba83,0xa99bc4][zone];
  // Raised padded playroom floor and real boundary trim; every surface is attached.
  let p=round(g,[0xf3cf9c,0xdcc6ee,0xb1e0d4,0xf4d5a2,0xd4c1e5][zone],side*10.65,.095,z,4.92,.16,len-.30);p.material=rugMaterial([0xf3cf9c,0xdcc6ee,0xb1e0d4,0xf4d5a2,0xd4c1e5][zone]);
  round(g,0xf4d7b8,side*13.11,2.15,z,.40,4.3,len);round(g,col,side*12.86,.98,z,.16,1.90,len);round(g,cream,side*12.78,1.98,z,.16,.17,len);round(g,wood,side*12.80,.20,z,.21,.39,len);round(g,cream,side*13.11,4.25,z,.64,.18,len);
  // Window faces are inset into the longitudinal wall; the frame is actually attached.
+ softLight(g,side*6.7,z,level);
  const win=group(g,side*12.82,2.91,z);win.rotation.y=-side*Math.PI/2;
- round(win,wood,0,0,0,4.7,2.04,.15);round(win,0x9bc4d7,0,0,.10,4.35,1.72,.10);round(win,0xffeacc,0,0,.18,.11,1.73,.10);round(win,0xffeacc,0,0,.18,4.34,.10,.10);round(win,cream,0,-1.04,.19,4.86,.19,.50);
+ round(win,wood,0,0,0,4.7,2.04,.15);round(win,level===4?0x555780:0x9bc4d7,0,0,.10,4.35,1.72,.10);round(win,0xffeacc,0,0,.18,.11,1.73,.10);round(win,0xffeacc,0,0,.18,4.34,.10,.10);round(win,cream,0,-1.04,.19,4.86,.19,.50);
  for(const a of [-1,1]){round(win,colors[(zone+1)%5],a*2.09,.15,.21,.48,1.74,.13);for(let j=0;j<3;j++)round(win,col,a*2.09+(j-1)*.11,.15,.28,.035,1.65,.055)}
  
  round(g,wood,side*8.18,.14,z,.30,.28,len);round(g,cream,side*8.18,.31,z,.34,.10,len);
@@ -1261,7 +1375,57 @@ function playBayModel(g,side,z0,z1,zone,kind,k,actors){
  }else{for(let j=0;j<3;j++)napBed(p,0,(j-1)*4.2,side,k+j)}
  bayFit(p,side,z0+.65,z1-.65);return p
 }
-function playgroundSet(g,decor,k,zone,actors,mobiles){
+const wingPlans={
+ 2:[['breakfast','foodShelf','dining','wash'],['bottlePrep','highchairs','foodShelf','bottlePrep'],['bakery','dining','foodShelf','bakery'],['dining','serving','highchairs','serving'],['wash','storageFood','serving','wash']],
+ 3:[['crayonDesk','gallery','art','craftShelf'],['paintDesk','wash','paintDesk','gallery'],['craftShelf','craftDesk','gallery','craftDesk'],['printDesk','dryRack','printDesk','art'],['gallery','dryRack','craftDesk','gallery']],
+ 4:[['nap','reading','nursery','nightstand'],['nursery','nightstand','nursery','nap'],['moonNook','nap','books','moonNook'],['nap','nursery','nightstand','reading'],['moonNook','nightstand','nursery','nap']]
+}
+const wingLabels={breakfast:'BREAKFAST CLUB',foodShelf:'SNACK CUPBOARD',dining:'LITTLE TABLES',wash:'WASH UP',bottlePrep:'BOTTLE BAR',highchairs:'HIGH CHAIRS',bakery:'COOKIE KITCHEN',serving:'LUNCH LINE',storageFood:'CLEAN-UP',crayonDesk:'CRAYON CORNER',gallery:'ART GALLERY',craftShelf:'SUPPLY CUPBOARD',paintDesk:'FINGER PAINT',craftDesk:'GLITTER GARDEN',printDesk:'STAMP STUDIO',dryRack:'DRYING RACK',nightstand:'NIGHT LIGHTS',moonNook:'DREAM NOOK'}
+function themedBay(g,side,z0,z1,zone,use,k,level,actors){
+ const p=group(g),cream=0xffe4bb,wood=0xcd9c78,col=colors[(zone+k)%5]
+ if(['breakfast','dining','highchairs'].includes(use)){
+  for(let j=0;j<2;j++){const a=group(p,0,0,(j-.5)*7);a.rotation.y=-side*.50;
+   if(use==='highchairs'){for(const x of [-.68,.68])for(const z of [-.68,.68])round(a,wood,x,.93,z,.20,1.86,.20);round(a,col,0,1.77,0,1.70,.29,1.47);round(a,col,0,2.37,-.58,1.62,1.10,.25);round(a,cream,0,2.19,.45,1.84,.18,1.15);const child=miniPal(a,0,-.10,0xf2ad9b,0);child.position.y=1.88;child.scale.setScalar(.63);child.userData.roomActor='chair'}
+   else{table(a,0,0,side,zone);for(const x of [-.65,.65]){cyl(a,0xfff0d3,x,1.49,.15,.46,.09,.46);fruit(a,j%2?0xefad65:0xe58e87,x,1.60,.15,.23)}bottleProp(a,0,1.52,-.38,0xa2cabe,.66)}
+  }
+ }else if(['foodShelf','storageFood','craftShelf'].includes(use)){
+  for(let j=0;j<2;j++){const a=group(p,0,0,(j-.5)*7);a.rotation.y=-side*.62;round(a,wood,0,1.60,-.83,3.6,3.2,.25);round(a,cream,0,.19,0,3.65,.36,1.7);round(a,col,0,3.16,0,3.75,.19,1.78);for(const x of [-1.7,1.7])round(a,wood,x,1.6,0,.20,3.2,1.7)
+   for(let row=0;row<3;row++){const y=.50+row*.93;round(a,cream,0,y,0,3.38,.11,1.61);for(let i=0;i<4;i++){const x=(i-1.5)*.78,c=colors[(i+row+zone)%5];
+    if(use==='foodShelf'){if(row===0)fruit(a,c,x,y+.32,.21,.31);else bottleProp(a,x,y+.08,.12,c,.64)}
+    else if(use==='craftShelf'){round(a,c,x,y+.29,0,.64,.47,.89);round(a,cream,x,y+.34,.46,.29,.16,.035);if(row===2)for(let j=0;j<3;j++)round(a,colors[(i+j)%5],x+(j-1)*.12,y+.69,.05,.10,.53,.10)}
+    else{round(a,c,x,y+.26,0,.68,.43,.87);round(a,cream,x,y+.49,0,.72,.10,.91)}
+   }}
+  }
+ }else if(['wash','bottlePrep','bakery','serving'].includes(use)){
+  for(let j=0;j<2;j++){const a=group(p,0,0,(j-.5)*6.5);a.rotation.y=-side*.52;round(a,col,0,.75,0,3.70,1.50,2.15);round(a,cream,0,1.51,0,3.88,.22,2.34);
+   for(let i=0;i<3;i++){round(a,wood,(i-1)*1.13,.73,1.10,1.02,1.25,.12);ball(a,cream,(i-1)*1.13,.76,1.18,.09,.09,.08)}
+   if(use==='wash'){round(a,0x93b9bc,0,1.63,0,2.06,.11,1.26);round(a,0x678e96,0,1.69,0,1.66,.04,.91);tube(a,[[.43,1.66,-.74],[.43,2.22,-.74],[.43,2.33,-.35],[.43,2.13,-.11]],.065,0xc2cbd0);bottleProp(a,-1.18,1.62,.1,0xe8b1cb,.72)}
+   else if(use==='bakery'){round(a,0xdb967a,0,2.31,-.23,2.8,1.48,1.56);round(a,0x865e6e,0,2.31,.61,2.26,.95,.08);for(let i=0;i<3;i++)ball(a,0xe2ab72,(i-1)*.61,2.15,.67,.25,.11,.05);round(a,cream,0,2.81,.71,1.98,.10,.13)}
+   else{for(let i=0;i<4;i++){const x=(i-1.5)*.77;if(use==='bottlePrep')bottleProp(a,x,1.63,0,colors[(i+zone)%5],1);else{cyl(a,0xf0ddbd,x,1.65,0,.35,.12,.40);fruit(a,0xecaa71,x,1.91,0,.26)}}}
+  }
+ }else if(['crayonDesk','paintDesk','craftDesk','printDesk'].includes(use)){
+  for(let j=0;j<2;j++){const a=group(p,0,0,(j-.5)*7);a.rotation.y=-side*.55;round(a,wood,0,.66,0,3.62,1.32,2.22);round(a,cream,0,1.35,0,3.80,.18,2.40);round(a,0xfff4d8,0,1.47,.22,2.65,.035,1.21);
+   for(let i=0;i<5;i++){const x=(i-2)*.51,c=colors[(i+zone)%5];
+    if(use==='paintDesk'){cyl(a,c,x,1.66,-.67,.23,.37,.23);ball(a,c,x,1.49,.22,.19,.023,.22)}
+    else if(use==='printDesk'){round(a,c,x,1.61,-.60,.41,.27,.45);cyl(a,wood,x,1.89,-.60,.10,.33,.10);ball(a,cream,x,2.07,-.60,.17,.12,.17);round(a,c,x,1.49,.27,.23,.024,.24)}
+    else if(use==='craftDesk'){ball(a,c,x,1.70,-.52,.25,.24,.26);for(let m=0;m<2;m++)round(a,c,x,1.50,.20+m*.27,.37,.02,.18)}
+    else {const cr=round(a,c,x,1.54,-.34,.13,.13,.75);cr.rotation.y=.3*Math.sin(i);mesh(a,'cone',c,x,1.55,.15,.12,.22,.12,Math.PI/2)}
+   }
+   const chair=group(a,.3,0,1.75);round(chair,col,0,.54,0,1.10,.20,1.08);round(chair,col,0,1.06,.46,1.10,.94,.20);for(const x of [-.42,.42])for(const z of [-.42,.42])round(chair,wood,x,.26,z,.11,.52,.11)
+  }
+ }else if(['gallery','dryRack'].includes(use)){
+  for(let j=0;j<3;j++){const a=group(p,0,0,(j-1)*4.6);a.rotation.y=-side*.75;for(const x of [-1.45,1.45])round(a,wood,x,1.63,0,.15,3.26,.22);round(a,cream,0,3.18,0,3.08,.16,.23);round(a,wood,0,.28,0,3.08,.18,.22);
+   for(let row=0;row<2;row++){const y=1.0+row*1.24;round(a,0xfff0cf,0,y,0,2.64,1.03,.09);for(let i=0;i<5;i++){const x=(i-2)*.39;ball(a,colors[(i+j+row)%5],x,y+.16*Math.sin(i*2),.06,.15,.23,.02)}}
+  }
+ }else if(use==='nightstand'||use==='moonNook'){
+  for(let j=0;j<2;j++){const a=group(p,0,0,(j-.5)*7);a.rotation.y=-side*.55;
+   if(use==='nightstand'){round(a,0xae9ac7,0,.63,0,2.68,1.26,2.03);round(a,0xe9d1d7,0,1.31,0,2.84,.18,2.20);for(let i=0;i<2;i++){round(a,0xcab8df,0,.41+i*.45,1.02,2.25,.37,.075);ball(a,cream,0,.41+i*.45,1.07,.12,.085,.07)}const b=miniPal(a,-.55,-.25,col,1);b.position.y=1.41;b.scale.setScalar(.54);b.userData.roomActor='sleep';moonLamp(a,1.62,.10,side)}
+   else{napBed(a,0,0,side,k+j);moonLamp(a,1.85,-1.35,side);cloud(a,0,2.97,-1.54,.85,0xd8ccea)}
+  }
+ }
+ return bayFit(p,side,z0+.65,z1-.65)
+}
+function playgroundSet(g,decor,k,zone,actors,mobiles,level=1){
  // Interior room schedule: fixed use-based layouts, no per-object random placement.
  const plans=[
   [['reception','nursery','cubby','art'],['nursery','art','reading','books'],['cubby','art','nursery','rockers'],['reading','books','art','toys'],['art','rockers','cubby','nursery'],['books','reading','toys','art']],
@@ -1269,16 +1433,21 @@ function playgroundSet(g,decor,k,zone,actors,mobiles){
   [['lagoon','bins','table','lagoon'],['bins','lagoon','reading','table'],['lagoon','reading','bins','lagoon'],['table','bins','lagoon','reading']],
   [['train','toys','table','train'],['train','books','toys','train'],['books','train','train','table'],['table','train','toys','books']],
   [['theatre','books','reading','nursery'],['reading','theatre','nap','books'],['nursery','reading','theatre','nap'],['theatre','reading','books','nursery']]
- ],plan=plans[zone][(k-(zone*18)+plans[zone].length*20)%plans[zone].length];
- const labels={reception:'CHECK IN',cubby:'CUBBIES',reading:'READING NOOK',table:'ACTIVITY ROOM',books:'BOOKS',toys:'TOY ROOM',castle:'CLOUD CASTLE',lagoon:'BALL PLAY',bins:'STORAGE',train:'TRAIN ROOM',theatre:'STORY TIME',nap:'NAP ROOM',nursery:'NURSERY',art:'ART ROOM',rockers:'ROCKING HORSES'};
+ ],plan=level===1?plans[zone][(k-(zone*18)+plans[zone].length*20)%plans[zone].length]:wingPlans[level][zone].map((use,i)=>wingPlans[level][zone][(i+Math.floor(k/3))%4]);
+ const labels={...wingLabels,reception:'CHECK IN',cubby:'CUBBIES',reading:'READING NOOK',table:'ACTIVITY ROOM',books:'BOOKS',toys:'TOY ROOM',castle:'CLOUD CASTLE',lagoon:'BALL PLAY',bins:'STORAGE',train:'TRAIN ROOM',theatre:'STORY TIME',nap:'NAP ROOM',nursery:'NURSERY',art:'ART ROOM',rockers:'ROCKING HORSES'};
  for(const side of [-1,1]){
   for(let bay=0;bay<2;bay++){
-   const z0=bay*18,z1=z0+18,use=plan[(side<0?0:2)+bay];wallBay(decor,side,z0,z1,zone);
-   const roomColor={reception:0xeab38e,cubby:0xf1d4a5,reading:0xd7b8dd,table:0xc2dacc,books:0xeacaa6,toys:0xffdc9d,castle:0xd4bce9,lagoon:0x9cdad1,bins:0xcce2cc,train:0xf2d2a7,theatre:0xe5b4cf,nap:0xbeb0df,nursery:0xf1c9bc,art:0xf0c6a2,rockers:0xecc0d4}[use];
+   const z0=bay*18,z1=z0+18,use=plan[(side<0?0:2)+bay];wallBay(decor,side,z0,z1,zone,level);
+   const roomColor={reception:0xeab38e,cubby:0xf1d4a5,reading:0xd7b8dd,table:0xc2dacc,books:0xeacaa6,toys:0xffdc9d,castle:0xd4bce9,lagoon:0x9cdad1,bins:0xcce2cc,train:0xf2d2a7,theatre:0xe5b4cf,nap:0xbeb0df,nursery:0xf1c9bc,art:0xf0c6a2,rockers:0xecc0d4}[use]??([0,0,0xf2d7ac,0xd7e5d6,0xbdb0d9][level]);
    const carpet=round(decor,roomColor,side*10.62,.19,(z0+z1)/2,4.40,.07,16.6);carpet.material=rugMaterial(roomColor);
    for(const x of [side*8.61,side*12.62])for(let j=0;j<9;j++)round(decor,0xffefc9,x,.235,z0+1.3+j*1.9,.065,.025,.56)
  
    if(['cubby','books','toys','bins'].includes(use))builtIn(decor,side,z0,z1,zone,use);
+   else if(wingLabels[use]){
+    const bayModel=themedBay(decor,side,z0,z1,zone,use,k,level,actors),living=[]
+    bayModel.traverse(o=>{if(o.userData.roomActor)living.push(o)})
+    g.updateMatrixWorld(true);for(const a of living){g.attach(a);actors.push({p:a,z:a.position.z,baseY:a.position.y,phase:k+bay,kind:a.userData.roomActor})}
+   }
    else {const bayModel=playBayModel(decor,side,z0,z1,zone,use,k,actors);
     // Detach interactive decor from static batch, retaining local world transform.
     if(use==='rockers'||use==='train'||use==='nursery'){
@@ -1286,10 +1455,13 @@ function playgroundSet(g,decor,k,zone,actors,mobiles){
      for(const a of inner){if(use==='nursery')continue;const localZ=a.position.z;bayModel.updateMatrixWorld(true);g.updateMatrixWorld(true);g.attach(a);const baseY=a.position.y,baseZ=a.position.z;actors.push({p:a,z:baseZ,baseY,phase:localZ+k,kind:use==='rockers'?'rocker':'railToy'})}
     }
    }
-   if(use==='nursery'||use==='castle'){const a=mobile(g,side*11.7,z0+3.5,zone);mobiles.push(a)}
+   if(use==='nursery'||use==='castle'||use==='moonNook'||use==='nightstand'){const a=mobile(g,side*11.7,z0+3.5,zone);mobiles.push(a)}
    if(use==='art'||use==='reading'){const wall=group(decor,side*10.85,1.96,z1-.32);round(wall,0xe3a878,0,0,0,2.16,1.39,.16);round(wall,0xfff0d0,0,0,.10,1.98,1.20,.055);for(let j=0;j<5;j++){const x=(j-2)*.30;ball(wall,colors[(j+k)%5],x,.08*Math.sin(j),.145,.19,.25,.025)}}
    if(use==='reception'){const notice=group(decor,side*10.85,2.31,z1-.38);round(notice,0xc38a69,0,0,0,2.70,2.0,.22);round(notice,0xffe3ad,0,0,.13,2.49,1.79,.05);sign(notice,'PICK-UP  •  2016',0,.62,.19,2.10,.34);for(let j=0;j<3;j++){round(notice,0xfff1d9,(j-1)*.70,-.21,.18,.54,.80,.045);ball(notice,0xd0a5ad,(j-1)*.70,-.19,.215,.16,.20,.025)}}
  
+   if(k%11===3&&bay===1&&side===-1){const wall=group(decor,side*10.85,2.32,z1-.37);round(wall,0xa87c71,0,0,0,2.12,1.55,.15);round(wall,0xfff1d4,0,0,.10,1.93,1.37,.045);sign(wall,level===4?'PLEASE DO NOT WAKE':level===3?'WHO DREW THIS?':level===2?'LUNCH BOX • UNCLAIMED':'HAVE YOU SEEN ME?',0,.45,.16,1.81,.28);
+    const face=group(wall,0,-.15,.17);ball(face,0xc58fa4,0,0,0,.30,.29,.025);for(const x of [-.19,.19])ball(face,0xc58fa4,x,.29,0,.12,.23,.025);for(const x of [-.11,.11])ball(face,0x6f4a6d,x,.02,.03,.04,.046,.013)
+   }
    // A real room plaque mounted to the wing wall, no gameplay announcements.
    sign(decor,labels[use],side*11.23,1.58,z1-.02,3.03,.67,0,'#fff0cf');
   }
@@ -1351,8 +1523,7 @@ export function buildChunk(scene,data){
  const level=data.level||1
  box(decor,level===4?0x655c87:0xd6ac8c,0,-.15,18,27,.30,36)
  worldFloor(decor,level,zone,k)
- if(level!==1)richWalls(decor,k,zone,level)
- if(level===1)playgroundSet(g,decor,k,zone,actors,mobiles);else featureRooms(g,decor,k,zone,level,actors,mobiles)
+ playgroundSet(g,decor,k,zone,actors,mobiles,level)
  if(k===0){box(decor,0xe8c5a4,0,-.12,-10,27,.25,20);worldFloor(decor,level,zone,k,-10,20);for(const side of [-1,1]){if(level===1){wallBay(decor,side,-20,0,zone);builtIn(decor,side,-19,-1,zone,'toys')}else box(decor,walls[zone],side*12.65,1.85,-10,.50,3.7,20)}}
  const overhead=group(g);if(data.firstZone)entryArch(overhead,zone,k,level)
  if(level===1&&roomJogs.some(([at])=>at===k)&&!data.firstZone){
