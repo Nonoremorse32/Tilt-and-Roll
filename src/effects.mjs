@@ -81,7 +81,12 @@ export function effects(cells,record=()=>{}){
   }
   c.restore()
  }
- return {step,tear,draw,close,sweep(x,y){
+ function drawProjected(c,project,dist,unit){
+  c.save()
+  for(const f of spray){const [x,y]=project(f.x,f.z,dist-f.y),r=f.r*unit;c.fillStyle=f.cotton?'#fff4e5':'#d60923';c.beginPath();c.ellipse(x,y,r*1.45,r,f.angle,0,7);c.fill()}
+  c.restore()
+ }
+ return {step,tear,draw,drawProjected,close,sweep(x,y){
   marks=marks.filter(f=>Math.hypot(f.x-x,f.y-y)>1.38)
   spray=spray.filter(f=>!f.cotton||Math.hypot(f.x-x,f.y-y-f.z*.42)>1.58)
  },final(r){

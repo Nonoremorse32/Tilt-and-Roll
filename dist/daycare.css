@@ -10,3 +10,6 @@ header{background:#64536f;box-shadow:0 4px 0 #d49caf}#status span{background:#61
 
 /* Stable plush canvas and nonintrusive feedback. */
 #plush{opacity:1!important;visibility:visible!important}#clueNotes{font-size:12px;font-style:italic;color:#795a82}header small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:53vw}
+
+
+#resultPal{width:auto;height:auto;max-width:100%;max-height:34dvh;border-radius:8px;box-shadow:0 4px 12px #76547744}#status{gap:4px;flex-wrap:wrap}#status span{padding:6px 8px;font-size:12px}#status [hidden]{display:none}

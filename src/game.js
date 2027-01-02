@@ -271,7 +271,7 @@ function select(fresh){
 function finish(won){
  if(done)return
  done=true
- if(won){capture('FINISH LINE');victoryAt=performance.now();$('winPlush').hidden=false;}else{capture(character(id)[6]);memories.push(photos.death())}
+ if(won){capture('FINISH LINE');victoryAt=performance.now();$('winPlush').hidden=false;}else{const body=puppet.bodies[1],pos=body.getPosition();(map.headRemains??=[]).push({x:pos.x/width,d:dist-pos.y,angle:body.getAngle(),type:puppet.types[1]??id,pal:id});capture(character(id)[6]);memories.push(photos.death())}
  $('jump').hidden=true;$('reset').hidden=true;$('restart').hidden=true
  const more=!won&&map.available().length
  window.plushAudio.result(won,more)
@@ -885,6 +885,7 @@ function paint(){
  if(!map.chase?.ending){
  fx.draw(c,w,cy,unit,false);
  c.save();c.translate(w/2,cy);c.scale(unit,unit);loot.draw(c,clock);c.restore()
+ for(const q of map.headRemains||[]){const y=cy+(q.d-dist)*unit;if(y<-3*unit||y>h+3*unit)continue;c.save();c.translate(w/2+q.x*width*unit,y);c.scale(unit,unit);c.rotate(-q.angle);if(plushPart(c,1,q.type))face(c,character(q.pal)[4],0,0,0,4,0,{},q.pal);else if(q.type>=13)model(c,1,q.type);else{c.fillStyle=fabrics[q.type][1];c.beginPath();c.ellipse(0,-.7,1.25,1.1,0,0,7);c.fill()}c.restore()}
  if(shopping&&map.secretRoute&&!map.secretRoute.taken){const route=map.secretRoute,path=carnival?(d,w)=>carnivalPath(d,w,map.level):null;drawSecret(c,route,w,h,cy,dist,unit,width,path,carnival);if(route.entered){const d=route.d+10,y=cy+(d-dist)*unit;if(y>-2*unit&&y<h+2*unit)present(c,w/2+secretLane(route,d,width,path)*unit,y,unit*.9,route.reward==='gift'?1:0,clock)}}
  if(shopping)for(const g of map.gifts){
   const y=cy+(g.d-dist)*unit

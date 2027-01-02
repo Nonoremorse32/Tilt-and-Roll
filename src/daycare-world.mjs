@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
+import {addRunPickups} from './run-pickups.mjs'
 import {nurseryAisleSurface} from './shop-art.mjs'
 export const WIDTH=16,LENGTH=1008,CHUNK=36
 export const rooms=['Little Sprouts • Welcome','Cloud Castle','Bubble Lagoon','Choo-Choo Junction','Sleepytime Theatre']
@@ -221,6 +222,13 @@ export function createLevelCourse(level=1,seed=1731){
   }
  }
 
+ // Same temporary mystery packages and recovery pickups as Missions 1–2.
+ const existing=out.flatMap(c=>c.pickups).map(q=>({...q,x:q.x/WIDTH}))
+ const hazards=out.flatMap(c=>c.things).flatMap(o=>Array.from({length:Math.max(1,Math.ceil((o.depth||1)*2/3))},(_,i)=>({x:o.x/WIDTH,d:o.d-(o.depth||1)+i*3,drift:Math.min(.28,(o.r||1)/WIDTH)})))
+ const recovery={finish:n*CHUNK,items:existing.slice(),blades:hazards}
+ addRunPickups(recovery,rng(seed+level*89))
+ for(const [i,q] of recovery.items.slice(existing.length).entries())out[Math.floor(q.d/CHUNK)].pickups.push({...q,id:'shared-health-'+level+'-'+i,kind:'heart',x:q.x*WIDTH})
+ for(const [i,q] of recovery.tempPackages.entries())out[Math.floor(q.d/CHUNK)].pickups.push({...q,id:'shared-power-'+level+'-'+i,kind:'power',x:q.x*WIDTH})
  return out
 }
 // Shared coordinate mapping keeps artwork, pickup locations, and player aligned.
@@ -707,7 +715,8 @@ export function animateThing(o,p,t,playerX,d,hitAt,bounceAt,distracted=false){
  if(o.kind==='duck'){const q=positionOf(o,t);p.position.set(q.x,q.y,o.d);p.rotation.y=q.angle;p.rotation.z=.10*Math.sin(t*9+o.phase);p.userData.key.rotation.z=t*3;if(hitAt!==undefined){const u=Math.min(1,t-hitAt);p.position.x=q.x+Math.sign(q.x||1)*u*3;p.rotation.z=u*2}}
 }
 function pickup(g,q){const p=group(g,q.x,q.high?2.6:.6,q.d)
- if(q.kind==='gift'){round(p,0xe05b81,0,.65,0,1.65,1.30,1.65);round(p,0xf58aa9,0,1.34,0,1.83,.29,1.83);round(p,0xffd573,0,.72,0,.32,1.5,1.85);round(p,0xffd573,0,.72,0,1.85,1.5,.32);for(const s of [-1,1]){const a=mesh(p,'torus',0xffe8a3,s*.36,1.71,0,.43,.31,.27);a.rotation.z=s*.30;round(p,0xf8bb61,s*.32,1.46,.28,.29,.07,.57)}ball(p,0xffe8a3,0,1.65,0,.18,.19,.17);const glow=mesh(p,'torus',0xffe5a4,0,-.38,0,1.14,1.14,.24);glow.rotation.x=Math.PI/2;glow.material=new T.MeshBasicMaterial({color:0xffe5a4,transparent:true,opacity:.65,depthWrite:false})}
+ if(q.kind==='power'){round(p,0x9873d2,0,.65,0,1.65,1.30,1.65);round(p,0xd9b9f5,0,1.34,0,1.83,.29,1.83);round(p,0xffd573,0,.72,0,.32,1.5,1.85);round(p,0xffd573,0,.72,0,1.85,1.5,.32);for(const side of [-1,1]){const a=mesh(p,'torus',0xffe8a3,side*.36,1.71,0,.43,.31,.27);a.rotation.z=side*.30}sign(p,'⚡',0,.78,.87,1.1,1.0);const glow=mesh(p,'torus',0xcbe0ff,0,-.38,0,1.25,1.25,.22);glow.rotation.x=Math.PI/2}
+ else if(q.kind==='gift'){round(p,0xe05b81,0,.65,0,1.65,1.30,1.65);round(p,0xf58aa9,0,1.34,0,1.83,.29,1.83);round(p,0xffd573,0,.72,0,.32,1.5,1.85);round(p,0xffd573,0,.72,0,1.85,1.5,.32);for(const s of [-1,1]){const a=mesh(p,'torus',0xffe8a3,s*.36,1.71,0,.43,.31,.27);a.rotation.z=s*.30;round(p,0xf8bb61,s*.32,1.46,.28,.29,.07,.57)}ball(p,0xffe8a3,0,1.65,0,.18,.19,.17);const glow=mesh(p,'torus',0xffe5a4,0,-.38,0,1.14,1.14,.24);glow.rotation.x=Math.PI/2;glow.material=new T.MeshBasicMaterial({color:0xffe5a4,transparent:true,opacity:.65,depthWrite:false})}
  else if(q.kind==='star'){const z=new T.Shape();for(let i=0;i<10;i++){const a=i*Math.PI/5+Math.PI/2,r=i%2?.27:.61;z[i?'lineTo':'moveTo'](Math.cos(a)*r,Math.sin(a)*r)}z.closePath();const a=new T.Mesh(new T.ExtrudeGeometry(z,{depth:.15,bevelEnabled:true,bevelSize:.045,bevelThickness:.04,bevelSegments:1,steps:1}),mat(0xffd36a));a.position.y=.3;p.add(a)}
  else if(q.kind==='rattle'){const a=group(p,0,.35,0);a.rotation.z=-.38;round(a,0x9ecdc4,0,.12,0,.25,.86,.25);ball(a,0xffc883,0,.70,0,.46,.46,.46);for(const side of [-1,1])ball(a,0xeaaac1,side*.25,.70,.21,.14,.15,.13);const ring=mesh(a,'torus',0xb69bd4,0,-.34,0,.28,.28,.28);ring.rotation.x=Math.PI/2}
  else if(q.kind==='heart'){ball(p,0xf68cae,-.20,.46,0,.31,.31,.24);ball(p,0xf68cae,.20,.46,0,.31,.31,.24);mesh(p,'cone',0xf68cae,0,.14,0,.46,.59,.24,Math.PI)}
@@ -1316,8 +1325,29 @@ function featureRooms(g,decor,k,zone,level,actors,mobiles){
   for(let z=3;z<36;z+=6){round(decor,level===4?0xe0bd9e:0xffe3b3,side*7.91,.30,z,.36,.50,.46);ball(decor,railCol,side*7.91,.60,z,.21,.20,.21)}
  }
 }
+// Animated fixtures belong to each room's architectural ceiling. No collision.
+function ceilingFixture(g,k,zone,level){
+ const z=18,p=group(g,0,0,z),palette=[0xe8b9d3,0xf4cf93,0xb7d8d2,0xc5b9e8],col=palette[level-1]
+ round(p,level===4?0x81739e:0xe5bc95,0,7.65,0,25.1,.32,.40)
+ for(const side of [-1,1]){round(p,level===4?0x9f8db9:0xf0cca3,side*12.25,5.9,0,.3,3.4,.38);ball(p,0xffe0ab,side*6.6,7.1,0,.65,.19,.65)}
+ const rotor=group(p,0,7.02,0);cyl(p,0xb69a9e,0,7.33,0,.11,.59,.11)
+ ball(rotor,col,0,0,0,.40,.20,.40)
+ for(let i=0;i<4;i++){const arm=group(rotor);arm.rotation.y=i*Math.PI/2;round(arm,col,1.05,0,0,1.65,.11,.47);ball(arm,0xffe5ad,1.86,-.02,0,.20,.12,.20)}
+ const hangers=[]
+ for(const side of [-1,1]){
+  const h=group(p,side*5.5,7.35,.3);cyl(h,0xc3a1a3,0,-.39,0,.035,.78,.035);const toy=group(h,0,-.85,0)
+  if(level===1){cloud(toy,0,0,0,.85);ball(toy,0xeeb3c1,0,-.33,0,.22,.25,.22)}
+  else if(level===2){ball(toy,0xc99459,0,0,0,.53,.48,.14);for(let i=0;i<5;i++){const a=i*2.4;ball(toy,0x89624d,Math.sin(a)*.32,Math.cos(a)*.29,.11,.08,.08,.05)}}
+  else if(level===3){round(toy,colors[(k+zone)%5],0,0,0,.34,1.04,.34);mesh(toy,'cone',0xffdfae,0,-.66,0,.33,.44,.33,Math.PI);round(toy,0xffefd8,0,.15,0,.37,.18,.37)}
+  else{ball(toy,0xf8da93,0,0,0,.53,.57,.19);ball(toy,0x998ab6,.21,.23,.16,.43,.46,.10);ball(toy,0xffe7ad,-.46,-.37,.03,.15,.15,.15)}
+  hangers.push(h)
+ }
+ p.traverse(m=>{if(m.isMesh)m.layers.enable(1)})
+ return {rotor,hangers,phase:k*.83}
+}
+export function animateCeiling(f,t){f.rotor.rotation.y=t*.72+f.phase;for(const [i,h] of f.hangers.entries()){h.rotation.z=.13*Math.sin(t*1.45+f.phase+i*2);h.rotation.y=.22*Math.sin(t*.8+i)}}
 export function buildChunk(scene,data){
- const {k,d,zone}=data,g=group(scene,0,0,d),decor=group(g),moving=[],items=[],mobiles=[],actors=[]
+ const {k,d,zone}=data,g=group(scene,0,0,d),decor=group(g),moving=[],items=[],mobiles=[],actors=[],ceilings=[]
  const level=data.level||1
  box(decor,level===4?0x655c87:0xd6ac8c,0,-.15,18,27,.30,36)
  worldFloor(decor,level,zone,k)
@@ -1330,6 +1360,7 @@ export function buildChunk(scene,data){
   round(overhead,colors[zone],0,7.0,1,17.1,.54,.42);for(let j=0;j<5;j++)round(overhead,0xffe3b2,(j-2)*3.1,6.99,1.26,.18,.56,.07)
  }
  if(data.banner&&!data.firstZone)nurseryBanner(overhead,k,zone,level);batch(overhead);overhead.traverse(m=>{if(m.isMesh)m.layers.enable(1)})
+ if(k%3===1&&!data.firstZone&&!data.banner&&!data.things.some(o=>o.ride||o.kind==='pit'||o.kind==='stomper'))ceilings.push(ceilingFixture(g,k,zone,level))
  if(data.expanded?data.final:k===27){
   for(const side of [-1,1]){round(decor,0xcda4c3,side*10.7,2.1,35,5.4,4.2,.8);round(decor,0xf7c89f,side*8.25,2.25,35,.72,4.5,1.03)}
   round(decor,0xcf9cae,0,7.2,35,17.0,.7,.76);sign(decor,'PICK-UP • EXIT',0,7.2,35.45,12,.83)
@@ -1340,5 +1371,5 @@ export function buildChunk(scene,data){
  for(const o of data.things){const p=buildThing(scene,o);moving.push({o,p})}
  for(const q of data.pickups){const p=pickup(scene,q);items.push({q,p})}
  if(level===1){bendPlaygroundMesh(g);for(const a of [...moving,...items])bendPlaygroundMesh(a.p)}
- return {g,moving,items,mobiles,actors,remove(){const dispose=p=>p.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.isMesh&&o.geometry&&!Object.values(geo).includes(o.geometry)&&o.geometry!==shadowGeo)o.geometry.dispose()});scene.remove(g);dispose(g);for(const a of [...moving,...items]){scene.remove(a.p);dispose(a.p)}}}
+ return {g,moving,items,mobiles,actors,ceilings,remove(){const dispose=p=>p.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.isMesh&&o.geometry&&!Object.values(geo).includes(o.geometry)&&o.geometry!==shadowGeo)o.geometry.dispose()});scene.remove(g);dispose(g);for(const a of [...moving,...items]){scene.remove(a.p);dispose(a.p)}}}
 }
