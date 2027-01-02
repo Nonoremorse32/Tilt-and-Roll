@@ -3,7 +3,7 @@ import {rig} from './rig.mjs'
 import {skin,plushPart,portrait} from './skins.mjs'
 import {startingPieceType,fabrics,cast} from './plush.mjs'
 import {face} from './face.mjs'
-import {WIDTH,CHUNK,daycareLevels,createLevelCourse,positionOf,stompState,buildChunk,onSurface,rideProgress,rideX,rideHeight,rideFits,rideBoost,animateThing,animateActor} from './daycare-world.mjs'
+import {WIDTH,CHUNK,daycareLevels,createLevelCourse,positionOf,stompState,buildChunk,onSurface,rideProgress,rideX,rideHeight,rideFits,rideBoost,animateThing,animateActor,playgroundBend} from './daycare-world.mjs'
 const $=id=>document.getElementById(id),overlay=$('plush'),c=overlay.getContext('2d'),world=$('world'),audio=window.plushAudio
 const level=Math.max(1,Math.min(4,Number(new URLSearchParams(location.search).get('level'))||1))|0,profile=daycareLevels[level-1],course=createLevelCourse(level),LENGTH=course.length*CHUNK,rooms=profile.rooms,zoneAt=d=>course[Math.max(0,Math.min(course.length-1,Math.floor(d/CHUNK)))].zone
 const clamp=(x,a=-1,b=1)=>Math.max(a,Math.min(b,x)),team=[0,1,3],chunks=new Map(),taken=new Set(),spent=new Set(),broken=new Map(),bounceTimes=new Map()
@@ -35,14 +35,14 @@ function resize(){
  w=innerWidth;h=innerHeight;dpr=Math.min(1.8,devicePixelRatio||1);overlay.width=Math.round(w*dpr);overlay.height=Math.round(h*dpr)
  if(!renderer)return
  renderer.setPixelRatio(Math.min(1.35,dpr,Math.sqrt(660000/(w*h))));renderer.setSize(w,h,false)
- const vw=Math.max(25.4,Math.min(29.5,19*w/h+17));unit=w/vw;visible=h/unit
+ const vw=level===1?Math.max(28.6,Math.min(32,19*w/h+19)):Math.max(25.4,Math.min(29.5,19*w/h+17));unit=w/vw;visible=h/unit
  camera.left=-vw/2;camera.right=vw/2;camera.top=visible/2;camera.bottom=-visible/2;camera.updateProjectionMatrix()
 }
 window.addEventListener('resize',resize)
 function placeCamera(){
- const center=dist+visible*.19/(sceneOffset/Math.hypot(sceneOffset,25));camera.position.set(0,sceneOffset,center+25);camera.lookAt(0,0,center);camera.updateMatrixWorld()
+ const center=dist+visible*.19/(sceneOffset/Math.hypot(sceneOffset,25));const cx=level===1?playgroundBend(0,dist+8):0;camera.position.set(cx,sceneOffset,center+25);camera.lookAt(cx,0,center);camera.updateMatrixWorld()
 }
-function project(x,y,z){viewPoint.set(x,y,z).project(camera);return [(viewPoint.x+1)*w/2,(1-viewPoint.y)*h/2]}
+function project(x,y,z){viewPoint.set(level===1?playgroundBend(x,z):x,y,z).project(camera);return [(viewPoint.x+1)*w/2,(1-viewPoint.y)*h/2]}
 function updateChunks(){
  const a=Math.max(0,Math.floor((dist-visible*.51-5)/CHUNK)),b=Math.min(course.length-1,Math.floor((dist+visible*1.04+6)/CHUNK))
  for(let k=a;k<=b;k++)if(!chunks.has(k))chunks.set(k,buildChunk(scene,course[k]))
@@ -133,17 +133,17 @@ function step(dt){
  }
  const zone=zoneAt(dist);if(zone!==zoneSeen){zoneSeen=zone;announce(rooms[zone])}
  const onRide=!!ride
- const collisionProps=obstacles.filter(o=>o.soft&&!broken.has(o.id)&&!spent.has(o.id)&&Math.abs(o.d-dist)<14&&!onRide&&!(o.kind==='crawler'&&clock<rattleUntil)).map(o=>({id:o.id,kind:o.kind,x:positionOf(o,clock).x/WIDTH,d:o.d,...(o.kind==='crawler'?{rx:o.r*1.25,ry:o.r*.83}:{r:o.r*.82}),jumpable:true}))
+ const collisionProps=obstacles.filter(o=>(o.soft||o.solid)&&!broken.has(o.id)&&!spent.has(o.id)&&Math.abs(o.d-dist)<14&&!onRide&&!(o.kind==='crawler'&&clock<rattleUntil)).map(o=>({id:o.id,kind:o.kind,x:positionOf(o,clock).x/WIDTH,d:o.d,...(o.kind==='crawler'?{rx:o.r*1.25,ry:o.r*.83}:{r:o.r*(o.solid?.91:.82)}),jumpable:!o.solid}))
  puppet.syncScenery(collisionProps,dist,WIDTH,speed,dt,lift)
  // Slide lips/tunnel cushions gently guide the character down its lane, not a fixed screen animation.
- const steering=ride?clamp((rideX(ride,dist)-p.x)*.8+roll*.12):clamp(roll+surfacePush)
+ const steering=ride?clamp((rideX(ride,dist)-p.x)*.8+roll*.12):clamp(roll+surfacePush-(level===1&&dist>20?(playgroundBend(0,dist+9)-playgroundBend(0,dist-9))*.017:0))
  puppet.step(dt,steering,lift,air>airDuration-.07?10:air>0&&air<.09?-8:0,speed,pitch)
  // Constrain only the attached ragdoll to the cushioned ride's center channel.
  if(ride){const center=rideX(ride,dist)+roll*.55,dx=(center-root().x)*Math.min(1,dt*9)
   for(const [i,b] of puppet.bodies.entries())if(b.isActive()&&!puppet.loose.has(i)){const q=b.getPosition();b.setTransform({x:q.x+dx,y:q.y},b.getAngle());const v=b.getLinearVelocity();b.setLinearVelocity({x:v.x*.94,y:v.y})}
  }
  p=root()
- const impact=puppet.takeSceneryImpact?.()
+ const impact=puppet.takeSceneryImpact?.();if(impact?.kind==='landmark'&&clock-lastWall>.65){lastWall=clock;slow=clock+.32;audio?.fx('crash');puppet.plush.rate+=2.3}
  if(puppet.loose.size===4&&!puppet.solo&&!puppet.over)puppet.releaseHead()
  for(const o of obstacles){
   if(spent.has(o.id)||Math.abs(o.d-dist)>5||o.ride||o.scenery||o.effect)continue
@@ -214,7 +214,7 @@ function paint(){
  // overhead geometry. An opaque roof or banner occludes pixels by depth, not
  // by switching the sprite off for a distance range.
  camera.layers.set(0);renderer.autoClear=true;renderer.render(scene,camera)
- const depth=new T.Vector3(p.x,surface+lift*(airDuration>1?4.15:2.2)+.7,dist-p.y).project(camera).z
+ const depth=new T.Vector3(level===1?playgroundBend(p.x,dist-p.y):p.x,surface+lift*(airDuration>1?4.15:2.2)+.7,dist-p.y).project(camera).z
  plushPlane.position.set(0,0,depth).unproject(camera);plushPlane.quaternion.copy(camera.quaternion)
  plushPlane.scale.set(camera.right-camera.left,camera.top-camera.bottom,1);plushTexture.needsUpdate=true
  renderer.autoClear=false;renderer.render(plushScene,camera)
