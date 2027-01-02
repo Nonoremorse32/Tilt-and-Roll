@@ -82,7 +82,7 @@ export function createRunCourse(seed=1731){
  return out
 }
 export const daycareLevels=[
- {title:'The First Bell',area:'Little Sprouts',rooms, chunks:39, gold:95,silver:115,tip:'Ride the slides and tunnels. Dodge crawling babies and stomping slippers. Rattles distract them briefly.'},
+ {title:'The First Bell',area:'Little Sprouts',rooms, chunks:39, gold:95,silver:115,tip:'Choose a route around play islands. Babies now reach and stomp toward you; dodge their tell, jump swings, and grab rattles to distract them. Watch the ball pit dives!'},
  {title:'Snack Attack',area:'Snack Time',rooms:['Breakfast Club','Bottle Bar','Crumb Kingdom','Lunch Line','Clean-Up Crew'],chunks:40,gold:95,silver:115,tip:'Jump over spilled milk, dodge rolling bottles and flying snacks, and avoid the hungry babies.'},
  {title:'A Mess to Make',area:'Arts & Crafts',rooms:['Crayon Corner','Finger Paint','Glitter Garden','Stamp Studio','Paper Parade'],chunks:38,gold:95,silver:115,tip:'Wet paint slides you sideways. Dodge rolling crayons and the giant stamp presses. Look for safe gaps.'},
  {title:'Hush, Little Ones',area:'Nap Time',rooms:['Pillow Fort','Dreamy Cribs','Moonlight Hall','Sleepy Sheep','Lights Out'],chunks:41,gold:95,silver:115,tip:'Watch the snoring gusts, avoid ringing alarm clocks and sneak past the sleepy babies. Bounce on pillows to cross danger.'}
@@ -170,20 +170,72 @@ export function createLevelCourse(level=1,seed=1731){
  const keep=new Set(Array.from({length:count},(_,i)=>all[Math.round(i*(all.length-1)/(count-1))].id))
  for(const c of out)c.pickups=c.pickups.filter(q=>q.kind!=='gift'||keep.has(q.id))
  const first=out[0].pickups.find(q=>q.kind==='gift');if(first){first.x=0;first.d=13}
- if(level===1)for(const c of out){for(const q of c.pickups)if(q.kind!=='gift'&&c.pickups.some(g=>g.kind==='gift'&&Math.abs(g.d-q.d)<2.4&&Math.abs(g.x-q.x)<1.8)){q.x=q.x<0?-2.6:2.6}}
+
+ if(level===1){
+  // Authored additional encounters. Only open stretches get new set pieces.
+  const encounters={
+   3:['walker',-2],6:['crawler',2.7],8:['teeth',-2.2],10:['swing',0],
+   13:['island',0],17:['walker',2.4],18:['carousel',0],20:['crawler',-2.7],
+   22:['swing',0],24:['teeth',2],26:['island',0],29:['walker',-3.4],31:['swing',0],34:['carousel',0],
+   38:['blockshot',-5.8],40:['teeth',0],41:['island',0],43:['walker',2.5],47:['blockshot',5.8],
+   48:['crawler',-3],50:['swing',0],52:['carousel',0],55:['walker',-3],59:['blockshot',5.8],
+   61:['island',0],62:['teeth',0],64:['walker',-2.5],66:['stomper',1.6],68:['carousel',0],
+   70:['blockshot',-5.8],71:['swing',0],73:['crawler',2.8],77:['island',0],78:['walker',3],
+   80:['stomper',-2],82:['teeth',0],84:['carousel',0],85:['blockshot',5.8]
+  };
+  for(const c of out){
+   const [kind,x]=encounters[c.k]||[];
+   if(kind){const island=kind==='island';c.things.push({id:'play-encounter-'+c.k,kind,x,d:c.d+18,r:island?1.85:kind==='walker'?1.55:kind==='stomper'?1.5:kind==='crawler'?1.28:1.25,phase:(c.k*1.723)%6.28,depth:island?3.3:undefined,...(island?{solid:true}:{hazard:true,soft:kind==='crawler'})});c.banner=false;}
+   // Baby behavior changes across rooms, with a fair tell before any attack.
+   for(const o of c.things){
+    if(o.kind==='crawler'){o.hunt=true;o.grab=c.zone>0||c.k>=12;o.danger=c.zone}
+    if(o.kind==='stomper'){o.hunt=true;o.double=c.zone>=2&&(c.k+Math.round(o.d))%3!==0;o.danger=c.zone}
+    if(o.kind==='pit'){o.lively=true;o.diveX=(c.k%2?1:-1)*2.4;o.diveD=o.d+o.depth*.20}
+   }
+   // Dedicated rewards behind the island, in pits and at the swing exit.
+   for(const q of c.pickups)if(q.kind==='gift'&&c.k!==0){
+    const choice=c.things.find(o=>o.kind==='island'||o.kind==='carousel'||o.kind==='blockshot'||o.kind==='stomper');
+    if(choice&&c.zone>=1){q.x=(choice.x>=0?-1:1)*4.0;q.d=Math.min(c.d+30,choice.d+6);q.risky=true}
+   }
+   for(const q of c.pickups)if(q.kind!=='gift'&&c.pickups.some(g=>g.kind==='gift'&&Math.abs(g.d-q.d)<2.4&&Math.abs(g.x-q.x)<1.8)){q.x=q.x<0?-2.6:2.6}
+   // Keep late recovery opportunities, but remove two automatic freebies.
+   if([61,65].includes(c.k))c.pickups=c.pickups.filter(q=>q.id!=='bonus-heart-1-'+c.k);
+  }
+  // Rattles are an intentional counter to the new baby AI rather than
+  // an item players almost never see. Optional and positioned off-center.
+  for(const [k,x,z] of [[4,3.8,29],[36,-3.6,27],[75,3.7,30],[82,-3.7,26]])out[k].pickups.push({id:'baby-counter-'+k,kind:'rattle',x,d:out[k].d+z});
+  // Two actual split-lane choices. Relocate an existing present into the
+  // risky branch; the opposite branch stays empty and navigable.
+  for(const [k,side] of [[26,1],[61,-1]]){
+   const c=out[k],donor=out.filter(v=>Math.abs(v.k-k)<=3).flatMap(v=>v.pickups.filter(q=>q.kind==='gift'&&!q.risky&&!q.buried).map(q=>({v,q}))).sort((a,b)=>Math.abs(a.q.d-c.d)-Math.abs(b.q.d-c.d))[0];
+   if(donor){donor.v.pickups=donor.v.pickups.filter(q=>q!==donor.q);c.pickups.push({...donor.q,x:side*4.65,d:c.d+28.7,risky:true});c.things.push({id:'risky-branch-'+k,kind:'walker',x:side*4.65,d:c.d+26,r:1.55,phase:k*.27,hazard:true,laneSide:side})}
+  }
+  for(const [k,x] of [[6,2.7],[20,-2.7],[48,-3]]){
+   const c=out[k];c.things.push({id:'knockable-tower-'+k,kind:'tower',x,d:c.d+20.8,r:1.05,phase:k*.7,soft:true,knockable:true})
+  }
+  const pits=out.flatMap(c=>c.things.filter(o=>o.kind==='pit'));
+  for(const [i,pit] of pits.entries()){
+   // Move an existing gift into two pits, not additional gifts or secret unavailable loot.
+   if(i%2===1){const donor=out.filter(c=>Math.abs(c.d-pit.d)<CHUNK*2.5).flatMap(c=>c.pickups.filter(q=>q.kind==='gift'&&!q.buried).map(q=>({c,q}))).sort((a,b)=>Math.abs(a.q.d-pit.d)-Math.abs(b.q.d-pit.d))[0];
+    if(donor){donor.c.pickups=donor.c.pickups.filter(q=>q!==donor.q);const dest=out[Math.floor(pit.d/CHUNK)];dest.pickups.push({...donor.q,x:-Math.sign(pit.diveX)*2.8,d:pit.d-2,buried:true,high:false,onRide:false})}}
+  }
+ }
+
  return out
 }
 // Shared coordinate mapping keeps artwork, pickup locations, and player aligned.
 // The building determines the route. Straight rooms with short, smooth offsets
 // only across the five actual architectural doorways, no oscillating carpet.
-const roomOffsets=[0,2.4,-1.8,1.8,0],roomStarts=[0,18*CHUNK,36*CHUNK,54*CHUNK,72*CHUNK];
-function roomOffset(z){let x=0;for(let i=1;i<5;i++){let t=clamp((z-roomStarts[i]+CHUNK/2)/CHUNK,0,1);t=t*t*(3-2*t);x+=(roomOffsets[i]-roomOffsets[i-1])*t}return x}
+const roomJogs=[[11,2.6],[18,-2.0],[26,1.6],[36,-2.5],[47,1.8],[54,-1.8],[61,2.0],[72,-2.3],[77,1.5],[85,0]];
+let previousOffset=0;
+const pathJogs=roomJogs.map(([k,x])=>{const shift=x-previousOffset;previousOffset=x;return {k,start:k*CHUNK-CHUNK/2,shift}});
+function roomOffset(z){let x=0;for(const j of pathJogs){const t=clamp((z-j.start)/CHUNK,0,1);x+=j.shift*t*t*(3-2*t)}return x}
 export function playgroundBend(x,z){return x+roomOffset(z)}
 const bendShader=`
 float m3bend(float x,float z){
- float a=clamp((z-630.0)/36.0,0.0,1.0),b=clamp((z-1278.0)/36.0,0.0,1.0),c=clamp((z-1926.0)/36.0,0.0,1.0),d=clamp((z-2574.0)/36.0,0.0,1.0);
- return x+2.4*a*a*(3.0-2.0*a)-4.2*b*b*(3.0-2.0*b)+3.6*c*c*(3.0-2.0*c)-1.8*d*d*(3.0-2.0*d);
-}`
+ ${pathJogs.map((j,i)=>`float j${i}=clamp((z-${j.start.toFixed(1)})/36.0,0.0,1.0);x+=${j.shift.toFixed(2)}*j${i}*j${i}*(3.0-2.0*j${i});`).join('\n')}
+ return x;
+}`;
 export function bendPlaygroundMesh(root){
  root.traverse(o=>{if(!o.isMesh)return;o.frustumCulled=false;
  for(const m of Array.isArray(o.material)?o.material:[o.material]){
@@ -200,17 +252,37 @@ export function bendPlaygroundMesh(root){
    m3world.x=m3bend(m3world.x,m3world.z);
    mvPosition=viewMatrix*m3world;
    gl_Position=projectionMatrix*mvPosition;`)};
-  m.customProgramCacheKey=()=> 'little-sprouts-rooms-v2';m.needsUpdate=true
+  m.customProgramCacheKey=()=> 'little-sprouts-rooms-v3';m.needsUpdate=true
  }})
 }
 export function stompState(o,t,d){
  const ahead=o.d-d,q=positionOf(o,t)
+ if(o.hunt&&o.live){const second=o.double&&ahead<1.4,center=second?o.d+5.0:o.d-(o.double?4.2:0),delta=center-d;const lift=delta>30||delta<-3?0:delta>5?clamp((30-delta)/8,0,1)*1.55:delta>1?clamp((delta-1)/4,0,1)*1.55:0;return {...q,impactX:q.x+.72,impactD:center,lift,warning:delta<30&&delta>1,active:delta<=1.5&&delta>=-2.8,second}}
  // Readable distance-driven windup, even at full tilt speed. The foot stamps
  // exactly on its marked footprint; the player can go around either side.
  const lift=ahead>28||ahead<-4?0:ahead>7?clamp((28-ahead)/9,0,1)*1.55:ahead>1?clamp((ahead-1)/6,0,1)*1.55:0
  return {...q,impactX:q.x+(o.kind==='stomper'?.72:0),lift,warning:ahead<28&&ahead>1,active:ahead<=1.5&&ahead>=-3.6}
 }
+export function updateThreat(o,t,d,playerX,dt,distracted=false){
+ if(!o.hunt)return;
+ const ahead=o.d-d,base=positionOf({...o,live:null},t);
+ const live=o.live||(o.live={x:base.x,angle:base.angle,aim:playerX,lock:false,second:false});
+ if(distracted||ahead>44||ahead<-8){live.x+=(base.x-live.x)*Math.min(1,dt*4);live.angle=base.angle;live.lock=false;return}
+ const second=o.kind==='stomper'&&o.double&&ahead<1.4;const impactD=o.d+(second?5.0:o.double?-4.2:0),delta=impactD-d;
+ if(second!==live.second){live.second=second;live.lock=false}
+ if(!live.lock){live.aim=clamp(playerX-(o.kind==='stomper'?.72:0),-5.85,5.85);if(delta<(o.kind==='crawler'?7:9))live.lock=true}
+ const rate=o.kind==='crawler'?5.4+o.danger*.48:6.1+o.danger*.40;
+ const dx=clamp(live.aim-live.x,-rate*dt,rate*dt);live.x=clamp(live.x+dx,-6.15,6.15);
+ live.angle=o.kind==='crawler'?Math.sign(live.aim-live.x||dx||1)*Math.PI/2:0;
+ live.alert=ahead<32&&ahead>-7;live.grabbing=o.kind==='crawler'&&o.grab&&ahead<7&&ahead>-5;
+}
 export function positionOf(o,t){let x=o.x,y=0,angle=0
+ if(o.live&&o.hunt)return {x:o.live.x,y:0,angle:o.live.angle};
+ if(o.kind==='walker'||o.kind==='teeth'){const q=t*(o.kind==='walker'?1.15:1.55)+o.phase;x=o.laneSide?o.laneSide*4.65+1.02*Math.sin(q):5.8*Math.sin(q);angle=Math.cos(q)>0?Math.PI/2:-Math.PI/2}
+ if(o.kind==='swing'){angle=.82*Math.sin(t*1.85+o.phase);x=4.6*Math.sin(angle);y=5.55-4.6*Math.cos(angle)}
+ if(o.kind==='carousel'){angle=t*1.7+o.phase;x=0}
+ if(o.kind==='blockshot'){const f=(t*.7+o.phase)%1;x=Math.sign(o.x)*(6.6-13.2*f);y=.40+2.0*Math.sin(f*Math.PI);angle=f*10}
+ 
  if(o.kind==='crossing'){const q=t*.81+o.phase;x=6.8*Math.sin(q);angle=Math.cos(q)>0?Math.PI:0}
  if(['roller','bottle','snack','crayon','clock'].includes(o.kind)){const q=t*(o.kind==='clock'?1.72:1.45)+o.phase;x=6.15*Math.sin(q);angle=q*2}
  if(o.kind==='sweeper'){angle=t*1.92+o.phase}
@@ -357,12 +429,24 @@ function ballPit(p,o){
   const x=(i-6)*1.04+(rand()-.5)*.30,z=-o.depth+j*1.06+(rand()-.5)*.25,r=.45+rand()*.23
   entries.push({x,z,r,y:r*.58+.12,phase:rand()*6.3,c:(i+j*2)%colors.length,vx:0,vy:0,vz:0,active:false,escaped:false})
  }
+ if(o.lively){
+  for(const z of [-o.depth,o.depth])for(const side of [-1,1])round(p,0xf3ca9f,side*5.7,.26,z,2.40,.52,.56);
+  for(let i=0;i<5;i++){const z=-o.depth+(i+.5)*2*o.depth/5;for(const side of [-1,1])round(p,colors[(i+2)%5],side*7.13,1.08,z,.95,.20,2*o.depth/5-.08)}
+  const diver=group(p,Math.sign(o.diveX)*7.1,0,o.diveD-o.d);babyModel(diver,{...o,kind:'crawler'},true);diver.userData.baby.model.scale.setScalar(1.55);diver.rotation.y=-Math.sign(o.diveX)*Math.PI/2;p.userData.diver=diver;
+  const target=mesh(p,'torus',0xf7d191,o.diveX,.88,o.diveD-o.d,1.8,1.8,.30);target.rotation.x=-Math.PI/2;p.userData.diveTarget=target;target.visible=false;
+  // Second irregular layer makes the player look immersed and the pit feel deep.
+  for(let j=0;j<Math.floor(o.depth*1.2);j++)for(let i=0;i<9;i++){if(rand()<.38)continue;const x=(i-4)*1.36+(rand()-.5)*.52,z=-o.depth+.6+j*1.62+(rand()-.5)*.45,r=.40+rand()*.26;entries.push({x,z,r,y:.61+r*.42,phase:rand()*6.3,c:(j+i+2)%5,vx:0,vy:0,vz:0,active:false,escaped:false})}
+ }
  const matrix=new T.Matrix4(),pos=new T.Vector3(),quat=new T.Quaternion(),scale=new T.Vector3()
  p.userData.pitBalls=[]
  for(let i=0;i<colors.length;i++){
   const subset=entries.filter(e=>e.c===i),inst=new T.InstancedMesh(geo.sph,mat(colors[i]),subset.length)
   subset.forEach((e,j)=>{pos.set(e.x,e.y,e.z);scale.setScalar(e.r);matrix.compose(pos,quat,scale);inst.setMatrixAt(j,matrix)})
-  inst.computeBoundingSphere();inst.frustumCulled=false;p.add(inst);p.userData.pitBalls.push({inst,entries:subset})
+  inst.computeBoundingSphere();inst.frustumCulled=false;p.add(inst);
+  // Only a handful of balls immediately in FRONT of the plush may overlay
+  // its lower limbs. The full ball field never paints over its face.
+  let fore=null;if(o.lively){fore=new T.InstancedMesh(geo.sph,mat(colors[i]),10);fore.count=0;fore.frustumCulled=false;fore.layers.set(1);p.add(fore)}
+  p.userData.pitBalls.push({inst,fore,entries:subset})
  }
 }
 
@@ -466,15 +550,15 @@ function babyModel(p,o,crawl=false){
 }
 function animateBaby(o,p,t,d,distracted){
  const crawl=o.kind==='crawler',q=positionOf(o,t),b=p.userData.baby,st=crawl?null:stompState(o,t,d),lift=distracted?0:st?.lift||0
- p.position.x=q.x;p.rotation.y=crawl?q.angle*.54:0
+ p.position.x=q.x;p.position.z=crawl?o.d:o.double?o.d-4.2+9.2*clamp((d-o.d+1.4)/4.8,0,1):(st?.impactD??o.d);p.rotation.y=crawl?q.angle*.54:0
  const tempo=t*(crawl?5.5:3)+o.phase;
- b.head.rotation.z=.07*Math.sin(tempo);b.head.rotation.y=distracted?.56*Math.sin(t*3):crawl?.24*Math.sin(tempo*.5):.12*Math.sin(tempo);
+ b.head.rotation.z=o.live?.grabbing?-.15+.06*Math.sin(tempo):.07*Math.sin(tempo);b.head.rotation.y=distracted?.56*Math.sin(t*3):crawl?.24*Math.sin(tempo*.5):.12*Math.sin(tempo);
  b.body.rotation.z=.06*Math.cos(tempo)
  const blink=Math.max(.08,1-Math.max(0,1-Math.abs((t+o.phase)%4.1-3.8)*13));for(const e of b.eyes)e.scale.y=blink;
- for(const l of b.limbs){const f=Math.sin(tempo+l.side*Math.PI/2);l.arm.rotation.x=crawl?f*.48:-.16+f*.19;l.arm.rotation.z=distracted?l.side*.60:l.side*(crawl?.12:.18);l.leg.rotation.x=crawl?-.25-f*.34:(l.side===1?-lift*.50:.04);
+ for(const l of b.limbs){const f=Math.sin(tempo+l.side*Math.PI/2);l.arm.rotation.x=crawl?(o.live?.grabbing?-.72+f*.16:f*.48):-.16+f*.19;l.arm.rotation.z=distracted?l.side*.60:l.side*(o.live?.grabbing?.38:crawl?.12:.18);l.leg.rotation.x=crawl?-.25-f*.34:(l.side===1?-lift*.50:.04);
   if(crawl){l.arm.position.y=1.0+Math.max(0,f)*.14;l.leg.position.y=.62+Math.max(0,-f)*.13}else l.leg.position.y=.79+(l.side===1?lift*.66:0)
  }
- if(!crawl){b.model.position.y=.04*Math.abs(Math.sin(tempo));p.userData.mark.visible=!distracted&&(st.warning||st.active);p.userData.mark.scale.setScalar(st.active?1.12:1+.07*Math.sin(t*12))}
+ if(!crawl){b.model.position.y=.04*Math.abs(Math.sin(tempo));p.userData.mark.visible=!distracted&&(st.warning||st.active);p.userData.mark.position.z=.45+(st.impactD??o.d)-p.position.z;p.userData.mark.scale.setScalar(st.active?1.12:1+.07*Math.sin(t*12))}
 }
 
 function draftThing(p,o){
@@ -500,13 +584,57 @@ function draftThing(p,o){
   contactShadow(p,0,0,3.2,3.2)
  }
 }
+
+function encounterModel(p,o){
+ const col=colors[Math.floor(o.phase*10)%5],cream=0xffdfaa,wood=0xd29d74;
+ if(o.kind==='island'){
+  // Low padded reading/play table; two clear passages either side.
+  round(p,0x9f84b7,0,.43,0,3.70,.86,6.60);round(p,col,0,.92,0,3.85,.30,6.75);
+  for(const z of [-2.6,2.6]){round(p,cream,0,1.20,z,3.42,.30,.70);for(const x of [-1.25,1.25])ball(p,col,x,1.48,z,.26,.23,.26)}
+  for(const z of [-1.3,1.3]){const b=miniPal(p,0,z,colors[(Math.floor(o.phase*10)+Math.round(z)+5)%5],z>0?1:0);b.position.y=1.10;b.scale.setScalar(.68)}
+  round(p,0xffd58d,0,1.14,0,2.98,.14,.68);for(const x of [-.84,0,.84])block(p,colors[(Math.round((x+.84)*2)+2)%5],x,1.25,0,.55,'PLAY'[Math.round((x+.84)*1.6)])
+  contactShadow(p,0,0,4.2,7.0);batch(p);return
+ }
+ if(o.kind==='walker'){
+  const a=group(p);p.userData.vehicle=a;
+  const ring=mesh(a,'torus',col,0,.68,0,1.44,1.16,1.05);ring.rotation.x=Math.PI/2;
+  for(const x of [-1.0,1.0])for(const z of [-.76,.76]){const wheel=mesh(a,'cyl',0x6e5576,x,.29,z,.28,.23,.28);wheel.rotation.z=Math.PI/2;ball(a,cream,x*.99,.29,z,.16,.16,.16);tube(a,[[x,.46,z],[x*.65,1.25,z*.7],[x*.68,1.86,z*.55]],.13,cream)}
+  const top=mesh(a,'torus',0xf1b6be,0,1.82,0,1.20,.94,1);top.rotation.x=Math.PI/2;round(a,cream,0,1.81,.52,1.58,.20,.70);ball(a,0xffdf83,-.34,2.0,.68,.19,.17,.18);ball(a,col,.34,2.0,.68,.18,.16,.16);
+  const child=group(a,0,.60,-.06);babyModel(child,{...o,kind:'crawler'},false);child.userData.baby.model.scale.setScalar(.68);child.userData.mark.visible=false;p.userData.child=child;return
+ }
+ if(o.kind==='teeth'){
+  const a=group(p,0,.46,0);p.userData.vehicle=a;const upper=group(a,0,.45,-.30),lower=group(a,0,0,0);p.userData.jaw=upper;
+  for(const jaw of [lower,upper]){round(jaw,0xf096a2,0,.10,0,2.3,.40,1.65);for(let i=0;i<6;i++){const ang=(i-2.5)*.44;round(jaw,0xffefd3,Math.sin(ang)*1.02,jaw===upper?-.22:.35,Math.cos(ang)*.60,.33,.44,.32)}}
+  for(const side of [-1,1]){ball(a,col,side*.68,-.16,.08,.37,.36,.37);ball(a,0x7f6488,side*1.02,-.19,.14,.22,.22,.22)}
+  const key=group(a,0,.34,-1.0);round(key,wood,0,0,-.28,.10,.12,.65);for(const x of [-.27,.27]){const k=mesh(key,'torus',cream,x,0,-.52,.26,.26,.22);k.rotation.y=0}p.userData.key=key;return
+ }
+ if(o.kind==='swing'){
+  // The support stays outside the playable lane. Seat is the only dangerous moving part.
+  const frame=group(p);for(const x of [-7.55,7.55])for(const z of [-1.8,1.8])tube(frame,[[x,.14,z],[x,3.1,z*.53],[x,5.55,0]],.16,wood);
+  round(frame,cream,0,5.58,0,15.4,.32,.34);for(const x of [-7.55,7.55])ball(frame,col,x,5.72,0,.30,.30,.30);
+  frame.traverse(m=>{if(m.isMesh)m.layers.enable(1)});const pivot=group(p,0,5.55,0);p.userData.swing=pivot;
+  for(const x of [-.70,.70])tube(pivot,[[x,0,0],[x,-2.4,0],[x,-4.60,0]],.065,0xd1a785);
+  round(pivot,col,0,-4.60,0,1.75,.25,1.44);round(pivot,cream,0,-4.40,-.56,1.65,.45,.24);for(const x of [-.76,.76])round(pivot,cream,x,-4.40,0,.17,.33,1.27);return
+ }
+ if(o.kind==='carousel'){
+  cyl(p,0xd19877,0,.15,0,1.25,.30,1.25);cyl(p,cream,0,.72,0,.33,1.21,.33);const a=group(p,0,.55,0);p.userData.arm=a;
+  cyl(a,0xe3a8b8,0,.05,0,2.55,.22,2.55);for(let j=0;j<4;j++){const q=group(a);q.rotation.y=j*Math.PI/2;
+   round(q,col,0,.23,1.72,.27,.21,1.45);cyl(q,cream,0,.84,2.04,.09,1.20,.09);const b=miniPal(q,0,2.04,colors[(j+2)%5],j%2);b.scale.setScalar(.50);b.position.y=.12;ball(q,cream,0,1.44,2.04,.15,.15,.15)}
+  contactShadow(p,0,0,5.3,5.3);return
+ }
+ if(o.kind==='blockshot'){
+  const side=Math.sign(o.x),child=group(p,side*6.4-o.x,0,-.15);babyModel(child,{...o,kind:'stomper'},false);child.userData.baby.model.scale.setScalar(1.22);child.userData.mark.visible=false;child.rotation.y=-side*.9;p.userData.thrower=child;
+  const a=group(p,-o.x,0,0);block(a,col,0,0,0,1.32,'B');p.userData.projectile=a;return
+ }
+}
 function buildThing(g,o){const p=group(g,o.x,0,o.d)
  if(o.kind==='crawler'||o.kind==='stomper')contactShadow(p,0,0,6.8,5.8);else if(o.kind==='slide'||o.kind==='tunnel')contactShadow(p,0,0,7.0,o.depth*2.1);else if(o.kind==='duck'||o.kind==='tower'||o.kind==='bumper')contactShadow(p,0,0,o.r*3.5,o.r*3.2)
  if(o.ride){
   // Flat embroidered approach arrows lead onto the actual center of the ride.
   for(let j=0;j<3;j++)for(const side of [-1,1]){const a=round(p,0xffedb6,side*.50,.17,-o.depth-1.0-j*1.05,.17,.06,1.02);a.rotation.y=side*.72}
  }
- if(o.kind==='landmark'){landmarkModel(p,o.style,o.phase);contactShadow(p,0,0,5.8,5.8)}
+ if(['island','walker','teeth','swing','carousel','blockshot'].includes(o.kind)){encounterModel(p,o)}
+ else if(o.kind==='landmark'){landmarkModel(p,o.style,o.phase);contactShadow(p,0,0,5.8,5.8)}
  else if(o.kind==='slide'){slideModel(p,o);batch(p)}
  else if(o.kind==='tunnel'){tunnelModel(p,o)}
  else if(o.kind==='pit')ballPit(p,o)
@@ -522,24 +650,42 @@ function buildThing(g,o){const p=group(g,o.x,0,o.d)
 }
 const bm=new T.Matrix4(),bp=new T.Vector3(),bq=new T.Quaternion(),bs=new T.Vector3()
 export function animateThing(o,p,t,playerX,d,hitAt,bounceAt,distracted=false){
+ if(o.kind==='island')return;
+ if(o.kind==='walker'||o.kind==='teeth'){const q=positionOf(o,t);p.position.x=q.x;p.rotation.y=q.angle;
+  if(o.kind==='teeth'){p.userData.jaw.rotation.x=-.16-.55*Math.abs(Math.sin(t*9+o.phase));p.userData.key.rotation.z=t*5}
+  if(o.kind==='walker'){const b=p.userData.child.userData.baby;b.head.rotation.y=.22*Math.sin(t*4);for(const l of b.limbs)l.arm.rotation.x=-.60+.1*Math.sin(t*6+l.side)}
+  return}
+ if(o.kind==='swing'){p.userData.swing.rotation.z=positionOf(o,t).angle;return}
+ if(o.kind==='carousel'){p.userData.arm.rotation.y=positionOf(o,t).angle;return}
+ if(o.kind==='blockshot'){const q=positionOf(o,t);p.userData.projectile.position.set(q.x-o.x,q.y,0);p.userData.projectile.rotation.set(q.angle*.6,q.angle,q.angle*.8);const b=p.userData.thrower.userData.baby;b.limbs[0].arm.rotation.x=-.30-1.1*Math.max(0,1-((t*.7+o.phase)%1)*5);return}
  if(o.kind==='landmark'){animateLandmark(p,t);return}
  if(o.kind==='crawler'||o.kind==='stomper'){animateBaby(o,p,t,d,distracted);return}
  if(o.kind==='pit'){
   if(Math.abs(d-o.d)>o.depth+20)return
   const prev=p.userData.lastT??t,dt=clamp(t-prev,0,.10);p.userData.lastT=t
-  let launched=0;const inside=Math.abs(d-o.d)<o.depth+1&&Math.abs(playerX)<7.2
-  for(const {inst,entries} of p.userData.pitBalls){entries.forEach((e,i)=>{
+  let launched=0,dived=0;const inside=Math.abs(d-o.d)<o.depth+1&&Math.abs(playerX)<7.2,live=o.pitLive;
+  if(o.lively&&p.userData.diver){
+   const s=clamp((d-(o.diveD-18))/16,0,1),a=p.userData.diver,side=Math.sign(o.diveX),jump=Math.sin(s*Math.PI);
+   a.position.x=side*7.1+(o.diveX-side*7.1)*s;a.position.y=jump*3.25-(s===1?.36:0);a.rotation.z=-side*jump*.36;a.rotation.y=-side*Math.PI/2;
+   a.userData.baby.head.rotation.z=jump*.24;p.userData.diveTarget.visible=s>.05&&s<1;p.userData.diveTarget.scale.set(1.8+.20*Math.sin(t*12),1.8+.20*Math.sin(t*12),.30);
+  }
+  const diveNew=o.lively&&live?.diveAt!==undefined&&t-live.diveAt<.24;
+  const jumpNew=o.lively&&live?.jumpAt!==undefined&&t-live.jumpAt<.27;
+  const rate=o.lively?Math.max(2,Math.ceil(dt*100)):1;
+ 
+  for(const {inst,fore,entries} of p.userData.pitBalls){let visibleFront=0;entries.forEach((e,i)=>{
    const gap=Math.hypot(e.x-playerX,o.d+e.z-d)
-   if(t<prev){e.x=e.homeX??e.x;e.z=e.homeZ??e.z;e.active=e.escaped=false;e.vx=e.vy=e.vz=0;e.y=e.r*.58+.12}
-   if(e.homeX===undefined){e.homeX=e.x;e.homeZ=e.z}
-   if(inside&&!e.active&&!e.escaped&&gap<1.7&&launched<2&&dt>0&&t-(p.userData.lastLaunch??-10)>.12){
+   if(t<prev){e.x=e.homeX??e.x;e.z=e.homeZ??e.z;e.active=e.escaped=false;e.vx=e.vy=e.vz=0;e.y=e.homeY??e.r*.58+.12}
+   if(e.homeX===undefined){e.homeX=e.x;e.homeZ=e.z;e.homeY=e.y}
+   if(o.lively&&!e.active&&!e.escaped&&dt>0&&diveNew&&dived<7&&Math.hypot(e.x-o.diveX,o.d+e.z-o.diveD)<4.1){dived++;e.active=true;e.vx=(e.x-o.diveX)*2.1;e.vz=(o.d+e.z-o.diveD)*1.65;e.vy=3.5+Math.abs(Math.sin(e.phase))*3.5}
+   else if(inside&&!e.active&&!e.escaped&&gap<(jumpNew?2.9:o.lively?2.25:1.7)&&launched<rate&&dt>0&&(o.lively||t-(p.userData.lastLaunch??-10)>.12)){
     launched++;p.userData.lastLaunch=t;e.active=true;const direction=Math.sign(e.x||playerX||1)
-    e.vx=direction*(2.1+Math.abs(Math.sin(e.phase))*1.5);e.vy=1.8+Math.abs(Math.cos(e.phase))*1.8;e.vz=(e.z+o.d-d)*.8+1
+    e.vx=direction*(2.1+Math.abs(Math.sin(e.phase))*(o.lively?3.1:1.5));e.vy=(jumpNew?4.5:1.8)+Math.abs(Math.cos(e.phase))*(o.lively?3.0:1.8);e.vz=(e.z+o.d-d)*.8+1
    }
    if(e.active){
     e.vy-=10.8*dt;e.x+=e.vx*dt;e.z+=e.vz*dt;e.y+=e.vy*dt
     if(Math.abs(e.x)>7.0||Math.abs(e.z)>o.depth+.25)e.escaped=true
-    const floor=e.escaped?e.r:.13+e.r*.58
+    const floor=e.escaped?e.r:Math.max(.13+e.r*.58,(e.homeY??0)*.82)
     if(e.y<floor){e.y=floor;e.vy=Math.abs(e.vy)*.33;e.vx*=.76;e.vz*=.76}
     if(Math.abs(e.x)>11.9){e.x=Math.sign(e.x)*11.9;e.vx*=-.38}
     e.vx*=Math.pow(.77,dt);e.vz*=Math.pow(.77,dt)
@@ -547,7 +693,8 @@ export function animateThing(o,p,t,playerX,d,hitAt,bounceAt,distracted=false){
    }
    const wave=e.active||e.escaped?0:.055*Math.sin(t*3+e.phase)
    bp.set(e.x,e.y+wave,e.z);bs.setScalar(e.r);bm.compose(bp,bq,bs);inst.setMatrixAt(i,bm)
-  });inst.instanceMatrix.needsUpdate=true}
+   if(fore&&inside&&visibleFront<10&&Math.abs(e.x-playerX)<1.65&&o.d+e.z-d>.85&&o.d+e.z-d<2.75&&e.y<1.30)fore.setMatrixAt(visibleFront++,bm)
+  });inst.instanceMatrix.needsUpdate=true;if(fore){fore.count=visibleFront;fore.instanceMatrix.needsUpdate=true}}
   return
  }
  if(o.kind==='stamp'){const st=stompState(o,t,d);p.userData.stamp.position.y=.42+st.lift*1.65;p.userData.mark.visible=st.warning||st.active;return}
@@ -1178,6 +1325,10 @@ export function buildChunk(scene,data){
  if(level===1)playgroundSet(g,decor,k,zone,actors,mobiles);else featureRooms(g,decor,k,zone,level,actors,mobiles)
  if(k===0){box(decor,0xe8c5a4,0,-.12,-10,27,.25,20);worldFloor(decor,level,zone,k,-10,20);for(const side of [-1,1]){if(level===1){wallBay(decor,side,-20,0,zone);builtIn(decor,side,-19,-1,zone,'toys')}else box(decor,walls[zone],side*12.65,1.85,-10,.50,3.7,20)}}
  const overhead=group(g);if(data.firstZone)entryArch(overhead,zone,k,level)
+ if(level===1&&roomJogs.some(([at])=>at===k)&&!data.firstZone){
+  for(const side of [-1,1]){round(decor,0xe3b08b,side*10.65,2.25,1,4.9,4.5,.70);round(decor,0xffdfa7,side*8.30,2.37,1,.46,4.75,.72)}
+  round(overhead,colors[zone],0,7.0,1,17.1,.54,.42);for(let j=0;j<5;j++)round(overhead,0xffe3b2,(j-2)*3.1,6.99,1.26,.18,.56,.07)
+ }
  if(data.banner&&!data.firstZone)nurseryBanner(overhead,k,zone,level);batch(overhead);overhead.traverse(m=>{if(m.isMesh)m.layers.enable(1)})
  if(data.expanded?data.final:k===27){
   for(const side of [-1,1]){round(decor,0xcda4c3,side*10.7,2.1,35,5.4,4.2,.8);round(decor,0xf7c89f,side*8.25,2.25,35,.72,4.5,1.03)}
