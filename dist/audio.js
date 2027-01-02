@@ -19,10 +19,9 @@ window.plushAudio=(()=>{
     if(cache.has(name))return cache.get(name)
     const controller=new AbortController()
     const timeout=setTimeout(()=>controller.abort(),12000)
-    const task=fetch('audio/'+name+'.mp3',{signal:controller.signal}).then(r=>{
-      if(!r.ok)throw new Error(name)
-      return r.arrayBuffer()
-    }).then(raw=>ctx.decodeAudioData(raw)).catch(()=>{if(cache.get(name)===task)cache.delete(name);return null}).finally(()=>clearTimeout(timeout))
+    const custom=['snack','craft','nap'].includes(name)
+    const source=custom?fetch('daycare-music.json',{signal:controller.signal}).then(r=>{if(!r.ok)throw new Error(name);return r.json()}).then(data=>Uint8Array.from(atob(data[name]),c=>c.charCodeAt(0)).buffer):fetch('audio/'+name+'.mp3',{signal:controller.signal}).then(r=>{if(!r.ok)throw new Error(name);return r.arrayBuffer()})
+    const task=source.then(raw=>ctx.decodeAudioData(raw)).catch(()=>{if(cache.get(name)===task)cache.delete(name);return null}).finally(()=>clearTimeout(timeout))
     cache.set(name,task)
     return task
   }
@@ -316,7 +315,7 @@ window.plushAudio=(()=>{
     if(/save|shield|block|guard|refill/i.test(msg))fx('shield')
     if(/regrown|reborn|snap back|fitted|new!|kiss it/i.test(msg))fx('repair')
   }
-  return {daycare:()=>theme('daycare'),pinballBoss:()=>theme('pinballBoss'),needsTap:()=>!prefs.mute&&!!prefs.music&&ctx?.state!=='running',title:()=>theme('title'),notice,unlock,fx,sign,stage,result,story,settings,enabled:()=>!!ctx&&ctx.state==='running'}
+  return {daycare:(level=1)=>theme(['daycare','snack','craft','nap'][Math.max(0,Math.min(3,Number(level)-1))]||'daycare'),pinballBoss:()=>theme('pinballBoss'),needsTap:()=>!prefs.mute&&!!prefs.music&&ctx?.state!=='running',title:()=>theme('title'),notice,unlock,fx,sign,stage,result,story,settings,enabled:()=>!!ctx&&ctx.state==='running'}
 })()
 
 
