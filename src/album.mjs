@@ -15,7 +15,8 @@ export function album(shots){
   c.save();c.translate(x,y);c.rotate(a);c.scale(.94,.94);c.shadowColor='#71274366';c.shadowBlur=20;c.shadowOffsetY=12
   c.drawImage(card,-209,-246,418,492);c.shadowColor='transparent'
   c.rotate(-a*2);c.fillStyle=['#81dfd6ee','#ffba65ee','#ba9becee'][i];c.fillRect(-92,-267,184,55)
-  c.fillStyle='white';c.font='bold 35px system-ui';c.fillText('♥  ♥  ♥',0,-226);c.restore()
+  c.fillStyle='white';c.font='bold 35px system-ui';c.fillText('♥  ♥  ♥',0,-226);
+  if(card.distanceLabel){c.rotate(a*2);c.fillStyle='#342941';c.beginPath();c.roundRect(-105,194,210,48,14);c.fill();c.fillStyle='#fff4d6';c.font='900 32px system-ui';c.fillText(card.distanceLabel,0,229)}c.restore()
  }
  for(const s of [-1,1]){
   c.save();c.translate(540+s*355,900);c.rotate(.25*s)

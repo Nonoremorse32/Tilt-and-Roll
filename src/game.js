@@ -67,7 +67,7 @@ function prepare(){
 }
 let map,done=false,sulk=0,falling=[],patterns=new Set()
 import {cast,fabrics,fabric,head as earsExtra,mask,details,stitch,paw,fibers,salvage} from './plush.mjs'
-import {keepsake} from './keepsake.mjs'
+import {keepsake,distancePercent} from './keepsake.mjs'
 let lost=0,found=0,id=0,hits=0,loot,photos,tex,rear,patched=new Set(),landingAt=-5,style='',trick=false,wind=0
 import {wear,thread} from './wear.mjs'
 let coat,glance=0,gaze=0,down=0,missing=0
@@ -229,10 +229,10 @@ function customize(i,pattern){
  ctx.restore()
  if(!drawn)ctx.drawImage(tex(i,puppet.types[i],pattern),x,y)
 }
-function capture(label,score=0){
+function capture(label,score=0,progress=null){
  const p=focus()
  paint()
- photos.capture(board,w/2+unit*p.x,cy-unit*p.y,7.3*unit,cast[id][0],label+'   /   '+Math.floor(clock)+'s',score)
+ photos.capture(board,w/2+unit*p.x,cy-unit*p.y,7.3*unit,cast[id][0],label+'   /   '+Math.floor(clock)+'s',score,progress)
 }
 function readyPlush(){
  id=map.available()[0]
@@ -271,7 +271,7 @@ function select(fresh){
 function finish(won){
  if(done)return
  done=true
- if(won){capture('FINISH LINE');victoryAt=performance.now();$('winPlush').hidden=false;}else{const body=puppet.bodies[1],pos=body.getPosition();(map.headRemains??=[]).push({x:pos.x/width,d:dist-pos.y,angle:body.getAngle(),type:puppet.types[1]??id,pal:id});capture(character(id)[6]);memories.push(photos.death())}
+ if(won){capture('FINISH LINE');victoryAt=performance.now();$('winPlush').hidden=false;}else{const body=puppet.bodies[1],pos=body.getPosition();(map.headRemains??=[]).push({x:pos.x/width,d:dist-pos.y,angle:body.getAngle(),type:puppet.types[1]??id,pal:id});capture(character(id)[6],0,distancePercent(deathDistance??dist,map.finish));memories.push(photos.death())}
  $('jump').hidden=true;$('reset').hidden=true;$('restart').hidden=true
  const more=!won&&map.available().length
  window.plushAudio.result(won,more)
@@ -308,6 +308,7 @@ function finish(won){
   if(!practice){const counts=[0,0,0];for(const gift of map.earned)if(!gift.boss)counts[gift.rank??gift]++;$('tally').textContent+=' · '+counts[0]+' common / '+counts[1]+' rare / '+counts[2]+' legendary'}
   if(challengeWon)$('tally').textContent+=practice?' · Challenge complete':' · Challenge +1 gift'
  }
+ if(!won)$('tally').textContent+=' · '+distancePercent(deathDistance??dist,map.finish)+' of course'
  $('endTitle').textContent=won?(practice?'Test complete!':map.level===5?'World 1 complete!':'Course cleared!'):more?'Attempt '+map.used.length+' of 3':'Out of attempts'
  $('again').textContent=more?'Next up · '+cast[map.available()[0]][0]:won&&practice?'Test again':won?(carnival?(map.level===4?'Boss · Jackpot Jack':'Level '+(map.level+1)+' · '+carnivalLevels[map.level].name):shopping?(map.level===4?'Boss · One Last Hug':map.level===5?'Replay boss':'Level '+(map.level+1)):'Next course'):'Try again'
  $('change').hidden=!more;$('change').textContent='Restart map';$('change').onclick=()=>select(true)
@@ -350,7 +351,7 @@ function reset(){
  if(permanent(7))revive=true;
  guard=protection(powers);slow=shield=until=graceUntil=0;pickupBursts=[];debris=[];nearAt=-10;nearFear=0;if(map.secretRoute)map.secretRoute.entered=false;propHits=0;previousProp=-10;nextSew=20;returns=[];spares=Array.from({length:Math.min(9,powers[1]+permanent(5))},(_,i)=>[1,3,0,1][i%4])
  puppet=rig(width);air=landing=endTime=clock=dist=acc=offset=0;speed=1;
- done=false;falling=[];sulk=0;patterns.clear();$('bar').style.width='0%'
+ done=false;deathDistance=null;falling=[];sulk=0;patterns.clear();$('bar').style.width='0%'
  lost=found=0;hits=wind=a=b=roll=pitch=0;landingAt=-5;trick=false;style='';patched.clear()
  coat=wear(atlas,cells,tile,span);photos=keepsake();loot=salvage(tex,cells,map,powers)
  for(let i=0;i<6;i++){
@@ -520,7 +521,9 @@ function rebirth(){
  $('jump').classList.remove('emergency');$('stitch').hidden=true;shield=clock+2
  pop('Reborn!');return true
 }
+let deathDistance=null
 function fatal(){
+ if(deathDistance===null)deathDistance=dist
  window.plushAudio.fx('hurt')
  $('jump').hidden=$('stitch').hidden=true
  if(map.chase){map.chase.attack=null;map.chase.hug=0}
@@ -586,7 +589,7 @@ function step(dt){
  const mixed=puppet.types.filter((v,i)=>i>=2&&v!==id&&!puppet.loose.has(i)).length
  for(let i=0;i<move.energy.ready.length;i++)if(move.energy.ready[i]>clock)move.energy.ready[i]-=dt*(.2*mixed+(clock<tempRecharge?1.5:0))
  }
- if(puppet.over){endTime+=dt;travel*=Math.max(0,1-endTime*1.8);if(endTime>1.38){finish(false);return}}
+ if(puppet.over){if(deathDistance===null)deathDistance=dist;endTime+=dt;travel*=Math.max(0,1-endTime*1.8);if(endTime>1.38){finish(false);return}}
  dist+=dt*travel
  offset=(offset+dt*unit*travel)%120;
  move.surface=strip&&map.level===2?'cloud':strip&&map.level===4?'belt':map.level===3?'velvet':'carpet'

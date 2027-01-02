@@ -3,7 +3,7 @@ import {rig} from './rig.mjs'
 import {skin,plushPart,portrait} from './skins.mjs'
 import {attempts,slotFor} from './course.mjs'
 import {effects,recordTrail} from './effects.mjs'
-import {captureCard} from './keepsake.mjs'
+import {captureCard,distancePercent} from './keepsake.mjs'
 import {album} from './album.mjs'
 import {character} from './character.mjs'
 import {startingPieceType,fabrics,cast,repair,paw} from './plush.mjs'
@@ -44,7 +44,7 @@ const markHelper=new T.Object3D(),markColor=new T.Color()
 function paintBlood(){
  if(!stainMesh)return
  let n=0;for(const f of memory.blood){if(Math.abs(f.d-dist)>visible*1.25||n>=2000)continue
- markHelper.position.set(level===1?playgroundBend(f.x*WIDTH,f.d):f.x*WIDTH,.235,f.d);markHelper.rotation.set(-Math.PI/2,0,-f.a);markHelper.scale.set(f.length,f.r,1);markHelper.updateMatrix();stainMesh.setMatrixAt(n,markHelper.matrix);stainMesh.setColorAt(n++,markColor.set(f.attempt<memory.used.length?0x841633:0xaf0821))}
+ markHelper.position.set(playgroundBend(f.x*WIDTH,f.d,level),.235,f.d);markHelper.rotation.set(-Math.PI/2,0,-f.a);markHelper.scale.set(f.length,f.r,1);markHelper.updateMatrix();stainMesh.setMatrixAt(n,markHelper.matrix);stainMesh.setColorAt(n++,markColor.set(f.attempt<memory.used.length?0x841633:0xaf0821))}
  stainMesh.count=n;stainMesh.instanceMatrix.needsUpdate=true;if(stainMesh.instanceColor)stainMesh.instanceColor.needsUpdate=true
 }
 // Destruction belongs to the whole three-pal run, not the current attempt.
@@ -52,7 +52,7 @@ const wreckage=new Set(),heard=new Map(),debrisSpent=new Set()
 const breakableKind=o=>['tower','fort','pins','balloons'].includes(o.kind)
 function breakObject(o){if(broken.has(o.id))return false;broken.set(o.id,clock);spent.add(o.id);if(breakableKind(o))wreckage.add(o.id);return true}
 function nearbySound(o,d){const delta=o.d-d;if(delta< -4||delta>27||heard.has(o.id))return;heard.set(o.id,clock);const gain=Math.max(.16,1-Math.abs(delta)/31);
- const key=o.kind==='crawler'||o.kind==='stomper'?'dayBaby':o.kind==='crossing'?'dayTrain':o.kind==='clock'?'dayClock':o.kind==='snore'?'daySnore':o.kind==='pit'?'dayRattle':o.kind==='stamp'?'dayPress':o.kind==='bottle'||o.kind==='crayon'?'dayRoll':null
+ const key=o.kind==='crawler'||o.kind==='stomper'?'dayBaby':o.kind==='crossing'?'dayTrain':o.kind==='clock'?'dayClock':o.kind==='snore'?'daySnore':o.kind==='pit'?'dayRattle':o.kind==='stamp'||o.kind==='paintwheel'?'dayPress':o.kind==='moonCarousel'?'dayClock':o.kind==='conveyor'||o.kind==='bottle'||o.kind==='crayon'?'dayRoll':null
  if(key)audio?.fx(key,gain)
 }
 const viewPoint=new T.Vector3(),sceneOffset=19,BASE_SPEED=13.4,STEP=1/90
@@ -88,10 +88,10 @@ function resize(){
 }
 window.addEventListener('resize',resize)
 function placeCamera(){
- const rise=25,back=24,center=dist+visible*.19/(rise/Math.hypot(rise,back)),cx=level===1?playgroundBend(0,dist+8):0;
+ const rise=25,back=24,center=dist+visible*.19/(rise/Math.hypot(rise,back)),cx=playgroundBend(0,dist+8,level);
  camera.position.set(cx,rise,center+back);camera.lookAt(cx,0,center);camera.updateMatrixWorld()
 }
-function project(x,y,z){viewPoint.set(level===1?playgroundBend(x,z):x,y,z).project(camera);return [(viewPoint.x+1)*w/2,(1-viewPoint.y)*h/2]}
+function project(x,y,z){viewPoint.set(playgroundBend(x,z,level),y,z).project(camera);return [(viewPoint.x+1)*w/2,(1-viewPoint.y)*h/2]}
 function updateChunks(){
  const a=Math.max(0,Math.floor((dist-visible*.51-5)/CHUNK)),b=Math.min(course.length-1,Math.floor((dist+visible*1.04+6)/CHUNK))
  for(let k=a;k<=b;k++)if(!chunks.has(k))chunks.set(k,buildChunk(scene,course[k]))
@@ -143,8 +143,8 @@ addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();jump()}if
 addEventListener('keyup',e=>{if(['ArrowLeft','ArrowRight'].includes(e.key))target=0;if(['ArrowUp','ArrowDown'].includes(e.key))targetPitch=0})
 function finish(won){if(done)return;done=true;playing=false;dropFalling(true);if(!won)recordHead();paint();audio?.result(won,!won&&attempt<2)
  $('outcome').textContent=won?profile.title+' cleared!':attempt<2?'Next pal to the rescue!':'Out of attempts'
- const medal=clock<=profile.gold?'Gold':clock<=profile.silver?'Silver':'Bronze';$('details').textContent=won?medal+' · '+timeText(clock)+' · '+stars+' stars · '+gifts+' presents · '+clues+'/3 clues (test only)':stars+' stars · '+gifts+' presents · '+clues+'/3 clues collected'
- $('clueNotes').textContent=clueNotes.join(' • ');$('clueNotes').hidden=clueNotes.length===0;const p=root(),[x,y]=project(p.x,0,dist-p.y),card=captureCard(world,x,y,Math.min(w,h)*.88,cast[id][0],won?'FINISH LINE':character(id)[6]);if(!won)photos.push(card);const print=!won&&attempt===2?album(photos):card;const canvas=$('resultPal');canvas.width=print.width;canvas.height=print.height;canvas.getContext('2d').drawImage(print,0,0);$('again').textContent=won||attempt===2?'Play again':'Next up · '+cast[team[attempt+1]][0];$('result').showModal()
+ const percent=distancePercent(dist,LENGTH);const medal=clock<=profile.gold?'Gold':clock<=profile.silver?'Silver':'Bronze';$('details').textContent=won?medal+' · '+timeText(clock)+' · '+stars+' stars · '+gifts+' presents · '+clues+'/3 clues (test only)':stars+' stars · '+gifts+' presents · '+clues+'/3 clues collected · '+percent+' of course'
+ $('clueNotes').textContent=clueNotes.join(' • ');$('clueNotes').hidden=clueNotes.length===0;const p=root(),[x,y]=project(p.x,0,dist-p.y),card=captureCard(world,x,y,Math.min(w,h)*.88,cast[id][0],won?'FINISH LINE':character(id)[6],won?null:percent);if(!won)photos.push(card);const print=!won&&attempt===2?album(photos):card;const canvas=$('resultPal');canvas.width=print.width;canvas.height=print.height;canvas.getContext('2d').drawImage(print,0,0);$('again').textContent=won||attempt===2?'Play again':'Next up · '+cast[team[attempt+1]][0];$('result').showModal()
 }
 $('again').onclick=()=>{if(puppet.over&&attempt<2)attempt++;else{attempt=0;taken.clear();wreckage.clear();memory=attempts([],[],LENGTH,[],[],team);heads=[];photos=[];stars=gifts=clues=0;clueNotes=[]}start()}
 $('savePhoto').onclick=()=>{const a=document.createElement('a');a.download='Hug-Stitch-Daycare-'+Date.now()+'.png';a.href=$('resultPal').toDataURL('image/png');a.click()}
@@ -186,10 +186,11 @@ function step(dt){
  
  // Distinct level mechanics: puddles and paint can be jumped; snore gusts push sideways.
  if(!ride&&lift<.4)for(const o of obstacles){if(!o.effect||!onSurface(o,p.x,dist-p.y))continue
-  if(o.kind==='milk'){speed*=.72;surfacePush+=o.dir*.27}
+  if(o.kind==='conveyor'){speed*=1.32;surfacePush+=clamp((o.x-p.x)*.08,-.18,.18)}
+  else if(o.kind==='milk'){speed*=.72;surfacePush+=o.dir*.27}
   else if(o.kind==='paint'){speed*=.89;surfacePush+=o.dir*.68}
   else if(o.kind==='snore'){surfacePush+=o.dir*.78}
-  if(!spent.has(o.id)){spent.add(o.id);audio?.fx('crash');burst(p.x,dist,o.kind==='milk'?'#fff1d3':o.kind==='paint'?'#eaa4cc':'#c6c0e6');announce(o.kind==='milk'?'Spilled milk!':o.kind==='paint'?'Slippery paint!':'SNORE! Sideways gust!')}
+  if(!spent.has(o.id)){spent.add(o.id);audio?.fx(o.kind==='conveyor'?'dayRoll':'crash');burst(p.x,dist,o.kind==='conveyor'?'#ffe4aa':o.kind==='milk'?'#fff1d3':o.kind==='paint'?'#eaa4cc':'#c6c0e6');announce(o.kind==='milk'?'Spilled milk!':o.kind==='paint'?'Slippery paint!':'SNORE! Sideways gust!')}
  }
  // Each ride has a physical centerline and height shared with its rendered model.
  // The generous pickup window avoids missing the entrance at fast speeds.
@@ -217,7 +218,10 @@ function step(dt){
  puppet.syncScenery(collisionProps,dist,WIDTH,speed,dt,lift)
  // Slide lips/tunnel cushions gently guide the character down its lane, not a fixed screen animation.
  const steering=ride?clamp((rideX(ride,dist)-p.x)*.8+roll*.12):clamp(roll+surfacePush)
- puppet.step(dt,steering,lift,air>airDuration-.07?10:air>0&&air<.09?-8:0,speed,pitch)
+ // Floor identity changes handling gently without altering baseline tilt speed.
+ const floorGrip=level===2?.91:level===3?.96:level===4?1.045:1
+ if(!ride&&lift<.30&&level===2){const body=puppet.bodies[puppet.solo?1:0];const v=body.getLinearVelocity();body.setLinearVelocity({x:v.x*(1+dt*.55),y:v.y})}
+ puppet.step(dt,clamp(steering*floorGrip),lift,air>airDuration-.07?10:air>0&&air<.09?-8:0,speed,pitch)
  // Constrain only the attached ragdoll to the cushioned ride's center channel.
  if(ride){const center=rideX(ride,dist)+roll*.55,dx=(center-root().x)*Math.min(1,dt*9)
   for(const [i,b] of puppet.bodies.entries())if(b.isActive()&&!puppet.loose.has(i)){const q=b.getPosition();b.setTransform({x:q.x+dx,y:q.y},b.getAngle());const v=b.getLinearVelocity();b.setLinearVelocity({x:v.x*.94,y:v.y})}
@@ -229,7 +233,7 @@ function step(dt){
  for(const q of memory.items){if(q.taken||q.attempt>=memory.used.length||Math.abs(q.d-dist)>6)continue
  if(puppet.bodies.some((b,i)=>b.isActive()&&!puppet.loose.has(i)&&Math.hypot(b.getWorldCenter().x-q.x*WIDTH,dist-b.getWorldCenter().y-q.d)<2.25)&&repairPickup(q)){q.taken=true;audio?.fx('repair');burst(q.x*WIDTH,q.d,'#b5e6d4')}}
  for(const o of obstacles){
-  if(spent.has(o.id)||Math.abs(o.d-dist)>(o.double?12:o.kind==='carousel'?7:5)||o.ride||o.scenery||o.effect||o.kind==='island')continue
+  if(spent.has(o.id)||Math.abs(o.d-dist)>(o.double?12:['carousel','paintwheel','moonCarousel'].includes(o.kind)?7:5)||o.ride||o.scenery||o.effect||o.kind==='island')continue
   if(o.surface){
    if(!ride&&lift<.50&&onSurface(o,p.x,dist-p.y)){
     spent.add(o.id);bounceTimes.set(o.id,clock);airDuration=1.12;air=airDuration;boostUntil=clock+1.15;boostFactor=1.19;puppet.plush.rate+=7;audio?.fx('jump');burst(o.x,o.d,'#ffdf87');announce(o.kind==='pillow'?'Pillow bounce!':'Ball bounce! Free leap + speed!')
@@ -258,9 +262,9 @@ function step(dt){
    }continue}
   if(lift>.32||q.y>(o.kind==='swing'?2.0:1.6)||clock<grace)continue
   let hit=0
-  if(o.kind==='carousel'){
+  if(['carousel','paintwheel','moonCarousel'].includes(o.kind)){
    hit=puppet.contact(0,dist-o.d,.96);
-   for(let j=0;j<4&&!hit;j++){const a=q.angle+j*Math.PI/2;hit=puppet.contact(Math.sin(a)*2.04,dist-o.d-Math.cos(a)*2.04,.78)}
+   for(let j=0;j<4&&!hit;j++){const a=q.angle+j*Math.PI/2,r=o.kind==='carousel'?2.04:2.68;hit=puppet.contact(Math.sin(a)*r,dist-o.d-Math.cos(a)*r,.78)}
   }else if(o.kind==='swing'){hit=puppet.contact(q.x,dist-o.d,1.02)}
   else if(o.kind==='walker'){hit=puppet.contact(q.x,dist-o.d,1.48)}
   else if(o.kind==='teeth'){hit=puppet.contact(q.x,dist-o.d,1.10)}
@@ -293,6 +297,7 @@ function paint(){
  if(!renderer||!puppet)return;placeCamera();updateChunks();scene.background.set((level===2?[0xf5d8b7,0xf7ddc0,0xeac5a5,0xd5d9bf,0xc4dad2]:level===3?[0xd9c8e5,0xc9e0d1,0xf2d5a3,0xe3c0d2,0xc3cde5]:level===4?[0xa7a5ca,0xaaa1c2,0x9589bb,0xa29bc8,0x8076a8]:[0xe8d5c0,0xf1d4b3,0xe9c9ce,0xd9c9e8,0xa79abf])[zoneAt(dist)]);scene.fog.color.copy(scene.background)
  c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);const lift=air>0?Math.sin((airDuration-air)/airDuration*Math.PI):0,p=root(),surface=ride?rideHeight(ride,dist):-pitSink*(1-lift),[sx,sy]=project(p.x,surface,dist-p.y)
  paintBlood()
+ const worry=course.slice(Math.max(0,Math.floor(dist/CHUNK)),Math.min(course.length,Math.floor((dist+15)/CHUNK)+1)).flatMap(v=>v.things).some(o=>o.hazard&&!spent.has(o.id)&&o.d-dist>0&&o.d-dist<9&&Math.abs(positionOf(o,clock).x-p.x)<3.4)
  // Remains never move with the camera or vanish on switching pals.
  for(const q of [...memory.items,...heads]){if(q.taken||!q.slot&&q.attempt===memory.used.length||Math.abs(q.d-dist)>visible*1.25)continue
  const [x,y]=project(q.x*WIDTH,.12,q.d);if(x<-unit*3||x>w+unit*3||y<-unit*3||y>h+unit*3)continue
@@ -304,8 +309,8 @@ function paint(){
   if(puppet.solo&&i!==1)continue
   const b=puppet.bodies[i];if(!b.isActive())continue;const q=b.getPosition(),free=puppet.loose.has(i),[x,y]=project(q.x,free?0:surface+lift*(airDuration>1?4.15:2.2),dist-q.y)
   const sliding=ride?.kind==='slide'&&rideProgress(ride,dist)>.42&&!free
-  c.save();c.translate(sliding?sx+(x-sx)*.96:x,sliding?sy+(y-sy)*.72:y);c.scale(unit,unit*(sliding?.9:1));c.rotate(-b.getAngle()+(sliding?roll*.25+.13*Math.sin(clock*5):0));if(free)c.globalAlpha=.94
-  if(skin.naturalWidth){drawPart(c,i,puppet.types[i],i===1?puppet.plush.ears[0]*.12:0);if(i===1)face(c,puppet.over?character(id)[4]:clock<grace?'fear':air?'happy':'normal',Math.max(0,1-Math.abs(clock%3.7-3.4)*11),roll*.8,clock,Math.min(puppet.loose.size,4),0,{},id)}
+  c.save();c.translate(sliding?sx+(x-sx)*.96:x,sliding?sy+(y-sy)*.72:y);c.scale(unit,unit*(sliding?.9:1));c.rotate(-b.getAngle()+(free?0:sliding?roll*.25+.13*Math.sin(clock*5):activePit&&i>1?.18*Math.sin(clock*11+i):worry&&i>=2&&i<=3?(i===2?.16:-.16):0));if(free)c.globalAlpha=.94
+  if(skin.naturalWidth){drawPart(c,i,puppet.types[i],i===1?puppet.plush.ears[0]*.12:0);if(i===1)face(c,puppet.over?character(id)[4]:clock<grace||worry?'fear':air||ride?'happy':'normal',Math.max(0,1-Math.abs(clock%3.7-3.4)*11),roll*.8,clock,Math.min(puppet.loose.size,4),0,{},id)}
   else{c.fillStyle=fabrics[id][1];c.beginPath();c.ellipse(0,-.55,i===1?1:.45,i===1?1:.66,0,0,7);c.fill()}
   c.restore()
  }
@@ -318,7 +323,7 @@ function paint(){
  // overhead geometry. An opaque roof or banner occludes pixels by depth, not
  // by switching the sprite off for a distance range.
  camera.layers.set(0);renderer.autoClear=true;renderer.render(scene,camera)
- const depth=new T.Vector3(level===1?playgroundBend(p.x,dist-p.y):p.x,surface+lift*(airDuration>1?4.15:2.2)+.7,dist-p.y).project(camera).z
+ const depth=new T.Vector3(playgroundBend(p.x,dist-p.y,level),surface+lift*(airDuration>1?4.15:2.2)+.7,dist-p.y).project(camera).z
  plushPlane.position.set(0,0,depth).unproject(camera);plushPlane.quaternion.copy(camera.quaternion)
  plushPlane.scale.set(camera.right-camera.left,camera.top-camera.bottom,1);plushTexture.needsUpdate=true
  renderer.autoClear=false;renderer.render(plushScene,camera)

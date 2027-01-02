@@ -225,6 +225,7 @@ export function createLevelCourse(level=1,seed=1731){
  // Each room is choreographed as a distinct encounter sequence, not a copy
  // of the playground obstacle list. Shared daycare toys remain in every room.
  designRooms(out,level,seed)
+ signatureEncounters(out,level)
  // Same temporary mystery packages and recovery pickups as Missions 1–2.
  const existing=out.flatMap(c=>c.pickups).map(q=>({...q,x:q.x/WIDTH}))
  const hazards=out.flatMap(c=>c.things).flatMap(o=>Array.from({length:Math.max(1,Math.ceil((o.depth||1)*2/3))},(_,i)=>({x:o.x/WIDTH,d:o.d-(o.depth||1)+i*3,drift:Math.min(.28,(o.r||1)/WIDTH)})))
@@ -305,6 +306,23 @@ export function designRooms(out,level,seed){
   }
  }
 }
+// The signature attractions are occupied room moments, not overlapping random props.
+function signatureEncounters(out,level){
+ const candidates=level===1?out.filter(c=>c.things.some(o=>o.kind==='slide')):out.filter(c=>!c.firstZone&&!c.final&&c.k>6&&c.things.length===1&&['milk','paint','snore','pillow','snack','sweeper','clock'].includes(c.things[0].kind))
+ if(level===1){for(const c of candidates){c.things.find(o=>o.kind==='slide').castle=true};return}
+ const used=new Set()
+ for(const target of [.19,.48,.77]){
+  const c=[...candidates].filter(c=>!used.has(c.k)).sort((a,b)=>Math.abs(a.k/out.length-target)-Math.abs(b.k/out.length-target))[0];if(!c)continue;used.add(c.k)
+  const side=c.k%2?1:-1,z=c.d+18
+  const o={id:'signature-'+level+'-'+c.k,kind:level===2?'conveyor':level===3?'paintwheel':'moonCarousel',theme:level,x:level===2?side*3.5:0,d:z,r:level===2?2.25:3.2,depth:level===2?9:3.3,phase:c.k*.72,dir:side,signature:true}
+  if(level===2)Object.assign(o,{effect:true});else Object.assign(o,{hazard:true})
+  c.things=[o];c.banner=false
+  // Give the fast or dangerous side a real existing reward, never duplicate it.
+  const q=c.pickups.find(q=>q.kind==='gift')||out.filter(v=>v!==c&&Math.abs(v.k-c.k)<4).flatMap(v=>v.pickups.filter(q=>q.kind==='gift'&&!q.risky).map(q=>({v,q}))).sort((a,b)=>Math.abs(a.q.d-z)-Math.abs(b.q.d-z))[0]
+  if(q){const gift=q.q||q;if(q.v){q.v.pickups=q.v.pickups.filter(v=>v!==gift);c.pickups.push(gift)}gift.x=level===2?o.x:side*2.9;gift.d=z+(level===2?5:5.6);gift.high=false;gift.buried=false;gift.onRide=false;gift.risky=true}
+  for(const q of c.pickups)if(q.kind!=='gift'&&q.kind!=='clue'&&Math.abs(q.d-z)<o.depth+2){q.d=c.d+4;q.x=-side*4.3}
+ }
+}
 // Shared coordinate mapping keeps artwork, pickup locations, and player aligned.
 // The building determines the route. Straight rooms with short, smooth offsets
 // only across the five actual architectural doorways, no oscillating carpet.
@@ -312,17 +330,18 @@ const roomJogs=[[11,2.6],[18,-2.0],[26,1.6],[36,-2.5],[47,1.8],[54,-1.8],[61,2.0
 let previousOffset=0;
 const pathJogs=roomJogs.map(([k,x])=>{const shift=x-previousOffset;previousOffset=x;return {k,start:k*CHUNK-CHUNK/2,shift}});
 function roomOffset(z){let x=0;for(const j of pathJogs){const t=clamp((z-j.start)/CHUNK,0,1);x+=j.shift*t*t*(3-2*t)}return x}
-export function playgroundBend(x,z){return x+roomOffset(z)}
-const bendShader=`
+const bendScale=[1,-.80,.62,-1.10]
+export function playgroundBend(x,z,level=1){return x+roomOffset(z)*bendScale[level-1]}
+const bendShader=level=>`
 float m3bend(float x,float z){
- ${pathJogs.map((j,i)=>`float j${i}=clamp((z-${j.start.toFixed(1)})/36.0,0.0,1.0);x+=${j.shift.toFixed(2)}*j${i}*j${i}*(3.0-2.0*j${i});`).join('\n')}
+ ${pathJogs.map((j,i)=>`float j${i}=clamp((z-${j.start.toFixed(1)})/36.0,0.0,1.0);x+=${(j.shift*bendScale[level-1]).toFixed(4)}*j${i}*j${i}*(3.0-2.0*j${i});`).join('\n')}
  return x;
 }`;
-export function bendPlaygroundMesh(root){
+export function bendPlaygroundMesh(root,level=1){
  root.traverse(o=>{if(!o.isMesh)return;o.frustumCulled=false;
  for(const m of Array.isArray(o.material)?o.material:[o.material]){
   if(m.userData.playgroundBent)continue;m.userData.playgroundBent=true;
-  m.onBeforeCompile=shader=>{shader.vertexShader=bendShader+'\n'+shader.vertexShader;shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>',`
+  m.onBeforeCompile=shader=>{shader.vertexShader=bendShader(level)+'\n'+shader.vertexShader;shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>',`
    vec4 mvPosition=vec4(transformed,1.0);
    #ifdef USE_BATCHING
     mvPosition=batchingMatrix*mvPosition;
@@ -334,7 +353,7 @@ export function bendPlaygroundMesh(root){
    m3world.x=m3bend(m3world.x,m3world.z);
    mvPosition=viewMatrix*m3world;
    gl_Position=projectionMatrix*mvPosition;`)};
-  m.customProgramCacheKey=()=> 'little-sprouts-rooms-v3';m.needsUpdate=true
+  m.customProgramCacheKey=()=> 'nursery-wing-bend-'+level;m.needsUpdate=true
  }})
 }
 export function stompState(o,t,d){
@@ -364,7 +383,7 @@ export function positionOf(o,t){let x=o.x,y=0,angle=0
  if(o.live&&o.hunt)return {x:o.live.x,y:0,angle:o.live.angle};
  if(o.kind==='walker'||o.kind==='teeth'){const q=t*(o.kind==='walker'?1.15:1.55)+o.phase;x=o.laneSide?o.laneSide*4.65+1.02*Math.sin(q):5.8*Math.sin(q);angle=Math.cos(q)>0?Math.PI/2:-Math.PI/2}
  if(o.kind==='swing'){angle=.82*Math.sin(t*1.85+o.phase);x=4.6*Math.sin(angle);y=5.55-4.6*Math.cos(angle)}
- if(o.kind==='carousel'){angle=t*1.7+o.phase;x=0}
+ if(['carousel','paintwheel','moonCarousel'].includes(o.kind)){angle=t*(o.kind==='moonCarousel'?1.13:o.kind==='paintwheel'?1.50:1.7)+o.phase;x=0}
  if(o.kind==='blockshot'){const f=(t*.7+o.phase)%1;x=Math.sign(o.x)*(6.6-13.2*f);y=.40+2.0*Math.sin(f*Math.PI);angle=f*10}
  
  if(o.kind==='crossing'){const q=t*.81+o.phase;x=6.8*Math.sin(q);angle=Math.cos(q)>0?Math.PI:0}
@@ -481,6 +500,16 @@ function slideModel(p,o){
    if(j%2===0){round(p,cream,x,h+.55,z,.16,1.12,.16);ball(p,slideColor,x,h+1.11,z,.12,.12,.12)}
   }tube(p,railPts,.13,cream)
   for(const t of [.29,.40,.62,.81]){const z=start+t*len,x=rideX(o,o.d+z)-o.x+side*W*.38,h=rideHeight(o,o.d+z);round(p,wood,x,h*.5,z,.28,h,.28);round(p,cream,x,.12,z,.55,.24,.55)}
+ }
+ if(o.castle){
+  // Castle cheeks and supporting platforms are beyond the chute on its own sides.
+  for(const side of [-1,1]){
+   const z=start+len*.34,x=rideX(o,o.d+z)-o.x+side*(W/2+.42)
+   round(p,0xd8b6e3,x,1.58,z,.80,3.16,1.67);round(p,cream,x,3.26,z,.94,.26,1.81)
+   for(const zz of [-.58,.58])round(p,slideColor,x,3.51,z+zz,.82,.42,.40)
+   for(let j=0;j<3;j++)round(p,0xf1d2b4,x,1.0+j*.7,z-.84,.52,.38,.09)
+   const post=group(p,x,3.36,z);cyl(post,0xd3a279,0,.65,0,.06,1.30,.06);round(post,side<0?0xe999ad:0x99d2c4,.30,1.13,0,.57,.35,.08)
+  }
  }
  // Landing pad and cloud emblem are physical, not floating signage.
  const exit=rideX(o,o.d+o.depth)-o.x;
@@ -650,11 +679,11 @@ function animateBaby(o,p,t,d,distracted){
  const tempo=t*(crawl?5.5:3)+o.phase;
  b.head.rotation.z=o.live?.grabbing?-.15+.06*Math.sin(tempo):.07*Math.sin(tempo);b.head.rotation.y=distracted?.56*Math.sin(t*3):crawl?.24*Math.sin(tempo*.5):.12*Math.sin(tempo);
  b.body.rotation.z=.06*Math.cos(tempo)+(o.personality==='tantrum'&&o.live?.alert ? .08*Math.sin(tempo*2):0)
- if(o.live?.distracted)b.head.rotation.y=.75*Math.sin(t*2)
+ if(o.live?.distracted){b.head.rotation.y=.75*Math.sin(t*2);b.head.rotation.z=.17*Math.sin(t*1.3)}
  if(o.personality==='curious'&&o.live?.alert)b.head.rotation.z+=.14*Math.sin(tempo*.65)
  const blink=Math.max(.08,1-Math.max(0,1-Math.abs((t+o.phase)%4.1-3.8)*13));for(const e of b.eyes)e.scale.y=blink;
  for(const l of b.limbs){const f=Math.sin(tempo+l.side*Math.PI/2);l.arm.rotation.x=crawl?(o.live?.grabbing?-.72+f*.16:f*.48):-.16+f*.19;l.arm.rotation.z=distracted?l.side*.60:l.side*(o.live?.grabbing?.38:crawl?.12:.18);l.leg.rotation.x=crawl?-.25-f*.34:(l.side===1?-lift*.50:.04);
-  if(crawl){l.arm.position.y=1.0+Math.max(0,f)*.14;l.leg.position.y=.62+Math.max(0,-f)*.13}else l.leg.position.y=.79+(l.side===1?lift*.66:0)
+  if(crawl){l.arm.position.y=1.0+Math.max(0,f)*.14;l.leg.position.y=.62+Math.max(0,-f)*.13;if(o.live?.distracted&&l.side===1){l.arm.rotation.x=-1.12+.38*Math.sin(t*3);l.arm.rotation.z=.55+.22*Math.sin(t*5)}else if(o.personality==='tantrum'&&o.live?.alert){l.arm.rotation.x-=.24*Math.abs(Math.sin(t*12))}}else l.leg.position.y=.79+(l.side===1?lift*.66:0)
  }
  if(!crawl){b.model.position.y=.04*Math.abs(Math.sin(tempo));p.userData.mark.visible=!distracted&&(st.warning||st.active);p.userData.mark.position.z=.45+(st.impactD??o.d)-p.position.z;p.userData.mark.scale.setScalar(st.active?1.12:1+.07*Math.sin(t*12))}
 }
@@ -735,13 +764,31 @@ function encounterModel(p,o){
   const a=group(p,-o.x,0,0);block(a,col,0,0,0,1.32,'B');p.userData.projectile=a;return
  }
 }
+function signatureModel(p,o){
+ const cream=0xffe4bb;
+ if(o.kind==='conveyor'){
+  round(p,0xcf946e,0,.15,0,4.5,.30,o.depth*2);round(p,0x729e9f,0,.29,0,4.06,.15,o.depth*2-.25)
+  for(const x of [-2.1,2.1]){round(p,cream,x,.36,0,.18,.25,o.depth*2);for(let z=-o.depth+.8;z<o.depth;z+=2.3)round(p,0xe2aa78,x,.15,z,.34,.30,.35)}
+  const trays=[];for(let j=0;j<9;j++){const a=group(p,0,.38,0);a.userData.z=j*(o.depth*2-1.2)/9;round(a,0xaacac5,0,0,0,3.67,.09,1.61);for(const x of [-1.57,1.57]){const c=cyl(a,cream,x,.09,0,.24,.12,.24);fruit(a,0xeab171,x,.25,0,.18)}for(const x of [-.4,.4]){const b=round(a,cream,x,.045,0,.17,.025,.63);b.rotation.y=x>0?-.5:.5}batch(a);trays.push(a)}p.userData.trays=trays
+  contactShadow(p,0,0,4.7,18.5);return
+ }
+ const moon=o.kind==='moonCarousel',base=moon?0x9383c0:0x9bcac0,accent=moon?0xf4d894:0xe6a6be
+ cyl(p,base,0,.18,0,1.20,.36,1.20);cyl(p,cream,0,1.06,0,.48,1.72,.48);ball(p,accent,0,2.05,0,.59,.30,.59)
+ const rotor=group(p,0,.44,0);p.userData.arm=rotor;p.userData.lamps=[]
+ for(let j=0;j<4;j++){const a=group(rotor);a.rotation.y=j*Math.PI/2;round(a,moon?0xc8b9df:colors[j],0,.12,1.52,.40,.25,2.9)
+  if(moon){cyl(a,0xd8bdd5,0,.66,2.68,.13,1.06,.13);const lamp=ball(a,accent,0,1.15,2.68,.58,.58,.37);lamp.material=new T.MeshStandardMaterial({color:accent,emissive:0xf0c879,emissiveIntensity:.6,roughness:.55});lamp.userData.phase=j;p.userData.lamps.push(lamp);ball(a,0xb3a0d1,.21,1.34,2.92,.40,.43,.16);for(let k=0;k<3;k++)ball(a,cream,(k-1)*.25,.40,2.68,.12,.12,.12)}
+  else{cyl(a,cream,0,.25,2.68,.66,.18,.66);cyl(a,colors[j],0,.48,2.68,.60,.42,.60);cyl(a,cream,0,.70,2.68,.37,.08,.37);ball(a,colors[j],0,.77,2.68,.28,.08,.28);for(let k=0;k<4;k++)ball(a,colors[j],Math.sin(k*2.3)*.65,.02,2.68+Math.cos(k*2.3)*.55,.22,.04,.18)}
+ }
+ contactShadow(p,0,0,6.9,6.9)
+}
 function buildThing(g,o){const p=group(g,o.x,0,o.d)
  if(o.kind==='crawler'||o.kind==='stomper')contactShadow(p,0,0,6.8,5.8);else if(o.kind==='slide'||o.kind==='tunnel')contactShadow(p,0,0,7.0,o.depth*2.1);else if(o.kind==='duck'||o.kind==='tower'||o.kind==='bumper')contactShadow(p,0,0,o.r*3.5,o.r*3.2)
  if(o.ride){
   // Flat embroidered approach arrows lead onto the actual center of the ride.
   for(let j=0;j<3;j++)for(const side of [-1,1]){const a=round(p,0xffedb6,side*.50,.17,-o.depth-1.0-j*1.05,.17,.06,1.02);a.rotation.y=side*.72}
  }
- if(['island','walker','teeth','swing','carousel','blockshot'].includes(o.kind)){encounterModel(p,o)}
+ if(o.signature)signatureModel(p,o)
+ else if(['island','walker','teeth','swing','carousel','blockshot'].includes(o.kind)){encounterModel(p,o)}
  else if(o.kind==='landmark'){landmarkModel(p,o.style,o.phase);contactShadow(p,0,0,5.8,5.8)}
  else if(o.kind==='slide'){slideModel(p,o);batch(p)}
  else if(o.kind==='tunnel'){tunnelModel(p,o)}
@@ -759,6 +806,15 @@ function buildThing(g,o){const p=group(g,o.x,0,o.d)
 }
 const bm=new T.Matrix4(),bp=new T.Vector3(),bq=new T.Quaternion(),bs=new T.Vector3()
 export function animateThing(o,p,t,playerX,d,hitAt,bounceAt,distracted=false){
+ if(o.kind==='conveyor'){
+  const f=(t*3.5)%2.0;for(const a of p.userData.trays){a.position.z=-o.depth+.6+((a.userData.z+f+o.depth*4)%(o.depth*2-1.2))}
+  return
+ }
+ if(o.kind==='paintwheel'||o.kind==='moonCarousel'){
+  const angle=positionOf(o,t).angle;p.userData.arm.rotation.y=angle
+  if(o.kind==='moonCarousel'){const light=1+Math.max(0,1-Math.abs(d-o.d)/22)*.8;for(const lamp of p.userData.lamps)lamp.material.emissiveIntensity=light*(.65+.35*Math.sin(t*2+lamp.userData.phase))}
+  return
+ }
  if(o.kind==='island')return;
  if(o.kind==='walker'||o.kind==='teeth'){const q=positionOf(o,t);p.position.x=q.x;p.rotation.y=q.angle;
   if(o.kind==='teeth'){p.userData.jaw.rotation.x=-.16-.55*Math.abs(Math.sin(t*9+o.phase));p.userData.key.rotation.z=t*5}
@@ -1046,7 +1102,7 @@ const surfaceCache=new Map(),floorPalettes=[
  ['#666fa8','#7774a8','#565d97','#81749d','#4d5283']
 ]
 function worldFloor(g,level,zone,k,z=18,depth=36){
- if(level===1){
+ if(level===1&&zone!==0){
   const key='nursery-original-'+zone;let material=surfaceCache.get(key);
   if(!material){const cv=nurseryAisleSurface(['#439b92','#9380bd','#519ca6','#b48966','#8172a0'][zone],zone);const tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;tex.wrapT=T.RepeatWrapping;tex.repeat.y=2;material=new T.MeshBasicMaterial({map:tex});surfaceCache.set(key,material)}
   const m=new T.Mesh(new T.PlaneGeometry(27,depth,1,12),material);m.rotation.x=-Math.PI/2;m.position.set(0,.078,z);g.add(m);return
@@ -1083,7 +1139,7 @@ function worldFloor(g,level,zone,k,z=18,depth=36){
    // Ceramic diner checkerboard, textured table-runner strips, tiled grout and food illustrations.
    const tile=['#fff0cf',base,'#f8d8b3','#fff6e1']
    for(let y=0;y<768;y+=64)for(let x=0;x<512;x+=64){rect(x+1,y+1,62,62,tile[(x/64+y/64+zone)%4]);line(x+2,y+2,x+62,y+2,'#fff7e5',2)}
-   rect(102,0,308,768,'#c67670');rect(111,0,290,768,base)
+   rect(102,0,308,768,'#c67670');for(let y=0;y<768;y+=48)for(let x=110;x<398;x+=48)rect(x+1,y+1,46,46,((x-110)/48+y/48)%2===0?'#f9e9cc':'#eac9a5')
    for(let y=0;y<768;y+=96){rect(118,y+5,276,10,'#fff0ce');rect(118,y+20,276,2,'#fce0b7')
     const x=256+Math.sin(y*.04+zone)*64;oval(x,y+50,28,25,'#fff6dc');oval(x,y+50,22,20,'#dfab79')
     if(zone%2===0){for(let j=0;j<6;j++)oval(x+Math.sin(j*2.4)*15,y+50+Math.cos(j*2.4)*14,3,3,'#9d674d')}
@@ -1093,7 +1149,7 @@ function worldFloor(g,level,zone,k,z=18,depth=36){
   }else if(level===3){
    // A craft-room work surface, deliberately uneven paper sheets, pigment marks and swatches.
    for(let y=0;y<768;y+=80){rect(0,y,512,78,y%160===0?'#ecd8b8':'#e7cba8');line(0,y+79,512,y+79,'#bfa18d',2)}
-   rect(103,0,306,768,base);for(let y=0;y<768;y+=112){c.save();c.translate(256+Math.sin(y*.03+zone)*56,y+45);c.rotate(Math.sin(y+zone)*.13);rect(-57,-34,114,68,'#fff2d7');line(-49,-23,38,-23,'#b7a9be',2);for(let j=0;j<6;j++)oval(-25+j*9,4+Math.sin(j)*12,7,8,cs[(j+zone)%5]);c.restore()}
+   rect(103,0,306,768,'#bd9377');for(let y=0;y<768;y+=48){rect(108,y+1,296,46,y%96?'#e9c99f':'#f0d9b5');for(let j=0;j<3;j++)line(112,y+5+j*12,400,y+7+j*12,'#b88f6933',1)}for(let y=0;y<768;y+=112){c.save();c.translate(256+Math.sin(y*.03+zone)*56,y+45);c.rotate(Math.sin(y+zone)*.13);rect(-57,-34,114,68,'#fff2d7');line(-49,-23,38,-23,'#b7a9be',2);for(let j=0;j<6;j++)oval(-25+j*9,4+Math.sin(j)*12,7,8,cs[(j+zone)%5]);c.restore()}
    for(let j=0;j<22;j++){const x=115+r()*282,y=r()*768,col=cs[j%5];oval(x,y,6+r()*13,5+r()*10,col);for(let a=0;a<4;a++)oval(x+Math.sin(a*2.3)*15,y+Math.cos(a*2.3)*13,2+r()*4,2+r()*4,col)}
    for(const x of [109,395])for(let y=0;y<768;y+=19)rect(x,y,4,9,'#f8eed5')
   }else{
@@ -1108,7 +1164,7 @@ function worldFloor(g,level,zone,k,z=18,depth=36){
   for(let i=0;i<4600;i++){c.fillStyle=i%2?'#ffffff0b':'#402c4a0a';c.fillRect(r()*512,r()*768,1.4,1.4)}
   const tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;material=new T.MeshStandardMaterial({map:tex,roughness:level===2?.76:.96});surfaceCache.set(key,material)
  }
- const m=new T.Mesh(shadowGeo,material);m.rotation.x=-Math.PI/2;m.position.set(0,.075,z);m.scale.set(26.35,depth,1);g.add(m)
+ const m=new T.Mesh(new T.PlaneGeometry(26.35,depth,1,12),material);m.rotation.x=-Math.PI/2;m.position.set(0,.075,z);g.add(m)
 }
 function richWalls(g,k,zone,level){
  const wallSets=[[0xf3cfab,0xd9bee8,0xafddd3,0xf5c389,0xc4acd8],[0xf4d3b3,0xffd6a6,0xd2e6b8,0xf1bf9d,0xc4e0db],[0xe1cce8,0xcbe6d8,0xf5dca8,0xeac0d5,0xcbd8e8],[0x7776a6,0x716a9d,0x625e96,0x8d779f,0x555781]],col=wallSets[level-1][zone],trim=level===4?0xb5a2bd:0xe4b38d
@@ -1280,7 +1336,7 @@ function wallBay(g,side,z0,z1,zone,level=1){
  const z=(z0+z1)/2,len=z1-z0,wood=0xbf815c,cream=0xffd4a1,col=[0xe6a8a0,0xb99bd7,0x86bebd,0xdaba83,0xa99bc4][zone];
  // Raised padded playroom floor and real boundary trim; every surface is attached.
  let p=round(g,[0xf3cf9c,0xdcc6ee,0xb1e0d4,0xf4d5a2,0xd4c1e5][zone],side*10.65,.095,z,4.92,.16,len-.30);p.material=rugMaterial([0xf3cf9c,0xdcc6ee,0xb1e0d4,0xf4d5a2,0xd4c1e5][zone]);
- round(g,0xf4d7b8,side*13.11,2.15,z,.40,4.3,len);round(g,col,side*12.86,.98,z,.16,1.90,len);round(g,cream,side*12.78,1.98,z,.16,.17,len);round(g,wood,side*12.80,.20,z,.21,.39,len);round(g,cream,side*13.11,4.25,z,.64,.18,len);
+ round(g,[0xf4d7b8,0xffe6c9,0xe2d9eb,0x9185b5][level-1],side*13.11,2.15,z,.40,4.3,len);round(g,level===4?0x796c9d:col,side*12.86,.98,z,.16,1.90,len);round(g,cream,side*12.78,1.98,z,.16,.17,len);round(g,wood,side*12.80,.20,z,.21,.39,len);round(g,cream,side*13.11,4.25,z,.64,.18,len);
  // Window faces are inset into the longitudinal wall; the frame is actually attached.
  softLight(g,side*6.7,z,level);
  const win=group(g,side*12.82,2.91,z);win.rotation.y=-side*Math.PI/2;
@@ -1288,6 +1344,14 @@ function wallBay(g,side,z0,z1,zone,level=1){
  for(const a of [-1,1]){round(win,colors[(zone+1)%5],a*2.09,.15,.21,.48,1.74,.13);for(let j=0;j<3;j++)round(win,col,a*2.09+(j-1)*.11,.15,.28,.035,1.65,.055)}
  
  round(g,wood,side*8.18,.14,z,.30,.28,len);round(g,cream,side*8.18,.31,z,.34,.10,len);
+ // Wing-specific architectural fittings frame the activity rooms.
+ for(const zz of [z0+.45,z1-.45]){
+  const post=group(g,side*9.55,0,zz);round(post,level===4?0xa191c1:wood,0,1.90,0,.28,3.8,.34);round(post,cream,0,3.80,0,.48,.22,.48)
+  round(g,level===4?0x9c8cb6:cream,side*11.2,3.76,zz,3.36,.28,.34)
+ }
+ if(level===2)for(let j=0;j<6;j++)round(g,j%2?0xf9e4c3:0xe3bba1,side*12.73,1.26,z-6.1+j*2.05,.045,.51,1.96)
+ if(level===3){for(let i=0;i<4;i++){const x=side*12.72,zz=z-6+i*4;round(g,0xffefcd,x,1.06,zz,.055,.81,1.20);for(let a=0;a<3;a++)ball(g,colors[(i+a)%5],x-side*.04,1.06+.13*Math.sin(a),zz+(a-1)*.3,.035,.13,.18)}}
+ if(level===4){for(let i=0;i<3;i++){ball(g,0xdfc990,side*12.71,1.48,z-5+i*5,.045,.16,.20);ball(g,0xc5b0d6,side*12.65,1.55,z-4.91+i*5,.045,.13,.15)}}
  // The short wing walls create visible open rooms, not furniture floating in an aisle.
  for(const zz of [z0+.22,z1-.22]){round(g,col,side*11.30,.65,zz,3.50,1.30,.40);round(g,cream,side*11.30,1.36,zz,3.67,.18,.52);round(g,wood,side*9.50,.76,zz,.45,1.52,.52);ball(g,cream,side*9.50,1.60,zz,.27,.20,.27)}
 }
@@ -1460,7 +1524,7 @@ function playgroundSet(g,decor,k,zone,actors,mobiles,level=1){
    if(use==='reception'){const notice=group(decor,side*10.85,2.31,z1-.38);round(notice,0xc38a69,0,0,0,2.70,2.0,.22);round(notice,0xffe3ad,0,0,.13,2.49,1.79,.05);sign(notice,'PICK-UP  •  2016',0,.62,.19,2.10,.34);for(let j=0;j<3;j++){round(notice,0xfff1d9,(j-1)*.70,-.21,.18,.54,.80,.045);ball(notice,0xd0a5ad,(j-1)*.70,-.19,.215,.16,.20,.025)}}
  
    if(k%11===3&&bay===1&&side===-1){const wall=group(decor,side*10.85,2.32,z1-.37);round(wall,0xa87c71,0,0,0,2.12,1.55,.15);round(wall,0xfff1d4,0,0,.10,1.93,1.37,.045);sign(wall,level===4?'PLEASE DO NOT WAKE':level===3?'WHO DREW THIS?':level===2?'LUNCH BOX • UNCLAIMED':'HAVE YOU SEEN ME?',0,.45,.16,1.81,.28);
-    const face=group(wall,0,-.15,.17);ball(face,0xc58fa4,0,0,0,.30,.29,.025);for(const x of [-.19,.19])ball(face,0xc58fa4,x,.29,0,.12,.23,.025);for(const x of [-.11,.11])ball(face,0x6f4a6d,x,.02,.03,.04,.046,.013)
+    const face=group(wall,0,-.15,.17);if(k%22===3){for(let j=0;j<3;j++){round(wall,0xd9c4ad,(j-1)*.52,-.51,.17,.43,.20,.025);round(wall,0xb7a49a,(j-1)*.52,-.51,.19,.25,.022,.012)}}ball(face,0xc58fa4,0,0,0,.30,.29,.025);for(const x of [-.19,.19])ball(face,0xc58fa4,x,.29,0,.12,.23,.025);for(const x of [-.11,.11])ball(face,0x6f4a6d,x,.02,.03,.04,.046,.013)
    }
    // A real room plaque mounted to the wing wall, no gameplay announcements.
    sign(decor,labels[use],side*11.23,1.58,z1-.02,3.03,.67,0,'#fff0cf');
@@ -1526,7 +1590,7 @@ export function buildChunk(scene,data){
  playgroundSet(g,decor,k,zone,actors,mobiles,level)
  if(k===0){box(decor,0xe8c5a4,0,-.12,-10,27,.25,20);worldFloor(decor,level,zone,k,-10,20);for(const side of [-1,1]){if(level===1){wallBay(decor,side,-20,0,zone);builtIn(decor,side,-19,-1,zone,'toys')}else box(decor,walls[zone],side*12.65,1.85,-10,.50,3.7,20)}}
  const overhead=group(g);if(data.firstZone)entryArch(overhead,zone,k,level)
- if(level===1&&roomJogs.some(([at])=>at===k)&&!data.firstZone){
+ if(roomJogs.some(([at])=>at===k)&&!data.firstZone){
   for(const side of [-1,1]){round(decor,0xe3b08b,side*10.65,2.25,1,4.9,4.5,.70);round(decor,0xffdfa7,side*8.30,2.37,1,.46,4.75,.72)}
   round(overhead,colors[zone],0,7.0,1,17.1,.54,.42);for(let j=0;j<5;j++)round(overhead,0xffe3b2,(j-2)*3.1,6.99,1.26,.18,.56,.07)
  }
@@ -1541,6 +1605,6 @@ export function buildChunk(scene,data){
  batch(decor)
  for(const o of data.things){const p=buildThing(scene,o);moving.push({o,p})}
  for(const q of data.pickups){const p=pickup(scene,q);items.push({q,p})}
- if(level===1){bendPlaygroundMesh(g);for(const a of [...moving,...items])bendPlaygroundMesh(a.p)}
+ bendPlaygroundMesh(g,level);for(const a of [...moving,...items])bendPlaygroundMesh(a.p,level)
  return {g,moving,items,mobiles,actors,ceilings,remove(){const dispose=p=>p.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.isMesh&&o.geometry&&!Object.values(geo).includes(o.geometry)&&o.geometry!==shadowGeo)o.geometry.dispose()});scene.remove(g);dispose(g);for(const a of [...moving,...items]){scene.remove(a.p);dispose(a.p)}}}
 }
