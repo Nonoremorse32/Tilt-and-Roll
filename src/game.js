@@ -72,7 +72,7 @@ let lost=0,found=0,id=0,hits=0,loot,photos,tex,rear,patched=new Set(),landingAt=
 import {wear,thread} from './wear.mjs'
 let coat,glance=0,gaze=0,down=0,missing=0
 import {ears,face,prepareFace,expression} from './face.mjs';
-import {effects} from './effects.mjs';
+import {effects,recordTrail} from './effects.mjs';
 let fx,hurt=0,nextBlink=0;
 const $=id=>document.getElementById(id), board=$('wall'), c=board.getContext('2d'),label=$('status');
 let w,h,offset=0,a=0,b=0,roll=0,pitch=0,speed=1,run=false,zero=null,last=0,drag=null,mode='',sensor='',stamp=0;
@@ -360,7 +360,7 @@ function reset(){
  }
  glance=gaze=down=missing=0;fx=effects(cells,f=>{
   const d=dist-f.y
-  if(d>0&&d<map.finish&&Math.abs(f.x)<width/2){if(map.blood.length>=2000)map.blood.shift();map.blood.push({...f,x:f.x/width,d,attempt:map.used.length})}
+  if(d>0&&d<map.finish&&Math.abs(f.x)<width/2){recordTrail(map,{...f,x:f.x/width,d,attempt:map.used.length})}
  });hurt=0;nextBlink=1+Math.random()*3;saws=map.startBlades(width);for(const s of saws)s.home=s.x/width;loot.position(0,width,h/unit);
  $('end').hidden=true;$('jump').hidden=!run;last=performance.now()
 }

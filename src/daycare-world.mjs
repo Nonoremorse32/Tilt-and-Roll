@@ -226,7 +226,7 @@ export function createLevelCourse(level=1,seed=1731){
  const existing=out.flatMap(c=>c.pickups).map(q=>({...q,x:q.x/WIDTH}))
  const hazards=out.flatMap(c=>c.things).flatMap(o=>Array.from({length:Math.max(1,Math.ceil((o.depth||1)*2/3))},(_,i)=>({x:o.x/WIDTH,d:o.d-(o.depth||1)+i*3,drift:Math.min(.28,(o.r||1)/WIDTH)})))
  const recovery={finish:n*CHUNK,items:existing.slice(),blades:hazards}
- addRunPickups(recovery,rng(seed+level*89))
+ addRunPickups(recovery,rng(seed+level*89),[.16,.72])
  for(const [i,q] of recovery.items.slice(existing.length).entries())out[Math.floor(q.d/CHUNK)].pickups.push({...q,id:'shared-health-'+level+'-'+i,kind:'heart',x:q.x*WIDTH})
  for(const [i,q] of recovery.tempPackages.entries())out[Math.floor(q.d/CHUNK)].pickups.push({...q,id:'shared-power-'+level+'-'+i,kind:'power',x:q.x*WIDTH})
  return out

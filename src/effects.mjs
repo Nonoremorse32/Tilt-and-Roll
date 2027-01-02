@@ -1,6 +1,13 @@
 // Plane coordinates match the ragdoll. A drop's height determines when it
 // becomes a stationary mark on the scrolling playfield.
 const rnd=Math.random
+// Thin each attempt independently if its trail becomes exceptionally dense.
+// Earlier attempts must never be evicted by blood from a later plush.
+export function recordTrail(map,mark){
+ const a=mark.attempt,counts=map.trailCounts??(map.trailCounts={});let n=counts[a]??map.blood.filter(f=>f.attempt===a).length
+ if(n>=3000){let seen=0,kept=0;const list=map.blood.filter(f=>{if(f.attempt!==a)return true;if(seen++%2===0){kept++;return true}return false});map.blood.splice(0,map.blood.length,...list);n=kept}
+ map.blood.push(mark);counts[a]=n+1
+}
 export function effects(cells,record=()=>{}){
  let wounds=[],spray=[],marks=[]
  function source(r,i,j,u){

@@ -2,7 +2,7 @@ import * as T from 'three'
 import {rig} from './rig.mjs'
 import {skin,plushPart,portrait} from './skins.mjs'
 import {attempts,slotFor} from './course.mjs'
-import {effects} from './effects.mjs'
+import {effects,recordTrail} from './effects.mjs'
 import {captureCard} from './keepsake.mjs'
 import {album} from './album.mjs'
 import {character} from './character.mjs'
@@ -99,7 +99,7 @@ function updateChunks(){
 }
 function reset(){
  id=team[attempt];if(!memory.used.includes(id)){if(attempt===0){const powers=course.flatMap(c=>c.pickups.filter(q=>q.kind==='power'));const first=Math.floor(Math.random()*3);powers.forEach((q,i)=>q.effect=(first+i)%3)}memory.begin(id);}falling=[];shieldUntil=magnetUntil=rechargeUntil=0
- fx=effects(seams,f=>{const d=dist-f.y;if(d>=0&&d<=LENGTH&&Math.abs(f.x)<WIDTH/2){if(memory.blood.length>=2000)memory.blood.shift();memory.blood.push({...f,x:f.x/WIDTH,d,attempt:memory.used.length})}})
+ fx=effects(seams,f=>{const d=dist-f.y;if(d>=0&&d<=LENGTH&&Math.abs(f.x)<WIDTH/2){recordTrail(memory,{...f,x:f.x/WIDTH,d,attempt:memory.used.length})}})
  puppet=rig(WIDTH);for(let i=0;i<6;i++){const type=startingPieceType(id,i);puppet.types[i]=type;if(i>=2)puppet.material(i,type,...fabrics[type].slice(2))}
  for(const c of course)for(const o of c.things){delete o.live;delete o.pitLive}activePit=null;pitSink=0;lastPitWave=-5;dist=clock=roll=target=pitch=air=grace=slow=0;acc=0;zero=null;drag=null;done=false;targetPitch=0;speedRatio=1;rattleUntil=0;motionType='';airDuration=.8;jumpReady=[0,0];particles=[];spent.clear();broken.clear();bounceTimes.clear();ride=null;displaySpeed=BASE_SPEED;boostUntil=0;boostFactor=1;zoneSeen=0;lastRideNotice=0;$('pal').textContent=cast[id][0]+' · '+(attempt+1)+'/3'
 }

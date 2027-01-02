@@ -4,7 +4,7 @@ export const starBalance=s=>Math.max(0,Math.floor(Number(s.starCoins)||0))
 export function bankStars(s,n){s.starCoins=starBalance(s)+Math.max(0,Math.floor(n));return s.starCoins}
 export function buyStarGift(s,gift){const cost=STAR_GIFT_COSTS[gift?.rank];if(!Number.isInteger(gift?.rank)||!cost||![1,2].includes(gift.mission)||starBalance(s)<cost)return false;s.starCoins=starBalance(s)-cost;s.boxes.push({rank:gift.rank,mission:gift.mission});return true}
 // Use open lanes between obstacles, spaced from other pickups and from the rails.
-export function addRunPickups(map,r=Math.random){
+export function addRunPickups(map,r=Math.random,packageFractions=[.40,.84]){
  const lanes=[-.28,-.14,0,.14,.28],occupied=[...map.items,...(map.gifts||[]),...(map.stars||[])]
  const packages=[]
  function position(fraction){
@@ -21,7 +21,7 @@ export function addRunPickups(map,r=Math.random){
   if(p){occupied.push(p);return {x:p.x,d:p.d}}
  }
  for(const f of [.22,.71]){const p=position(f);if(p)map.items.push({...p,kind:'health',type:1+Math.floor(r()*12)})}
- for(const f of [.40,.84]){const p=position(f);if(p)packages.push({...p,effect:Math.floor(r()*3)})}
+ for(const f of packageFractions){const p=position(f);if(p)packages.push({...p,effect:Math.floor(r()*3)})}
  map.tempPackages=packages;return map
 }
 export const tempEffects=['8s protection','12s gift magnet','12s jump recharge']
