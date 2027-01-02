@@ -90,6 +90,22 @@ function runner(color,level){
  }
  cache.set(color,el);return el
 }
+// Reuse the original felt-runner art in the new daycare interior.
+export function nurseryAisleSurface(color,zone=0){
+ const base=runner(color,1),el=document.createElement('canvas');el.width=base.width;el.height=base.height;const c=el.getContext('2d');c.drawImage(base,0,0);c.scale(2,2);
+ const {dot,box,line}=kit(c);box(92,0,216,360,0,shade(c,92,0,308,0,color,color,color));
+ for(let y=0;y<360;y+=4)line(93,y,307,y,.55,'#fff1');
+ for(let i=0;i<4;i++){
+  const x=i%2?232:168,y=45+i*90;c.save();c.translate(x,y);c.rotate(i%2?.12:-.12);
+  if(zone===0){box(-13,-13,26,26,5,'#ffe9ba21');c.strokeStyle='#ffe9ba45';c.lineWidth=1.2;c.strokeRect(-9,-9,18,18);c.fillStyle='#fff1c54f';c.textAlign='center';c.textBaseline='middle';c.font='bold 15px system-ui';c.fillText('ABCD'[i],0,0)}
+  else if(zone===1){dot(-12,2,11,'#fff6e932',7);dot(1,-5,14,'#fff6e932',10);dot(13,2,10,'#fff6e932',7)}
+  else if(zone===2){for(let j=0;j<3;j++){c.beginPath();c.arc((j-1)*11,-j*4,6+j*3,0,Math.PI*2);c.strokeStyle='#e9fff64a';c.lineWidth=1.1;c.stroke()}}
+  else if(zone===3){box(-17,-9,34,17,3,'#f7ddb343');dot(-10,11,5,'#ffe3b665');dot(10,11,5,'#ffe3b665');box(-15,-15,12,7,2,'#ffe3b665')}
+  else{c.beginPath();for(let j=0;j<10;j++){const a=j*Math.PI/5,r=j%2?6:15;c.lineTo(Math.sin(a)*r,-Math.cos(a)*r)}c.closePath();c.fillStyle='#fce2b54a';c.fill()}
+  c.restore()
+ }
+ return el
+}
 export function aisle(c,map,w,h,cy,dist,u,t){
  const y=d=>cy+(d-dist)*u
  const {box,dot,line}=kit(c)

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
+import {nurseryAisleSurface} from './shop-art.mjs'
 export const WIDTH=16,LENGTH=1008,CHUNK=36
 export const rooms=['Little Sprouts • Welcome','Cloud Castle','Bubble Lagoon','Choo-Choo Junction','Sleepytime Theatre']
 const colors=[0xe985a1,0x65c1ad,0xf9bf64,0xae95d7,0x82b6e7],walls=[0xf5d8b9,0xf8d6c5,0xc6e9df,0xf9d7a2,0xc7b7d8],rugs=[0x87bdb4,0xccb1dc,0xa6d6d9,0xe5c297,0xaaa1c8]
@@ -161,11 +162,6 @@ export function createLevelCourse(level=1,seed=1731){
    const kind=level===1?'crawler':level===2?'bottle':level===3?'crayon':'snore'
    clear.push({id:'breather-'+k,kind,x:side*3.4,d:d+25,r:kind==='snore'?4.2:1.25,phase:k*1.37,...(kind==='crawler'?{soft:true}:kind==='snore'?{effect:true,depth:3,dir:side}:{hazard:true})})
   }
-  if(level===1&&!old&&clear.length===0&&k>2&&k<n-3&&k%3!==0){
-   const x=(Math.floor(k/3)%2?1:-1)*3.7,style=playgroundStyles[zone][Math.floor(k/3)%3];
-   clear.push({id:'playland-'+k,kind:'landmark',style,x,d:d+20,r:2.2,phase:k,solid:true,scenery:true,zone});
-   for(const q of pickups)if(Math.abs(q.d-d-20)<7)q.x=x>0?-3.6:3.6
-  }
   out.push({k,d,level,zone,things:clear,pickups,firstZone,final:k===n-1,expanded:true,banner:firstZone||k%5===2,extra:!old})
  }
  // Keep a measured, evenly spaced gift supply. First gift is in the middle
@@ -174,19 +170,19 @@ export function createLevelCourse(level=1,seed=1731){
  const keep=new Set(Array.from({length:count},(_,i)=>all[Math.round(i*(all.length-1)/(count-1))].id))
  for(const c of out)c.pickups=c.pickups.filter(q=>q.kind!=='gift'||keep.has(q.id))
  const first=out[0].pickups.find(q=>q.kind==='gift');if(first){first.x=0;first.d=13}
+ if(level===1)for(const c of out){for(const q of c.pickups)if(q.kind!=='gift'&&c.pickups.some(g=>g.kind==='gift'&&Math.abs(g.d-q.d)<2.4&&Math.abs(g.x-q.x)<1.8)){q.x=q.x<0?-2.6:2.6}}
  return out
 }
 // Shared coordinate mapping keeps artwork, pickup locations, and player aligned.
-const bendSample=z=>5.8*Math.sin(z*.031)+2.9*Math.sin(z*.013)
-const widthSample=z=>1.01+.12*Math.sin(z*.024)+.07*Math.cos(z*.049)
-export function playgroundBend(x,z){
- const a=Math.floor(z/CHUNK)*CHUNK,t=(z-a)/CHUNK;
- return x*(widthSample(a)*(1-t)+widthSample(a+CHUNK)*t)+bendSample(a)*(1-t)+bendSample(a+CHUNK)*t
-}
+// The building determines the route. Straight rooms with short, smooth offsets
+// only across the five actual architectural doorways, no oscillating carpet.
+const roomOffsets=[0,2.4,-1.8,1.8,0],roomStarts=[0,18*CHUNK,36*CHUNK,54*CHUNK,72*CHUNK];
+function roomOffset(z){let x=0;for(let i=1;i<5;i++){let t=clamp((z-roomStarts[i]+CHUNK/2)/CHUNK,0,1);t=t*t*(3-2*t);x+=(roomOffsets[i]-roomOffsets[i-1])*t}return x}
+export function playgroundBend(x,z){return x+roomOffset(z)}
 const bendShader=`
 float m3bend(float x,float z){
- float a=floor(z/36.0)*36.0,t=(z-a)/36.0,b=a+36.0;
- return x*mix(1.01+.12*sin(a*.024)+.07*cos(a*.049),1.01+.12*sin(b*.024)+.07*cos(b*.049),t)+mix(5.8*sin(a*.031)+2.9*sin(a*.013),5.8*sin(b*.031)+2.9*sin(b*.013),t);
+ float a=clamp((z-630.0)/36.0,0.0,1.0),b=clamp((z-1278.0)/36.0,0.0,1.0),c=clamp((z-1926.0)/36.0,0.0,1.0),d=clamp((z-2574.0)/36.0,0.0,1.0);
+ return x+2.4*a*a*(3.0-2.0*a)-4.2*b*b*(3.0-2.0*b)+3.6*c*c*(3.0-2.0*c)-1.8*d*d*(3.0-2.0*d);
 }`
 export function bendPlaygroundMesh(root){
  root.traverse(o=>{if(!o.isMesh)return;o.frustumCulled=false;
@@ -204,7 +200,7 @@ export function bendPlaygroundMesh(root){
    m3world.x=m3bend(m3world.x,m3world.z);
    mvPosition=viewMatrix*m3world;
    gl_Position=projectionMatrix*mvPosition;`)};
-  m.customProgramCacheKey=()=> 'little-sprouts-curved-v1';m.needsUpdate=true
+  m.customProgramCacheKey=()=> 'little-sprouts-rooms-v2';m.needsUpdate=true
  }})
 }
 export function stompState(o,t,d){
@@ -317,12 +313,13 @@ function slideModel(p,o){
    const d=o.d+z,x=rideX(o,d)-o.x+side*(o.r-.35),h=rideHeight(o,d);
    if(h>.25){round(p,0xd4a389,x,h/2,z,.38,h,.38);round(p,0xffddac,x,.12,z,.68,.24,.68)}
   }
-  castleTurret(p,side*4.05,-3.4,side===1?0xb4a2d3:0x8dcdbd)
+  // Rails and supports stay within the slide's collision footprint.
  }
  const d=o.d-o.depth
  round(p,0xffdfad,rideX(o,d)-o.x,.13,-o.depth-.2,5.5,.23,1.4)
  for(let i=0;i<3;i++)for(const side of [-1,1]){round(p,0xffdca4,side*.60,.18,-o.depth-.65+i*.37,1.13,.06,.15)}
- sign(p,'CLOUD SLIDE',0,4.5,-3.2,4.25,.73,0,'#fff0cf')
+ // An attached label on the entry support, not a floating sign.
+ sign(p,'CLOUD SLIDE',0,.36,-o.depth-.82,4.25,.48,0,'#fff0cf')
 }
 function tunnelModel(p,o){
  const roof=group(p);const r=2.5
@@ -754,6 +751,12 @@ const surfaceCache=new Map(),floorPalettes=[
  ['#666fa8','#7774a8','#565d97','#81749d','#4d5283']
 ]
 function worldFloor(g,level,zone,k,z=18,depth=36){
+ if(level===1){
+  const key='nursery-original-'+zone;let material=surfaceCache.get(key);
+  if(!material){const cv=nurseryAisleSurface(['#439b92','#9380bd','#519ca6','#b48966','#8172a0'][zone],zone);const tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;tex.wrapT=T.RepeatWrapping;tex.repeat.y=2;material=new T.MeshBasicMaterial({map:tex});surfaceCache.set(key,material)}
+  const m=new T.Mesh(new T.PlaneGeometry(27,depth,1,12),material);m.rotation.x=-Math.PI/2;m.position.set(0,.078,z);g.add(m);return
+ }
+
  const key=level+':'+zone+':'+k%(level===1?3:2);let material=surfaceCache.get(key)
  if(!material){
   const cv=document.createElement('canvas');cv.width=512;cv.height=768;const c=cv.getContext('2d'),r=rng(level*1000+zone*31+k%2),pal=floorPalettes[level-1],base=pal[zone],cs=['#e888a2','#f2ca7c','#80c8b9','#af99db','#91bfeb']
@@ -958,21 +961,117 @@ function animateLandmark(p,t){
  if(p.userData.landTrain)p.userData.landTrain.position.z=.75*Math.sin(t*1.3);
  if(p.userData.landBubbles)for(let j=0;j<p.userData.landBubbles.length;j++){const b=p.userData.landBubbles[j],f=(t*.45+j*.21)%1;b.position.set(Math.sin(j+t)*.67*f,3.3+f*1.85,Math.cos(j*2+t)*.55*f);b.scale.setScalar(.11+.16*f)}
 }
-function playgroundSet(g,decor,k,zone,actors,mobiles){
- for(const side of [-1,1]){
-  const x=side*10,offset=side===1?5:0,style=playgroundStyles[zone][(Math.floor(k/2)+(side===1?1:0))%3],z=11+offset+Math.sin(k*2.1)*2;
-  contactShadow(decor,x,z,5.9,7);const p=group(g,x,0,z);p.rotation.y=-side*.36;p.scale.setScalar(1.16);landmarkModel(p,style,k+zone);actors.push({p,z,phase:k+side,kind:'landmark'});
-  if(zone===0){if(k%3===0)cubby(decor,x,27-offset,side,k);else{dollHouse(decor,x,27-offset,side,zone);flowerBox(decor,x,31-offset)}}
-  else if(zone===1){if(k%2)tent(decor,x,28-offset,colors[k%5],side);else{castleTurret(decor,x,27-offset,colors[k%5]);balloonCluster(decor,x,31-offset,k%5)}}
-  else if(zone===2){giantFlower(decor,x,27-offset,colors[k%5]);for(let j=0;j<4;j++)toyBall(decor,colors[j],x+Math.sin(j*2)*.78,0,29-offset+j*.88,.35)}
-  else if(zone===3){for(const a of [-1,1])round(decor,0x8d7274,x+a*.62,.12,28-offset,.11,.11,10);for(let j=0;j<10;j++)round(decor,0xc78f68,x,.075,23-offset+j,1.88,.10,.16);const v=train(g,x,.10,27-offset);v.rotation.y=Math.PI/2;v.scale.setScalar(1.04);actors.push({p:v,z:27-offset,phase:k+side,kind:'train'})}
-  else{const t=group(decor,x,0,28-offset);t.rotation.y=-side*.4;if(k%2)birthdayTable(t);else{napBed(decor,x,27-offset,side,k);moonLamp(decor,x,31-offset,side)}}
-  if(zone!==3){const a=miniPal(g,x-side*.7,3+offset,colors[(k+zone+2)%5],1);a.scale.setScalar(.85);a.rotation.y=-side*.5;actors.push({p:a,z:3+offset,phase:k,kind:'hop'})}
-  if(k%3===1&&zone!==3)mobiles.push(mobile(g,x,33-offset,zone));
-  const rand=rng(k*101+zone*17+side+4);for(let j=0;j<4;j++){const x2=x+(rand()-.5)*2.9,z2=1.4+j*1.25+offset;block(decor,colors[(j+k)%5],x2,0,z2,.31+rand()*.13,'PLAY'[j])}
-  round(decor,zone===3?0xaf8872:zone===4?0xc9a5c7:0xeac99a,side*7.95,.09,18,.20,.18,36)
+// One designed room program: the side walls, built-ins and activity bays share
+// a continuous layout. A bay may never intrude into the 16-unit rolling lane.
+const nurseryRoomNames=['CHECK IN','CLOUD CASTLE','BUBBLE LAGOON','TOY RAILWAY','STORY THEATRE'];
+function bayFit(p,side,z0,z1,inner=8.50,outer=12.73){
+ p.updateMatrixWorld(true);const parent=p.parent,local=new T.Matrix4().copy(parent.matrixWorld).invert();
+ const bounds=new T.Box3(),tmp=new T.Box3();p.traverse(o=>{if(!o.isMesh)return;if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();tmp.copy(o.geometry.boundingBox).applyMatrix4(new T.Matrix4().multiplyMatrices(local,o.matrixWorld));bounds.union(tmp)});
+ if(bounds.isEmpty())return p;const span=bounds.getSize(new T.Vector3()),scale=Math.min(1,(outer-inner)/Math.max(.01,span.x),(z1-z0)/Math.max(.01,span.z));p.scale.multiplyScalar(scale);
+ const center=bounds.getCenter(new T.Vector3());p.position.x+=(side*(inner+outer)/2-center.x)*scale;p.position.z+=((z0+z1)/2-center.z)*scale;
+ // Recenter after scaling about the group's origin, rather than the box's origin.
+ p.updateMatrixWorld(true);bounds.makeEmpty();p.traverse(o=>{if(!o.isMesh)return;tmp.copy(o.geometry.boundingBox).applyMatrix4(new T.Matrix4().multiplyMatrices(local,o.matrixWorld));bounds.union(tmp)});
+ const cx=side*(inner+outer)/2,cz=(z0+z1)/2;p.position.x+=cx-(bounds.min.x+bounds.max.x)/2;p.position.z+=cz-(bounds.min.z+bounds.max.z)/2;
+ const shadow=contactShadow(parent,cx,cz,Math.min(outer-inner,span.x*scale+.32),Math.min(z1-z0,span.z*scale+.34));shadow.position.y=.194;
+ return p
+}
+function wallBay(g,side,z0,z1,zone){
+ const z=(z0+z1)/2,len=z1-z0,wood=0xbf815c,cream=0xffd4a1,col=[0xe6a8a0,0xb99bd7,0x86bebd,0xdaba83,0xa99bc4][zone];
+ // Raised padded playroom floor and real boundary trim; every surface is attached.
+ let p=round(g,zone===0?0xd9ad85:col,side*10.65,.095,z,4.92,.16,len-.30);p.material=rugMaterial(zone===0?0xd9ad85:col);
+ round(g,wood,side*13.11,2.15,z,.40,4.3,len);round(g,cream,side*12.85,2.18,z,.22,.22,len);round(g,cream,side*13.11,4.25,z,.64,.18,len);
+ round(g,wood,side*8.18,.14,z,.30,.28,len);round(g,cream,side*8.18,.31,z,.34,.10,len);
+ // The short wing walls create visible open rooms, not furniture floating in an aisle.
+ for(const zz of [z0+.22,z1-.22]){round(g,wood,side*11.30,1.04,zz,3.50,2.08,.40);round(g,cream,side*11.30,2.13,zz,3.67,.18,.52);round(g,col,side*9.50,1.13,zz,.45,2.26,.52);ball(g,cream,side*9.50,2.33,zz,.27,.20,.27)}
+}
+function builtIn(g,side,z0,z1,zone,kind){
+ const bay=group(g);
+ // Three aligned, angled cabinets, each with the presentation angle of the
+ // original Hug & Stitch showroom. From the play camera the contents, not
+ // the blank tops, are visible. Their backing is built into the side alcove.
+ for(let slot=0;slot<3;slot++){
+  const p=group(bay,0,0,(slot-1)*5.2);p.rotation.y=-side*.58;
+  const W=4.18,H=3.75,D=1.62,wood=0xc78651,cream=0xffd39a;
+  round(p,wood,0,H*.5,-D*.46,W,H,.24);round(p,cream,0,.20,0,W,.40,D);round(p,wood,0,H-.10,0,W,.28,D);round(p,0xffc57c,0,H+.04,.04,W+.21,.20,D+.18);
+  for(let i=0;i<=3;i++)round(p,wood,(i-1.5)*W/3,H/2,0,.16,H,D);
+  round(p,cream,0,1.69,0,W,.19,D);round(p,cream,0,.39,0,W,.18,D);
+  for(let i=0;i<3;i++){
+   const x=(i-1)*W/3,c=colors[(i+zone+slot)%5];
+   if(kind==='cubby'){
+    backpack(p,c,x,.49,.12,.86);
+    round(p,c,x,2.30,.12,1.04,1.07,1.22);
+    round(p,cream,x,2.87,.12,1.11,.15,1.27);
+    sign(p,['LILY','MILO','AVA','THEO','NORA','FINN','ROSE','JULES','ELLA'][slot*3+i],x,3.30,.84,1.15,.30)
+   }else if(kind==='books'){
+    for(let j=0;j<4;j++){let b=round(p,colors[(j+i)%5],x+(j-1.5)*.24,2.12+j%2*.09,.18,.19,.83+j%2*.18,.95);if(j===3)b.rotation.z=-.12;round(p,cream,b.position.x,1.88,.68,.14,.07,.045)}
+    const t=miniPal(p,x,.20,c,i%2);t.position.set(x,.47,.25);t.scale.setScalar(.62)
+   }else if(kind==='toys'){
+    const a=miniPal(p,x,0,c,i%2);a.position.set(x,.47,.25);a.scale.setScalar(.62);const b=block(p,colors[(i+2)%5],x,1.87,.20,.70,'PLAY'[(slot+i)%4]);b.rotation.y=.05
+   }else{
+    for(let j=0;j<2;j++)toyBall(p,colors[(i+j)%5],x+(j-.5)*.45,.47,.19,.31);
+    round(p,c,x,2.25,.18,1.09,.9,1.13);round(p,cream,x,2.30,.78,.47,.23,.075)
+   }
+  }
  }
- if(k%6===2){const q=group(decor,-10,0,32);q.rotation.y=.7;sign(q,zone===4?'LAST SHOW: 10 YEARS AGO':zone===0?'PICK-UP LIST':zone===3?'ALL ABOARD':zone===1?'QUIET FEET':'NO RUNNING',0,1.28,0,3.4,.76);playPost(q,-1.31,0,1.15);playPost(q,1.31,0,1.15)}
+ return bayFit(bay,side,z0+.7,z1-.7)
+}
+function playBayModel(g,side,z0,z1,zone,kind,k,actors){
+ const p=group(g);
+ if(kind==='reception'){
+  const a=group(p,0,0,0);a.rotation.y=-side*.25;round(a,0xd88983,0,1.12,0,3.15,2.24,3.4);round(a,0xffd2a0,0,2.28,0,3.38,.33,3.65);
+  for(let j=0;j<3;j++)round(a,0xefb7ae,(j-1)*.97,1.13,1.71,.80,1.72,.15);round(a,0xffdeaa,0,2.50,0,1.26,.10,1.10);cyl(a,0xeab261,.83,2.56,-1.53,.38,.23,.38);ball(a,0xffd38b,.83,2.78,-1.53,.25,.25,.25);
+  sign(a,'CHECK IN',0,1.50,1.82,2.84,.74);const clerk=miniPal(a,0,-.2,0xc48d75,0);clerk.position.set(-.1,2.02,-2.12);clerk.scale.setScalar(.86);round(a,0xd69aaf,0,1.14,-2.12,1.63,.36,1.61);for(const x of [-1,1])round(a,0xc58e65,x*.60,.52,-2.12,.16,1.04,1.20);round(a,0xffd2a0,0,2.0,-2.98,1.73,1.32,.21);
+  const second=group(p,0,0,5.2);table(second,0,0,side,zone);const child=miniPal(second,0,2.1,0xe6b1bf,1);child.scale.setScalar(.63)
+ }else if(kind==='reading'){
+  round(p,0xe6b1c7,0,.15,0,4.20,.20,12).material=rugMaterial(0xe6b1c7);
+  const sofa=group(p,0,0,-3.8);sofa.rotation.y=-side*.22;
+  round(sofa,0xae94c4,0,.47,0,3.95,.94,2.50);round(sofa,0xffe2b4,0,.98,.2,3.56,.34,2.12);round(sofa,0xcd99b7,0,1.52,-.93,3.92,1.48,.48);
+  for(const x of [-1.66,1.66])round(sofa,0xcd99b7,x,1.05,0,.45,.80,2.38);
+  for(let j=0;j<3;j++)ball(sofa,colors[(j+zone)%5],(j-1)*.97,1.46,-.50,.50,.47,.25);
+  const a=miniPal(sofa,-.54,.25,colors[2],1);a.position.y=1.18;a.scale.setScalar(.72);
+  const b=group(p,0,0,-.30);cyl(b,0xcc9568,0,.37,0,1.36,.74,1.36);cyl(b,0xffd9a0,0,.82,0,1.58,.22,1.58);
+  const openBook=group(b,0,1.0,0);for(const side2 of [-1,1]){const cover=round(openBook,0x9f83b7,side2*.46,.02,0,.98,.09,1.03);cover.rotation.z=side2*.12;const page=round(openBook,0xffedcd,side2*.43,.09,0,.87,.07,.95);page.rotation.z=side2*.12;for(let j=0;j<4;j++)round(openBook,0xcbb39b,side2*.43,.145,(j-1.5)*.18,.62,.018,.035)}
+  books(p,0,3.35,side,k);const c=miniPal(p,0,5.2,colors[4],0);c.scale.setScalar(.73)
+ }else if(kind==='table'){
+  for(let i=0;i<2;i++){const a=group(p,0,0,(i-.5)*6);table(a,0,0,side,zone);const b=miniPal(a,0,2.15,colors[(i+zone)%5],i%2);b.scale.setScalar(.67)}
+ }else if(kind==='castle'){
+  round(p,0xb29bd4,0,.16,0,4.3,.32,11.8).material=rugMaterial(0xb29bd4);for(const z of [-3.9,3.9])for(const x of [-1.72,1.72]){round(p,0xd29d76,x,1.84,z,.45,3.68,.45);ball(p,0xffca78,x,3.83,z,.33,.34,.33)}
+  round(p,0xf1c58d,0,1.90,0,3.8,.30,8.6);for(const side2 of [-1,1]){round(p,0xf1c58d,side2*1.8,3.0,0,.23,.21,8.5);for(let i=0;i<9;i++)round(p,0xf6a6bb,side2*1.8,2.61,(i-4)*.92,.18,1.02,.24)}
+  for(let j=0;j<5;j++)round(p,colors[j],0,.19+j*.34,-5.6+j*.54,2.7,.34,.83);for(const z of [-3.75,3.75]){let a=mesh(p,'cone',0xb98fca,0,4.05,z,2.26,1.66,2.0);a.rotation.y=.78}sign(p,'PLAY HOUSE',0,3.15,4.15,3.10,.65);
+  const b=miniPal(p,0,1.9,0xffc87b,1);b.position.y=2.05;b.scale.setScalar(.72)
+ }else if(kind==='lagoon'){
+  round(p,0x82bbc5,0,.40,0,4.7,.80,11.0);round(p,0xb4e0d3,0,.82,0,4.18,.12,10.46);for(const x of [-2.13,2.13])round(p,0xffdca6,x,.86,0,.55,.50,11);for(const z of [-5.25,5.25])round(p,0xf2b1be,0,.86,z,4.4,.50,.53);
+  for(let i=0;i<7;i++)for(let j=0;j<4;j++)ball(p,colors[(i+j)%5],(j-1.5)*.88,.92+(i%2)*.11,(i-3)*1.33,.49,.47,.49);
+  giantFlower(p,0,6.30,0xf4b67b)
+ }else if(kind==='train'){
+  round(p,0xc58d67,0,.13,0,4.4,.26,13);for(const x of [-.81,.81])round(p,0x745766,x,.25,0,.13,.12,12.5);for(let j=0;j<14;j++)round(p,0xf3c597,0,.18,(j-6.5)*.88,2.38,.16,.25);const a=train(p,0,.31,0);a.rotation.y=Math.PI/2;a.scale.setScalar(1.4);for(const z of [-3.9,3.9]){round(p,0xf2c88f,0,.49,z,2.35,.70,2.55);round(p,0xb2cfc7,0,.95,z,2.17,.24,2.38)}sign(p,'SPROUTS EXPRESS',0,2.52,5.3,3.9,.67)
+ }else if(kind==='theatre'){
+  round(p,0x9e7bb6,0,.45,0,4.5,.9,10.9);round(p,0xf3c29e,0,.96,0,4.3,.18,10.6);round(p,0xe28fa6,0,2.8,-4.95,4.42,3.73,.33);for(const x of [-1.9,1.9]){round(p,0x9c6d9a,x,2.60,-4.58,.67,3.2,.74);round(p,0xffd080,x,2.15,-4.52,.78,.15,.76)}sign(p,'STORY TIME',0,4.25,-4.5,4.10,.72);for(let i=0;i<3;i++){const a=miniPal(p,0,(i-1)*2.4,colors[(i+2)%5],i%2);a.position.y=1.03;a.scale.setScalar(.84)}
+ }else{for(let j=0;j<3;j++)napBed(p,0,(j-1)*4.2,side,k+j)}
+ bayFit(p,side,z0+.65,z1-.65);return p
+}
+function playgroundSet(g,decor,k,zone,actors,mobiles){
+ // Interior room schedule: fixed use-based layouts, no per-object random placement.
+ const plans=[
+  [['reception','reading','cubby','table'],['toys','table','reading','books'],['cubby','table','toys','reading'],['reading','books','table','toys'],['table','toys','cubby','reading'],['books','reading','toys','table']],
+  [['castle','table','toys','castle'],['table','castle','toys','reading'],['toys','castle','castle','table'],['reading','toys','table','castle']],
+  [['lagoon','bins','table','lagoon'],['bins','lagoon','reading','table'],['lagoon','reading','bins','lagoon'],['table','bins','lagoon','reading']],
+  [['train','toys','table','train'],['train','books','toys','train'],['books','train','train','table'],['table','train','toys','books']],
+  [['theatre','books','reading','nap'],['reading','theatre','nap','books'],['nap','reading','theatre','nap'],['theatre','reading','books','nap']]
+ ],plan=plans[zone][(k-(zone*18)+plans[zone].length*20)%plans[zone].length];
+ const labels={reception:'CHECK IN',cubby:'CUBBIES',reading:'READING NOOK',table:'ACTIVITY ROOM',books:'BOOKS',toys:'TOY ROOM',castle:'CLOUD CASTLE',lagoon:'BALL PLAY',bins:'STORAGE',train:'TRAIN ROOM',theatre:'STORY TIME',nap:'NAP ROOM'};
+ for(const side of [-1,1]){
+  for(let bay=0;bay<2;bay++){
+   const z0=bay*18,z1=z0+18,use=plan[(side<0?0:2)+bay];wallBay(decor,side,z0,z1,zone);
+   if(['cubby','books','toys','bins'].includes(use))builtIn(decor,side,z0,z1,zone,use);
+   else playBayModel(decor,side,z0,z1,zone,use,k,actors);
+   // A real room plaque mounted to the wing wall, no gameplay announcements.
+   sign(decor,labels[use],side*11.23,1.58,z1-.02,3.03,.67,0,'#fff0cf');
+  }
+ }
+ // Architecture, not an isolated arch: the cross-wall joins both side walls at
+ // real room entrances. The lintel remains on the overhead depth pass.
+ if(k===0||k%18===0){for(const side of [-1,1]){round(decor,0xe7ac8b,side*10.75,2.5,1,4.9,5,.78);round(decor,0xffdeb0,side*8.28,2.5,1,.55,5.02,1.05)}}
 }
 function featureRooms(g,decor,k,zone,level,actors,mobiles){
  for(const side of [-1,1]){
@@ -1004,7 +1103,7 @@ export function buildChunk(scene,data){
  const level=data.level||1
  box(decor,level===4?0x655c87:0xd6ac8c,0,-.15,18,27,.30,36)
  worldFloor(decor,level,zone,k)
- richWalls(decor,k,zone,level)
+ if(level!==1)richWalls(decor,k,zone,level)
  if(level===1)playgroundSet(g,decor,k,zone,actors,mobiles);else featureRooms(g,decor,k,zone,level,actors,mobiles)
  if(k===0){box(decor,0xe8c5a4,0,-.12,-10,27,.25,20);worldFloor(decor,level,zone,k,-10,20);for(const side of [-1,1])box(decor,walls[zone],side*12.65,1.85,-10,.50,3.7,20)}
  const overhead=group(g);if(data.firstZone)entryArch(overhead,zone,k,level)

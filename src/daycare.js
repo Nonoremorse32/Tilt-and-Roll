@@ -20,7 +20,7 @@ function setup(){
  $('area').textContent=profile.area;$('levelTitle').textContent=profile.title;$('levelLabel').textContent='HUG & STITCH · '+(10+level);$('levelTip').textContent=profile.tip;$('testNote').textContent='Mission 3 · Level '+level+' · Test mode. Your shop save will not change.';document.title=profile.title+' · Hug & Stitch'
  scene=new T.Scene();scene.background=new T.Color(0xe7c7bb);scene.fog=new T.Fog(0xe7c7bb,56,100)
  renderer=new T.WebGLRenderer({canvas:world,antialias:true,powerPreference:'high-performance'});renderer.outputColorSpace=T.SRGBColorSpace
- renderer.toneMapping=T.NeutralToneMapping??T.ACESFilmicToneMapping;renderer.toneMappingExposure=level===4?.98:1.06
+ renderer.toneMapping=T.NeutralToneMapping??T.ACESFilmicToneMapping;renderer.toneMappingExposure=level===4?.98:1.08
  scene.add(new T.HemisphereLight(level===4?0xe0d4ff:0xfff4e0,level===4?0x575072:0x94747e,.63));const sun=new T.DirectionalLight(level===4?0xe1cafb:0xffe4c9,level===4?2.05:2.35);sun.position.set(-13,17,10);scene.add(sun);const fill=new T.DirectionalLight(0xe3d9ff,.35);fill.position.set(12,9,-10);scene.add(fill);scene.traverse(o=>{if(o.isLight)o.layers.enable(1)})
  camera=new T.OrthographicCamera(-12,12,12,-12,.1,150)
  // One permanent sprite pass. AlwaysDepth writes sprite depth so that only real
@@ -35,12 +35,13 @@ function resize(){
  w=innerWidth;h=innerHeight;dpr=Math.min(1.8,devicePixelRatio||1);overlay.width=Math.round(w*dpr);overlay.height=Math.round(h*dpr)
  if(!renderer)return
  renderer.setPixelRatio(Math.min(1.35,dpr,Math.sqrt(660000/(w*h))));renderer.setSize(w,h,false)
- const vw=level===1?Math.max(28.6,Math.min(32,19*w/h+19)):Math.max(25.4,Math.min(29.5,19*w/h+17));unit=w/vw;visible=h/unit
+ const vw=level===1?Math.max(26.5,Math.min(28.2,18*w/h+18)):Math.max(25.4,Math.min(29.5,19*w/h+17));unit=w/vw;visible=h/unit
  camera.left=-vw/2;camera.right=vw/2;camera.top=visible/2;camera.bottom=-visible/2;camera.updateProjectionMatrix()
 }
 window.addEventListener('resize',resize)
 function placeCamera(){
- const center=dist+visible*.19/(sceneOffset/Math.hypot(sceneOffset,25));const cx=level===1?playgroundBend(0,dist+8):0;camera.position.set(cx,sceneOffset,center+25);camera.lookAt(cx,0,center);camera.updateMatrixWorld()
+ const rise=level===1?25:sceneOffset,back=level===1?24:25,center=dist+visible*.19/(rise/Math.hypot(rise,back)),cx=level===1?playgroundBend(0,dist+8):0;
+ camera.position.set(cx,rise,center+back);camera.lookAt(cx,0,center);camera.updateMatrixWorld()
 }
 function project(x,y,z){viewPoint.set(level===1?playgroundBend(x,z):x,y,z).project(camera);return [(viewPoint.x+1)*w/2,(1-viewPoint.y)*h/2]}
 function updateChunks(){
@@ -136,7 +137,7 @@ function step(dt){
  const collisionProps=obstacles.filter(o=>(o.soft||o.solid)&&!broken.has(o.id)&&!spent.has(o.id)&&Math.abs(o.d-dist)<14&&!onRide&&!(o.kind==='crawler'&&clock<rattleUntil)).map(o=>({id:o.id,kind:o.kind,x:positionOf(o,clock).x/WIDTH,d:o.d,...(o.kind==='crawler'?{rx:o.r*1.25,ry:o.r*.83}:{r:o.r*(o.solid?.91:.82)}),jumpable:!o.solid}))
  puppet.syncScenery(collisionProps,dist,WIDTH,speed,dt,lift)
  // Slide lips/tunnel cushions gently guide the character down its lane, not a fixed screen animation.
- const steering=ride?clamp((rideX(ride,dist)-p.x)*.8+roll*.12):clamp(roll+surfacePush-(level===1&&dist>20?(playgroundBend(0,dist+9)-playgroundBend(0,dist-9))*.017:0))
+ const steering=ride?clamp((rideX(ride,dist)-p.x)*.8+roll*.12):clamp(roll+surfacePush)
  puppet.step(dt,steering,lift,air>airDuration-.07?10:air>0&&air<.09?-8:0,speed,pitch)
  // Constrain only the attached ragdoll to the cushioned ride's center channel.
  if(ride){const center=rideX(ride,dist)+roll*.55,dx=(center-root().x)*Math.min(1,dt*9)
