@@ -109,6 +109,23 @@ export function showroom(renderer,deck){
     box(199,0,19,8,154,26,col)
     for(let y of [-75,75])box(177,y,15,52,6,17,wood)
     }
+    // Replace an entire shelf bay occasionally with a purposeful themed
+    // workstation. Sculpted objects remain outside the rolling lane.
+    const variant=(Math.abs(i+side*3)%9)
+    if(variant===2||variant===6){
+     const y=0,accent=palette[(seed+2)%5];
+     box(177,0,13,49,117,14,rail);box(177,0,23,46,113,7,milk)
+     if(l===2||zone.stock==='tank'){
+      box(177,16,27,41,59,20,0x77bbd4);ball(177,-9,42,38,38,0x9ce6ef,24);for(let j=0;j<10;j++)ball(176+Math.sin(j*3+t)*12,-8+Math.cos(j*5+t)*13,53,8,8,milk);box(177,36,43,28,10,14,accent);ball(166,36,51,5,5,0xffdb82)
+     }else if(l===3||zone.stock==='dress'){
+      box(177,18,26,39,56,18,accent);ball(177,-13,35,29,29,0xe9ad85,20);ball(177,-18,45,23,25,0xf9d0aa,15);box(177,8,43,25,12,12,accent);box(177,21,44,37,17,10,accent);for(let j=0;j<4;j++)ball(177,8+j*5,52,3.6,3.6,milk)
+     }else if(l===4||l===5||zone.stock==='box'){
+      box(176,11,24,41,76,10,0xb48670);for(let j=0;j<3;j++){const Y=26-j*26;box(177,Y,35,34-j*4,23,22, palette[(seed+j)%5]);box(177,Y,48,5,23,3,milk);box(177,Y,48,34-j*4,5,3,milk)} 
+     }else{
+      box(176,21,25,40,34,19,wood);ball(177,1,36,40,36,accent,24);face(177,-13,43,32,accent,variant===6);for(const k of [-1,1])ball(177+k*12,15,42,11,12,accent);box(176,37,40,26,8,11,milk)
+     }
+     for(let j=0;j<4;j++)ball(156+j*12,-52,27,6,6,palette[j]);continue
+    }
     for(let j=-1;j<=1;j++){
      const y=46*j,f=palette[(seed+2+j)%5]
      box(176,y+19,14,48,5,9,rail,dent===j?.17:0);box(176,y+17,19,46,3,3,l===4?0x57e6ed:0xffda90,dent===j?.17:0)

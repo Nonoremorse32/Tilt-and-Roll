@@ -1,5 +1,5 @@
 import {makeSecret,secretLane,stepSecret,drawSecret} from './polish-run.mjs'
-import {bankStars,starBalance,addRunPickups,tempEffects} from './run-pickups.mjs'
+import {bankStars,starBalance,addLevelPickups,tempEffects} from './run-pickups.mjs'
 import {carnivalWorld} from './carnival-world.mjs'
 import {carnivalLayout,carnivalMotion,carnivalOverlay,carnivalPath,visibleScenery,carnivalLevels,carnivalForce} from './carnival.mjs'
 import {recordAttempt,souvenir,filePhoto} from './scrapbook.mjs'
@@ -119,7 +119,9 @@ async function enableTilt(){
   mode='waiting';zero=null;stamp=performance.now();a=b=0;label.textContent='Checking motion…';$('reset').textContent='Enable tilt'
  }catch{touchMode()}finally{askingMotion=false}
 }
+let draftPending=false
 function start(){
+ if(draftPending)return
  // The title screen makes the choice. Only offer recovery if the browser
  // actually discarded access during a scene reload; never trigger iOS automatically.
  if(!controlPrompted&&window.hugMotion.choice!=='touch'&&window.hugMotion.needsPermission){
@@ -247,14 +249,15 @@ function select(fresh){
  $('restart').hidden=$('intro').hidden=$('end').hidden=$('reset').hidden=true
  $('end').classList.remove('album','victory')
  if(fresh){
+  draftPending=true
   if(fresh==='next'&&!practice){stage++;if(carnival){carnivalLevel=Math.min(4,carnivalLevel+1);history.replaceState(history.state,'',location.pathname+location.search+'#carnival-run'+carnivalLevel)}else if(shopping&&save.level<5&&unlocked(save,save.level+1)){save.level++;persist()}}
   else{stage=1;powers.fill(0);bank=0}
   memories=[];if(shopping){
    const level=carnival?carnivalLevel:practice||save.level
    const spec=carnival?carnivalLayout(h/unit,Math.random,width,level):layout(h/unit,undefined,level)
    const {zones,stars,carts,blades,items,finish,bands,gifts}=spec
-   map={...attempts(blades,items,finish,[],[],[...save.team]),zones,carts,stars,bands,level,earned:[],wallet:practice?emptyCollection():save,mission:carnival?2:1};if(carnival)Object.assign(map,{scenery:spec.scenery,islands:spec.islands,features:spec.features,overhead:[],spills:[],pops:new Set(),dents:new Map()});else arrange(map,h/unit);if(gifts)map.gifts=gifts.map(g=>({...g,rank:rarity(level,false,Math.random(),map.wallet,map.mission)}));else hideGifts(map,level);addRunPickups(map);if(level<5){map.challenge=makeChallenge(map);map.secretRoute=makeSecret(map)}
-  }else map=course(width,h/unit)
+   map={...attempts(blades,items,finish,[],[],[...save.team]),zones,carts,stars,bands,level,earned:[],wallet:practice?emptyCollection():save,mission:carnival?2:1};if(carnival)Object.assign(map,{scenery:spec.scenery,islands:spec.islands,features:spec.features,overhead:[],spills:[],pops:new Set(),dents:new Map()});else arrange(map,h/unit);if(gifts)map.gifts=gifts.map(g=>({...g,rank:rarity(level,false,Math.random(),map.wallet,map.mission)}));else hideGifts(map,level);addLevelPickups(map,Math.random,{width,path:carnival?(d,w)=>carnivalPath(d,w,level):null});if(level<5){map.challenge=makeChallenge(map);map.secretRoute=makeSecret(map)}
+  }else{map=course(width,h/unit);addLevelPickups(map,Math.random,{width})}
   cy=h*(map.level===5?.435:.30)
   window.plushAudio.stage(map.level,carnival)
   readyPlush()
@@ -263,7 +266,7 @@ function select(fresh){
   if(map.challenge)$('lineup').textContent+=' · '+map.challenge.label+' (+1 gift)'
   if(map.level===5)$('lineup').textContent=(practice?'TEST · ':'')+'M1 · BOSS · One Last Hug'
   $('stats').hidden=true
-  draft(powers,()=>{window.plushAudio.fx('card');prepare();start()});paint()
+  draft(powers,()=>{draftPending=false;window.plushAudio.fx('card');prepare();start()});paint()
  }else{
   readyPlush();start()
  }
@@ -585,9 +588,9 @@ function step(dt){
   const body=puppet.bodies[puppet.solo?1:0]
   body.applyLinearImpulse({x:strip.dir*dt*body.getMass()*9,y:0},body.getWorldCenter())
  }
- if(powers[14]){
+ if(powers[14]||clock<tempRecharge){
  const mixed=puppet.types.filter((v,i)=>i>=2&&v!==id&&!puppet.loose.has(i)).length
- for(let i=0;i<move.energy.ready.length;i++)if(move.energy.ready[i]>clock)move.energy.ready[i]-=dt*(.2*mixed+(clock<tempRecharge?1.5:0))
+ for(let i=0;i<move.energy.ready.length;i++)if(move.energy.ready[i]>clock)move.energy.ready[i]-=dt*((powers[14]?.2*mixed:0)+(clock<tempRecharge?1.5:0))
  }
  if(puppet.over){if(deathDistance===null)deathDistance=dist;endTime+=dt;travel*=Math.max(0,1-endTime*1.8);if(endTime>1.38){finish(false);return}}
  dist+=dt*travel
@@ -670,16 +673,16 @@ function step(dt){
    window.plushAudio.fx('star');s.taken=true;collectBurst(s.x*width,s.d-dist,'star')
    if(earnStars(1,'star:'+j)&&id===24){map.prismPickups=(map.prismPickups||0)+1;if(map.prismPickups%3===0){earnStars(1,'prism:'+j);pop('Prism · +1 bonus star!')}}
   }
-  for(const q of map.tempPackages||[])if(!q.taken&&!puppet.solo&&Math.hypot(q.d-dist+p.y,q.x*width-p.x)<2.1){
+ }
+ if(!puppet.over)for(const q of map.tempPackages||[])if(!q.taken&&puppet.bodies.some((body,i)=>body.isActive()&&!puppet.loose.has(i)&&Math.hypot(q.d-dist+body.getWorldCenter().y,q.x*width-body.getWorldCenter().x)<2.8)){
    q.taken=true;window.plushAudio.fx('giftRare');collectBurst(q.x*width,q.d-dist,'gift')
    if(q.effect===0)shield=Math.max(shield,clock+8)
    else if(q.effect===1)tempMagnet=clock+12
    else{tempRecharge=clock+12;move.energy.ready.fill(clock)}
-   pop(tempEffects[q.effect]+'!');until=clock+2.5
+   // Active effect is already shown in the HUD.
   }
- }
  let damaged=false
- if(collision(puppet,map.items,dist,width,map.used.length,air)&&!rebirth()){
+ if(clock>=shield&&collision(puppet,map.items,dist,width,map.used.length,air)&&!rebirth()){
   puppet.cut(1);fatal()
  }
  if(boss&&!puppet.over){
@@ -714,7 +717,7 @@ function step(dt){
  if(puppet.solo&&rebirth()){saw.spent=true;continue}
  if(startShield&&!puppet.solo){startShield=false;saw.spent=true;pop('Starting shield!');continue}
  if(!puppet.solo&&Math.random()<.05*permanent(4)){saw.spent=true;pop('Reinforced stitching!');continue}
- const block=!puppet.solo&&guard.block(puppet.loose.size>=(boss?2:3)?1:touch,clock,shield)
+ const block=clock<shield?'Shielded!':!puppet.solo&&guard.block(puppet.loose.size>=(boss?2:3)?1:touch,clock,shield)
  if(block){saw.spent=true;pop(block);continue}
  }
  }
@@ -894,7 +897,7 @@ function paint(){
   const y=cy+(g.d-dist)*unit
   if(!g.taken&&y>-2*unit&&y<h+2*unit){const x=w/2+g.x*width*unit;if(g.cache){c.save();c.strokeStyle='#ffe7a0';c.lineWidth=2;c.beginPath();c.arc(x,y,unit*(1.6+.18*Math.sin(clock*5)),0,Math.PI*2);c.stroke();c.restore()}present(c,x,y,unit*1.25,g.rank,clock)}
  }
- if(shopping)for(const q of map.tempPackages||[]){const y=cy+(q.d-dist)*unit,x=w/2+q.x*width*unit;if(!q.taken&&y>-2*unit&&y<h+2*unit){present(c,x,y,unit*1.15,1,clock);c.save();c.fillStyle='#fff9ce';c.strokeStyle='#563b77';c.lineWidth=3;c.font='900 '+Math.round(unit*.75)+'px system-ui';c.textAlign='center';c.strokeText('⚡',x,y+unit*.22);c.fillText('⚡',x,y+unit*.22);c.restore()}}
+ for(const q of map.tempPackages||[]){const y=cy+(q.d-dist)*unit,x=w/2+q.x*width*unit;if(!q.taken&&y>-2*unit&&y<h+2*unit){present(c,x,y,unit*1.35,1,clock);c.save();c.fillStyle='#fff9ce';c.strokeStyle='#563b77';c.lineWidth=3;c.font='900 '+Math.round(unit*.75)+'px system-ui';c.textAlign='center';c.strokeText('⚡',x,y+unit*.22);c.fillText('⚡',x,y+unit*.22);c.restore()}}
  if(!map.chase)for(let s of saws)if(s.y<cy/unit+2&&s.y>-(h-cy)/unit-2){blade(s);if(s.warning&&!s.spent){const x=w/2+s.x*unit,y=cy-s.y*unit;c.save();c.strokeStyle='#ffd665';c.lineWidth=2.5;c.globalAlpha=.55+.4*Math.sin(clock*10)**2;c.beginPath();c.arc(x,y,(s.radius+.42)*unit,0,7);c.stroke();c.restore()}}
  for(const cart of carts){
   const y=cy+(cart.d-dist)*unit

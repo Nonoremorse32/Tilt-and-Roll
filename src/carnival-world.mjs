@@ -445,7 +445,16 @@ export function carnivalWorld(renderer,deck,board){
     case 'ticketstack':for(let j=0;j<5;j++)B(x,y,.15+j*.14,.78,.67,.13,j%2?cream:gold,.12*sin(j));break
    }
   }
-  for(let i=Math.floor(lo/12);i<=Math.ceil(hi/12);i++){const y=-i*12-4;for(const side of [-1,1]){const x=side*width*.52;mascot(x+.25*sin(t*1.7+i),y,Math.abs(i)+20,t);if(i%3===0)bunting(x,y+2,Math.abs(i),t);if(i%4===0){B(x,y-2,1.4,1.1,.18,1.8,wood);B(x,y-2.13,1.5,.86,.08,1.35,cream);S(x,y-2.20,1.8,.43,.08,.43,plum);for(let j=0;j<3;j++)B(x,y-2.20,1.35-j*.16,.60,.06,.06,ink)}}}if(lo<2&&hi>-5)gate(-1.5,width,t,false,level)
+  for(let i=Math.floor(lo/12);i<=Math.ceil(hi/12);i++){const y=-i*12-4;for(const side of [-1,1]){
+   const x=side*width*.52,v=(Math.abs(i)+3*(side>0?1:0))%6;
+   // Distinct themed background installations, not the same looping mascot.
+   if(v===0)mascot(x+.25*sin(t*1.7+i),y,Math.abs(i)+20,t)
+   else if(level===1){if(v%2)lollipop(x,y,i);else{balloons(x,y,i,t);B(x,y,.25,.92,1.3,.50,wood)}}
+   else if(level===2){C(x,y,.45,.82,.83,.9,plum);gear(x,y,1.30,.63,t*.85);gear(x,y+.72,1.95,.44,-t*.85)}
+   else if(level===3){D(x,y,.82,1.55,0x7ccbd0,.02);duck(x,y,.10,.62,t);for(let j=0;j<3;j++)S(x+.15*sin(t+j),y+j*.48,.32,.11,.11,.11,cream)}
+   else {B(x,y,.76,.98,1.25,1.45,plum);B(x,y-.12,1.55,.79,.87,.12,0x32334e);for(let j=0;j<3;j++)S(x+(j-1)*.25,y-.15,1.67,.17,.17,.12,palette[((i+j)%6+6)%6]);B(x,y+.64,.91,.90,.36,.18,gold)}
+   if(i%3===0)bunting(x,y+2,Math.abs(i),t)
+  }}if(lo<2&&hi>-5)gate(-1.5,width,t,false,level)
   if(lo<map.finish+5&&hi>map.finish-5){gate(-map.finish,width,t,true,level);for(let j=0;j<12;j++)for(let k=0;k<2;k++)B((j-5.5)*width/13,-map.finish-1-k*.48,.07,width/13,.48,.05,(j+k)%2?cream:plum)}
   // Moving 3D hazards use exactly the collision position and timing.
   for(const s of saws){

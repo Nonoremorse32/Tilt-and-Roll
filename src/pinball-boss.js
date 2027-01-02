@@ -1,4 +1,5 @@
 import {pinball} from './pinball-engine.mjs'
+import {levelDraft} from './cards.mjs'
 import {captureCard,distancePercent} from './keepsake.mjs'
 import {arenaArtist} from './pinball-arena-art.mjs'
 import {cast} from './plush.mjs'
@@ -18,14 +19,14 @@ root.innerHTML=`<header class="pbtop"><button id="pbmenu" aria-label="Menu">☰<
 const $=id=>document.getElementById(id)
 const cv=$('pbcanvas'),draw=arenaArtist(cv),ready=$('pbready')
 const sound=kind=>audio.fx(kind)
-let engine,clock=0,prev=performance.now(),acc=0,lastState='',announceUntil=0,particles=[],limbs=[],rewardDialog=false,lastDefeat=null
+let bossCards=Array(20).fill(0),draftOpen=false;let engine,clock=0,prev=performance.now(),acc=0,lastState='',announceUntil=0,particles=[],limbs=[],rewardDialog=false,lastDefeat=null
 const extra=!practice&&save.team.includes(29)?1:0
 const team=()=>save.team?.length?[...save.team]:[0,1,3]
 const name=id=>cast[id]?.[0]??species[id-13]?.[0]??'Plush teammate'
 function showDefeat(){if(!lastDefeat)return;const el=document.createElement('canvas');el.width=lastDefeat.width;el.height=lastDefeat.height;el.getContext('2d').drawImage(lastDefeat,0,0);el.style.cssText='width:min(42vw,160px);height:auto;display:block;margin:6px auto;border-radius:12px';ready.querySelector('h2')?.after(el)}
 function nextCard(first=false){const id=team()[engine.s.serveIndex%team().length];ready.hidden=false;ready.classList.add('pbintro');ready.innerHTML='<div class="pbcard compact"><h2>'+(first?'The final attraction':'Next up: '+name(id))+'</h2><p>'+(first?'Jack: Welcome, little prizes. Nobody leaves my carnival! Tap the flipper just before your plush reaches it. Charged hits crack Jack’s armor; then aim for the glowing stitch. Chain bumpers for a safety net, and alternate buttons if he grabs you.':'Jack has '+engine.s.hp+' stitches left. Keep your plush out of the chute.')+'</p><button id="pblaunch">Launch '+name(id)+'</button></div>';$('pblaunch').onclick=serve;if(!first)showDefeat()}
-function reset(){for(const id of ['pbleft','pbright'])$(id).classList.remove('held');engine=pinball(Math.random,extra,team());clock=0;acc=0;lastState='';particles=[];limbs=[];announceUntil=0;rewardDialog=false;lastDefeat=null;nextCard(true);audio.pinballBoss?.()}
-function serve(){audio.unlock();if(engine.launch()){ready.hidden=true;sound('jump')}}
+function reset(){if(draftOpen)return;for(const id of ['pbleft','pbright'])$(id).classList.remove('held');bossCards=Array(20).fill(0);engine=pinball(Math.random,extra,team(),bossCards);clock=0;acc=0;lastState='';particles=[];limbs=[];announceUntil=0;rewardDialog=false;lastDefeat=null;ready.hidden=true;draftOpen=true;levelDraft(bossCards,()=>{draftOpen=false;sound('card');nextCard(true);audio.pinballBoss?.()},[1,2,12,15,17,19],{1:'Auto-fit one spare limb after a hit, each launch.',2:'15% chance to block damage.',12:'1.5 seconds of protection after a lost limb.',15:'Survive one otherwise fatal hit per launch.',17:'Collect repair pieces and buff packs from farther away.',19:'Block the first hit of each launch.'})}
+function serve(){audio.unlock();if(!draftOpen&&engine.launch()){ready.hidden=true;sound('jump')}}
 function text(msg,t=1.8){$('pbannouncement').textContent=msg;$('pbannouncement').classList.add('show');announceUntil=clock+t}
 function burst(x,y,col,n=14){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=40+Math.random()*145;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.35+Math.random()*.45,col})}}
 function events(){
@@ -39,6 +40,7 @@ function events(){
   if(e.kind==='escape'){sound('repair');text('ESCAPED!',1)}
   if(e.kind==='armor'){sound('crash');text(engine.s.armor[engine.s.phase-1]?'ARMOR CRACKED · '+engine.s.armor[engine.s.phase-1]+' LEFT':'ARMOR SHATTERED!',1.25);burst(e.x,e.y,'#ffd47e',35);navigator.vibrate?.(45)}
   if(e.kind==='guard'){sound('repair');text('SAFETY NET!',1.5);burst(e.x,e.y,'#9dffe2',30)}
+  if(e.kind==='buff'){sound('repair');burst(e.x,e.y,'#a3e6cf',18)}
   if(e.kind==='repair'){sound('repair');text('LIMB RECOVERED!',1.3)}
   if(e.kind==='blocked'){sound('crash');burst(e.x,e.y,'#93bff5',8)}
   if(e.kind==='phase'){sound('warn');text(engine.s.phase===2?'ACT II · Moving gates!':'FINAL ACT · Dodge the saw!',2);burst(180,120,'#ffb1e5',35)}

@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
-import {addRunPickups} from './run-pickups.mjs'
+import {addLevelPickups} from './run-pickups.mjs'
 import {nurseryAisleSurface} from './shop-art.mjs'
 export const WIDTH=16,LENGTH=1008,CHUNK=36
 export const rooms=['Little Sprouts • Welcome','Cloud Castle','Bubble Lagoon','Choo-Choo Junction','Sleepytime Theatre']
@@ -227,10 +227,12 @@ export function createLevelCourse(level=1,seed=1731){
  designRooms(out,level,seed)
  signatureEncounters(out,level)
  // Same temporary mystery packages and recovery pickups as Missions 1–2.
+ // Replace scattered legacy hearts with the same five repairs used everywhere.
+ for(const c of out)c.pickups=c.pickups.filter(q=>q.kind!=='heart'&&q.kind!=='power')
  const existing=out.flatMap(c=>c.pickups).map(q=>({...q,x:q.x/WIDTH}))
- const hazards=out.flatMap(c=>c.things).flatMap(o=>Array.from({length:Math.max(1,Math.ceil((o.depth||1)*2/3))},(_,i)=>({x:o.x/WIDTH,d:o.d-(o.depth||1)+i*3,drift:Math.min(.28,(o.r||1)/WIDTH)})))
- const recovery={finish:n*CHUNK,items:existing.slice(),blades:hazards}
- addRunPickups(recovery,rng(seed+level*89),[.16,.72])
+ const hazards=out.flatMap(c=>c.things).map(o=>({x:o.x/WIDTH,d:o.d,rx:(o.hunt||['walker','crossing','bottle','crayon','clock','snack','blockshot','teeth'].includes(o.kind))?WIDTH/2:o.r||1.4,ry:o.depth||3.5}))
+ const recovery={finish:n*CHUNK,items:existing.slice(),scenery:hazards}
+ addLevelPickups(recovery,rng(seed+level*89),{width:WIDTH})
  for(const [i,q] of recovery.items.slice(existing.length).entries())out[Math.floor(q.d/CHUNK)].pickups.push({...q,id:'shared-health-'+level+'-'+i,kind:'heart',x:q.x*WIDTH})
  for(const [i,q] of recovery.tempPackages.entries())out[Math.floor(q.d/CHUNK)].pickups.push({...q,id:'shared-power-'+level+'-'+i,kind:'power',x:q.x*WIDTH})
  return out
@@ -882,7 +884,13 @@ function pickup(g,q){const p=group(g,q.x,q.high?2.6:.6,q.d)
  else if(q.kind==='gift'){round(p,0xe05b81,0,.65,0,1.65,1.30,1.65);round(p,0xf58aa9,0,1.34,0,1.83,.29,1.83);round(p,0xffd573,0,.72,0,.32,1.5,1.85);round(p,0xffd573,0,.72,0,1.85,1.5,.32);for(const s of [-1,1]){const a=mesh(p,'torus',0xffe8a3,s*.36,1.71,0,.43,.31,.27);a.rotation.z=s*.30;round(p,0xf8bb61,s*.32,1.46,.28,.29,.07,.57)}ball(p,0xffe8a3,0,1.65,0,.18,.19,.17);const glow=mesh(p,'torus',0xffe5a4,0,-.38,0,1.14,1.14,.24);glow.rotation.x=Math.PI/2;glow.material=new T.MeshBasicMaterial({color:0xffe5a4,transparent:true,opacity:.65,depthWrite:false})}
  else if(q.kind==='star'){const z=new T.Shape();for(let i=0;i<10;i++){const a=i*Math.PI/5+Math.PI/2,r=i%2?.27:.61;z[i?'lineTo':'moveTo'](Math.cos(a)*r,Math.sin(a)*r)}z.closePath();const a=new T.Mesh(new T.ExtrudeGeometry(z,{depth:.15,bevelEnabled:true,bevelSize:.045,bevelThickness:.04,bevelSegments:1,steps:1}),mat(0xffd36a));a.position.y=.3;p.add(a)}
  else if(q.kind==='rattle'){const a=group(p,0,.35,0);a.rotation.z=-.38;round(a,0x9ecdc4,0,.12,0,.25,.86,.25);ball(a,0xffc883,0,.70,0,.46,.46,.46);for(const side of [-1,1])ball(a,0xeaaac1,side*.25,.70,.21,.14,.15,.13);const ring=mesh(a,'torus',0xb69bd4,0,-.34,0,.28,.28,.28);ring.rotation.x=Math.PI/2}
- else if(q.kind==='heart'){ball(p,0xf68cae,-.20,.46,0,.31,.31,.24);ball(p,0xf68cae,.20,.46,0,.31,.31,.24);mesh(p,'cone',0xf68cae,0,.14,0,.46,.59,.24,Math.PI)}
+ else if(q.kind==='heart'){
+  // Identical mint first-aid cushion / white cross language in every mission.
+  round(p,0x397d78,0,.23,0,1.65,.46,1.65);round(p,0x84dac3,0,.53,0,1.56,.43,1.56)
+  for(const side of [-1,1]){round(p,0xffedce,side*.61,.76,0,.045,.045,1.22);round(p,0xffedce,0,.76,side*.61,1.22,.045,.045)}
+  round(p,0xfff5de,0,.79,0,.95,.10,.29);round(p,0xfff5de,0,.80,0,.29,.11,.95)
+  const halo=mesh(p,'torus',0x8fe7ce,0,-.36,0,1.18,1.18,.22);halo.rotation.x=Math.PI/2
+ }
  else {box(p,0xffe9ba,0,.37,0,.93,.12,.93);sign(p,'✎',0,.73,.06,1.0,.68)}
  return p
 }
@@ -1506,7 +1514,15 @@ function playgroundSet(g,decor,k,zone,actors,mobiles,level=1){
    const carpet=round(decor,roomColor,side*10.62,.19,(z0+z1)/2,4.40,.07,16.6);carpet.material=rugMaterial(roomColor);
    for(const x of [side*8.61,side*12.62])for(let j=0;j<9;j++)round(decor,0xffefc9,x,.235,z0+1.3+j*1.9,.065,.025,.56)
  
-   if(['cubby','books','toys','bins'].includes(use))builtIn(decor,side,z0,z1,zone,use);
+   // Infrequent feature bays alternate with the familiar room furniture.
+   if((k+zone*3+bay*5+(side>0?9:0))%17===7){
+    const feature=group(decor);
+    if(level===1)landmarkModel(feature,['treeHouse','royalFort','bubbleMachine','trainDepot','moonStage'][zone],k)
+    else if(level===2){foodStation(feature,0,-3,side,zone,k);foodStation(feature,0,3,side,zone,k+1);for(let j=0;j<3;j++)bottleProp(feature,(j-1)*.65,0,0,colors[j],1)}
+    else if(level===3){easel(feature,0,-3,side,k);artStation(feature,0,3,side,zone,k);for(let j=0;j<3;j++)ball(feature,colors[j],(j-1)*.75,.30,0,.32,.27,.32)}
+    else{landmarkModel(feature,'moonStage',k);napBed(feature,0,4,side,k)}
+    bayFit(feature,side,z0+.65,z1-.65)
+   }else if(['cubby','books','toys','bins'].includes(use))builtIn(decor,side,z0,z1,zone,use);
    else if(wingLabels[use]){
     const bayModel=themedBay(decor,side,z0,z1,zone,use,k,level,actors),living=[]
     bayModel.traverse(o=>{if(o.userData.roomActor)living.push(o)})

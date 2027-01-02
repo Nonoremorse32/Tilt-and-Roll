@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {rig} from './rig.mjs'
+import {levelDraft,protection} from './cards.mjs'
 import {skin,plushPart,portrait} from './skins.mjs'
 import {attempts,slotFor} from './course.mjs'
 import {effects,recordTrail} from './effects.mjs'
@@ -14,6 +15,7 @@ const level=Math.max(1,Math.min(4,Number(new URLSearchParams(location.search).ge
 const clamp=(x,a=-1,b=1)=>Math.max(a,Math.min(b,x)),team=[0,1,3],chunks=new Map(),taken=new Set(),spent=new Set(),broken=new Map(),bounceTimes=new Map()
 let renderer,scene,camera,plushScene,plushPlane,plushTexture,w=1,h=1,dpr=1,unit=1,visible=40,dist=0,clock=0,attempt=0,id=0,puppet,playing=false,done=false,last=0,acc=0,roll=0,target=0,pitch=0,targetPitch=0,speedRatio=1,rattleUntil=0,drag=null,tiltStamp=0,zero=null,air=0,airDuration=.8,jumpReady=[0,0],grace=0,slow=0,stars=0,gifts=0,clues=0,toastUntil=0,particles=[],clueNotes=[],lastWall=-5,zoneSeen=0,ride=null,boostUntil=0,boostFactor=1,lastRideNotice=0,displaySpeed=13.4
 // The run owns remains and pickup history; each retry owns only its ragdoll.
+let levelCards=Array(20).fill(0),cardGuard=protection(levelCards),cardChosen=false
 let memory=attempts([],[],LENGTH,[],[],team),heads=[],falling=[],fx,photos=[],shieldUntil=0,magnetUntil=0,rechargeUntil=0,stainMesh
 const seams=[null,[0,.73],[-.7,.33],[.7,.33],[-.4,-.94],[.4,-.94]].flatMap((p,i)=>p?[{parent:0,seam:i,x:p[0],y:p[1]},{parent:i,seam:i,x:0,y:0}]:[])
 function dropFalling(force=false){
@@ -21,10 +23,11 @@ function dropFalling(force=false){
  const p=b.getWorldCenter();const drop=memory.drop(f.slot,f.type,p.x/WIDTH,dist-p.y,false);drop.angle=b.getAngle();b.setActive(false);return false})
 }
 function cutRemembered(slot){
- if(clock<shieldUntil){grace=clock+.45;return false}
+ if(clock<shieldUntil||cardGuard.block(slot,clock,shieldUntil)){grace=clock+.45;return false}
  if(!puppet.cut(slot))return false
  if(slot>1){falling.push({slot,type:puppet.types[slot],time:clock});fx.tear(puppet,slot,clock,0)}
  else fx.final(puppet)
+ if(slot>1&&levelCards[12])shieldUntil=Math.max(shieldUntil,clock+1.5)
  return true
 }
 function drawPart(c,slot,type,bend=0){
@@ -37,9 +40,9 @@ function recordHead(){
 function repairPickup(q){
  if(puppet.solo)return false
  const slot=slotFor(puppet,q,memory.used.length,falling)
- return slot!=null&&repair(puppet,fx,{...q,slot,type:q.type??startingPieceType(id,slot)})
+ const repaired=slot!=null&&repair(puppet,fx,{...q,slot,type:q.type??startingPieceType(id,slot)});if(repaired&&levelCards[5])jumpReady[jumpReady.indexOf(Math.max(...jumpReady))]=clock;return repaired
 }
-function usePower(effect){if(effect===0)shieldUntil=clock+8;else if(effect===1)magnetUntil=clock+12;else{rechargeUntil=clock+12;jumpReady.fill(clock)}audio?.fx('star')}
+function usePower(effect){if(effect===0)shieldUntil=Math.max(shieldUntil,clock+8);else if(effect===1)magnetUntil=clock+12;else{rechargeUntil=clock+12;jumpReady.fill(clock)}audio?.fx('star')}
 const markHelper=new T.Object3D(),markColor=new T.Color()
 function paintBlood(){
  if(!stainMesh)return
@@ -109,16 +112,18 @@ function reset(){
  id=team[attempt];if(!memory.used.includes(id)){if(attempt===0){const powers=course.flatMap(c=>c.pickups.filter(q=>q.kind==='power'));const first=Math.floor(Math.random()*3);powers.forEach((q,i)=>q.effect=(first+i)%3)}memory.begin(id);}falling=[];shieldUntil=magnetUntil=rechargeUntil=0
  fx=effects(seams,f=>{const d=dist-f.y;if(d>=0&&d<=LENGTH&&Math.abs(f.x)<WIDTH/2){recordTrail(memory,{...f,x:f.x/WIDTH,d,attempt:memory.used.length})}})
  puppet=rig(WIDTH);for(let i=0;i<6;i++){const type=startingPieceType(id,i);puppet.types[i]=type;if(i>=2)puppet.material(i,type,...fabrics[type].slice(2))}
- for(const c of course)for(const o of c.things){delete o.live;delete o.pitLive}activePit=null;pitSink=0;lastPitWave=-5;dist=clock=roll=target=pitch=air=grace=slow=0;acc=0;zero=null;drag=null;done=false;targetPitch=0;speedRatio=1;rattleUntil=0;motionType='';airDuration=.8;jumpReady=[0,0];particles=[];spent.clear();broken.clear();for(const key of wreckage){broken.set(key,-4);spent.add(key)}heard.clear();debrisSpent.clear();bounceTimes.clear();ride=null;displaySpeed=BASE_SPEED;boostUntil=0;boostFactor=1;zoneSeen=0;lastRideNotice=0;$('pal').textContent=cast[id][0]+' · '+(attempt+1)+'/3'
+ for(const c of course)for(const o of c.things){delete o.live;delete o.pitLive}activePit=null;pitSink=0;lastPitWave=-5;dist=clock=roll=target=pitch=air=grace=slow=0;acc=0;zero=null;drag=null;done=false;targetPitch=0;speedRatio=1;rattleUntil=0;motionType='';airDuration=.8;jumpReady=Array(2+levelCards[0]).fill(0);cardGuard=protection(levelCards);particles=[];spent.clear();broken.clear();for(const key of wreckage){broken.set(key,-4);spent.add(key)}heard.clear();debrisSpent.clear();bounceTimes.clear();ride=null;displaySpeed=BASE_SPEED;boostUntil=0;boostFactor=1;zoneSeen=0;lastRideNotice=0;$('pal').textContent=cast[id][0]+' · '+(attempt+1)+'/3'
 }
 function start(){
- $('intro').close();$('result').close();reset();audio?.daycare?.(level);audio?.unlock();playing=true;done=false;last=performance.now()
+ $('intro').close();$('result').close();
+ if(!cardChosen){levelDraft(levelCards,()=>{cardChosen=true;audio?.fx('card');start()},[0,2,3,5,12,16,17,19],{17:'Collect nearby presents from farther away.'});return}
+ reset();audio?.daycare?.(level);audio?.unlock();playing=true;done=false;last=performance.now()
  if(window.hugMotion?.choice==='tilt'){mode='tilt';$('tilt').textContent='Recenter'}else{mode='touch';$('tilt').textContent='Enable tilt'}
  announce(profile.area+' — '+profile.title)
 }
 function root(){return puppet.bodies[puppet.solo?1:0].getPosition()}
 function burst(x,d,col){for(let k=0;k<10;k++)particles.push({x,d,t:clock,vx:(Math.random()-.5)*8,vz:(Math.random()-.5)*7,vy:1+Math.random()*4,col})}
-function jump(){if(!playing||done||air>.05||ride)return;const j=jumpReady.findIndex(t=>t<=clock);if(j<0){announce('Jump recharging');return}jumpReady[j]=clock+7.5;airDuration=.8;air=airDuration;if(activePit){const l=activePit.pitLive||(activePit.pitLive={});l.jumpAt=clock;airDuration=1.02;air=airDuration;burst(root().x,dist,'#f8c995')}audio?.fx('jump');puppet.plush.rate+=5}
+function jump(){if(!playing||done||air>.05||ride)return;const j=jumpReady.findIndex(t=>t<=clock);if(j<0){announce('Jump recharging');return}jumpReady[j]=clock+7.5-(levelCards[3]?1.5:0);airDuration=.8*(levelCards[16]?1.15:1);air=airDuration;if(activePit){const l=activePit.pitLive||(activePit.pitLive={});l.jumpAt=clock;airDuration=1.02;air=airDuration;burst(root().x,dist,'#f8c995')}audio?.fx('jump');puppet.plush.rate+=5}
 $('jump').onclick=jump
 function tiltButton(){if(mode==='tilt'&&performance.now()-tiltStamp<1700){zero=null;target=targetPitch=0;announce('Hold phone comfortably');return}
  const promise=window.hugMotion.request();$('tilt').textContent='Checking…';promise.then(ok=>{mode=ok?'tilt':'touch';zero=null;target=targetPitch=0;$('tilt').textContent=ok?'Recenter':'Enable tilt';if(!ok)announce('Touch controls available')})
@@ -146,7 +151,7 @@ function finish(won){if(done)return;done=true;playing=false;dropFalling(true);if
  const percent=distancePercent(dist,LENGTH);const medal=clock<=profile.gold?'Gold':clock<=profile.silver?'Silver':'Bronze';$('details').textContent=won?medal+' · '+timeText(clock)+' · '+stars+' stars · '+gifts+' presents · '+clues+'/3 clues (test only)':stars+' stars · '+gifts+' presents · '+clues+'/3 clues collected · '+percent+' of course'
  $('clueNotes').textContent=clueNotes.join(' • ');$('clueNotes').hidden=clueNotes.length===0;const p=root(),[x,y]=project(p.x,0,dist-p.y),card=captureCard(world,x,y,Math.min(w,h)*.88,cast[id][0],won?'FINISH LINE':character(id)[6],won?null:percent);if(!won)photos.push(card);const print=!won&&attempt===2?album(photos):card;const canvas=$('resultPal');canvas.width=print.width;canvas.height=print.height;canvas.getContext('2d').drawImage(print,0,0);$('again').textContent=won||attempt===2?'Play again':'Next up · '+cast[team[attempt+1]][0];$('result').showModal()
 }
-$('again').onclick=()=>{if(puppet.over&&attempt<2)attempt++;else{attempt=0;taken.clear();wreckage.clear();memory=attempts([],[],LENGTH,[],[],team);heads=[];photos=[];stars=gifts=clues=0;clueNotes=[]}start()}
+$('again').onclick=()=>{if(puppet.over&&attempt<2)attempt++;else{attempt=0;levelCards=Array(20).fill(0);cardChosen=false;taken.clear();wreckage.clear();memory=attempts([],[],LENGTH,[],[],team);heads=[];photos=[];stars=gifts=clues=0;clueNotes=[]}start()}
 $('savePhoto').onclick=()=>{const a=document.createElement('a');a.download='Hug-Stitch-Daycare-'+Date.now()+'.png';a.href=$('resultPal').toDataURL('image/png');a.click()}
 function timeText(t){return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')}
 function step(dt){
@@ -279,8 +284,8 @@ function step(dt){
   }else hit=puppet.contact(q.x,dist-o.d,o.r*.90)
   if(hit&&cutRemembered(hit)){spent.add(o.id);grace=clock+1.0;audio?.fx('hurt');burst(q.x,o.d,'#fff2d7');try{navigator.vibrate?.(35)}catch{};announce(hit===1?'Oh no!':'Lost a limb!');if(puppet.over){finish(false);return}}
  }
- for(const v of near)for(const q of v.pickups){if(taken.has(q.id)||Math.abs(q.d-dist)>(q.kind==='gift'&&clock<magnetUntil?8:5)||q.high&&lift<.28||q.onRide&&!ride)continue
-  if(!puppet.bodies.some((b,i)=>b.isActive()&&!puppet.loose.has(i)&&Math.hypot(b.getWorldCenter().x-q.x,dist-b.getWorldCenter().y-q.d)<(q.kind==='gift'?(q.risky||q.buried?2.65:3.35)*(clock<magnetUntil?1.8:1):2.35)))continue
+ for(const v of near)for(const q of v.pickups){if(taken.has(q.id)||Math.abs(q.d-dist)>(q.kind==='gift'&&(clock<magnetUntil||levelCards[17])?8:5)||q.high&&lift<.28||q.onRide&&!ride)continue
+  if(!puppet.bodies.some((b,i)=>b.isActive()&&!puppet.loose.has(i)&&Math.hypot(b.getWorldCenter().x-q.x,dist-b.getWorldCenter().y-q.d)<(q.kind==='gift'?(q.risky||q.buried?2.65:3.35)*(clock<magnetUntil?1.8:1)*(levelCards[17]?1.35:1):q.kind==='heart'||q.kind==='power'?3.0:2.35)))continue
   if(q.kind==='heart'&&!repairPickup({...q,kind:'health'}))continue
   taken.add(q.id);burst(q.x,q.d,'#ffe1a3')
   if(q.kind==='star'){stars++;audio?.fx('star')}

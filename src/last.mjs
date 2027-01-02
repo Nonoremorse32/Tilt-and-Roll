@@ -14,5 +14,5 @@ export function collision(r,items,dist,width,attempt,air){
  if(!r.solo||r.over)return false
  if(r.railHit)return true
  if(air)return false
- return items.some(d=>!d.taken&&!(d.attempt>=attempt)&&Math.abs(d.d-dist)<5&&r.contact(d.x*width,dist-d.d,1))
+ return items.some(d=>d.kind!=='health'&&!d.taken&&!(d.attempt>=attempt)&&Math.abs(d.d-dist)<5&&r.contact(d.x*width,dist-d.d,1))
 }

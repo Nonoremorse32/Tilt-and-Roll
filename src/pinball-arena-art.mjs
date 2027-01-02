@@ -1,3 +1,5 @@
+import * as T from 'three'
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {PB,rails,flipperEnd} from './pinball-engine.mjs'
 import {model} from './models.mjs'
 import {plushPart,skin} from './skins.mjs'
@@ -78,9 +80,32 @@ export function arenaArtist(canvas){
   for(let side of [-1,1]){line(180+side*72,619,180+side*95,600,'#e6b789',9);sphere(180+side*73,619,7,'#f4c893','#a96b75')}
   rr(131,629,98,19,6,'#603c60','#e9bd91',1);text('LOST & FOUND',180,638,9,'#f8d8af')
  }
+ // Actual 3D sculptures baked once into the arena's side galleries.
+ // Physics remains on the same board plane, and a Canvas fallback still
+ // works on devices that cannot allocate the optional render context.
+ function sculptGallery(phase){
+  let renderer
+  try{
+   renderer=new T.WebGLRenderer({alpha:true,antialias:true});renderer.setSize(720,1320,false);renderer.setClearColor(0,0);renderer.outputColorSpace=T.SRGBColorSpace
+   const scene=new T.Scene(),cam=new T.OrthographicCamera(-180,180,330,-330,.1,1000);cam.position.set(180,-330,500);cam.lookAt(180,-330,0)
+   const sun=new T.DirectionalLight(0xffecd2,2.25);sun.position.set(40,80,120);scene.add(sun,new T.HemisphereLight(0xffeff1,0x65547c,1.4))
+   const geo=new RoundedBoxGeometry(1,1,1,2,.12),orb=new T.SphereGeometry(.5,16,12),materials=new Map()
+   function part(x,y,z,a,b,d,col,ball=false){if(!materials.has(col))materials.set(col,new T.MeshStandardMaterial({color:col,roughness:.68}));const m=new T.Mesh(ball?orb:geo,materials.get(col));m.position.set(x,-y,z);m.scale.set(a,b,d);scene.add(m);return m}
+   for(const side of [-1,1]){
+    const x=180+side*169
+    for(let j=0;j<5;j++){const y=270+j*51,col=[0xe99cae,0x84cbbb,0xb49cce,0xf2c27a,0x86bbde][(j+phase+(side>0?2:0))%5]
+     part(x,y+8,5,17,29,16,0x86628b);part(x,y,13,13,16,14,col,true);part(x,y-10,17,16,16,14,col,true)
+     for(const k of [-1,1]){part(x+k*6,y-17,17,6,6,6,col,true);part(x+k*3,y-11,24,2.5,3,2,0x51364e,true)}
+     part(x,y-6,24,7,5,3,0xf9dfbb,true);part(x,y-7,26,2,2,2,0x51364e,true)
+    }
+    for(let j=0;j<3;j++){const y=110+j*29;part(x,y,6,12,20,14,j%2?0xb187c2:0xc1859f);part(x,y,14,8,12,4,0xffdda1,true)}
+   }
+   renderer.render(scene,cam);c.drawImage(renderer.domElement,0,0,360,660);geo.dispose();orb.dispose();for(const m of materials.values())m.dispose()
+  }catch{}finally{if(renderer){renderer.dispose();renderer.forceContextLoss()}}
+ }
  function cacheGround(phase){
   if(backdrop&&backPhase===phase)return
-  backPhase=phase;c.setTransform(2,0,0,2,0,0);ground(phase)
+  backPhase=phase;c.setTransform(2,0,0,2,0,0);ground(phase);sculptGallery(phase)
   backdrop=document.createElement('canvas');backdrop.width=720;backdrop.height=1320;backdrop.getContext('2d').drawImage(canvas,0,0)
  }
  function drum(p,t){
@@ -170,6 +195,7 @@ export function arenaArtist(canvas){
   if(s.caught){const b=s.caught.ball;oval(b.x,b.y,23,23,'#ffb1e32b','#ffde9b',2);for(let k=0;k<5;k++)star(b.x+(k-2)*10,b.y+34,4,k<s.caught.hits?'#a5ffdb':'#f6b4b5')}
   if(s.hp<=4&&s.state==='play'){c.fillStyle='rgba(90,0,35,.15)';c.fillRect(0,0,360,660);text('FINAL STAND',180,100,17,'#ffb2be')}
   for(let i=0;i<3;i++){const x=j.x+(i-1)*35,y=j.y+36;if(i<s.armor[s.phase-1]){shadow(x,y,17,9);rr(x-15,y-12,30,25,7,grad(x-15,y-12,30,25,'#ffe5a1','#ad704c'),'#fff0bd',2);star(x,y,9,'#b16c8b')}else{line(x-10,y-5,x+9,y+6,'#78445c',3);line(x+7,y-9,x-4,y+9,'#78445c',2)}}
+  for(const q of s.supplies||[]){if(q.taken||q.phase>s.phase)continue;shadow(q.x,q.y,15,10);const health=q.kind==='health';rr(q.x-14,q.y-14,28,28,7,grad(q.x,q.y-14,0,28,health?'#a8f2cf':'#cda9fa',health?'#429b85':'#805eb5'),'#fff1ce',2);text(health?'+':'⚡',q.x,q.y,22,'#fff4d6')}
   for(const p of s.pickups){oval(p.x,p.y,17+sin(t*8)*2,17,'#8bffe044','#c8ffdd',2);c.save();c.translate(p.x,p.y);c.scale(9,9);if(p.id>=13)model(c,p.limb,p.id);else plushPart(c,p.limb,p.id);c.restore()}
   if(s.guard>0){line(120,635,240,635,'#a2ffe1',6);for(let i=0;i<7;i++)star(125+i*18,635,5,'#fff4ba')}
   if(s.phase===3){c.fillStyle='rgba(72,12,49,'+(.09+.06*sin(t*9))+')';c.fillRect(0,0,360,660)}

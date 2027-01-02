@@ -177,12 +177,12 @@ export function salvage(tile,cells,map,powers=[]){
    if(d.taken||d.attempt>=map.used.length||Math.abs(d.y)>5)continue
    if(powers[17]){const p=r.bodies[0].getPosition();if(Math.hypot(d.px-p.x,d.y-p.y)<4.5){d.x+=(p.x-d.px)*dt*10/map.boardWidth;d.d+=(d.y-p.y)*dt*10}}
    reach({x:d.px,y:d.y})
-   if(air)continue
+   if(air&&d.kind!=='health')continue
    const caught=r.bodies.some((b,i)=>{
     if(!b.isActive()||r.loose.has(i))return false
     for(let f=b.getFixtureList();f;f=f.getNext()){
      const s=f.getShape(),v=b.getWorldPoint(s.getCenter())
-     if(Math.hypot(d.px-v.x,d.y-v.y)<.93+s.getRadius())return true
+     if(Math.hypot(d.px-v.x,d.y-v.y)<(d.kind==='health'?1.65:.93)+s.getRadius())return true
     }
     return false
    })
@@ -201,7 +201,10 @@ export function salvage(tile,cells,map,powers=[]){
    oval(c,0,0,1.04,1.04,'#143943ce')
    c.lineWidth=.07;c.strokeStyle=d.kind==='limb'?'#8affdd':'#ffde79';c.stroke()
    c.setLineDash([.11,.12]);c.beginPath();c.arc(0,0,.9,0,7);c.lineWidth=.028;c.stroke();c.setLineDash([])
-   if(d.kind==='gift'||d.kind==='health'){
+   if(d.kind==='health'){
+    // Dimensional padded repair kit, distinct from loose limbs and gifts.
+    oval(c,.09,.16,1.05,.75,'#31504e88');const g=c.createLinearGradient(0,-1,0,1);g.addColorStop(0,'#beffdc');g.addColorStop(.43,'#72dabc');g.addColorStop(1,'#39877c');c.fillStyle=g;c.beginPath();c.roundRect(-.92,-.92,1.84,1.84,.34);c.fill();c.strokeStyle='#dffff0';c.lineWidth=.065;c.stroke();c.fillStyle='#fff6de';c.fillRect(-.60,-.17,1.20,.34);c.fillRect(-.17,-.60,.34,1.20)
+   }else if(d.kind==='gift'){
     c.fillStyle='#72eac6';c.fillRect(-.58,-.18,1.16,.36);c.fillRect(-.18,-.58,.36,1.16)
    }else if(d.kind==='limb'){
     let cell=cells.find(j=>j.idx===d.slot)
